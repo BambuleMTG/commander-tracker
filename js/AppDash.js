@@ -25,7 +25,7 @@
       '<th class="n x">Δ</th><th class="n" title="100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert">Platz-Score</th><th>Form</th></tr>' +
       (r.map(function(e, i){
         var n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
-        return '<tr><td class="rk">' + medal(i) + '</td><td><span class="plink" data-prof="' + esc(n) + '">' + App.pname(n) + '</span></td>' +
+        return '<tr><td class="rk">' + medal(i) + '</td><td><span class="plink" data-prof="' + esc(n) + '">' + App.avatar(n, 'xs') + '<b>' + esc(n) + '</b></span></td>' +
           '<td class="n"><b style="font-size:16px">' + Math.round(v.elo) + '</b></td><td class="n">' + v.games + '</td>' +
           '<td class="n">' + v.wins + '</td><td class="n">' + u.pct(wr) + App.bar(wr) + '</td><td class="n mut x">' + u.pct(ex) + '</td>' +
           '<td class="n x ' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</td><td class="n">' + App.score(v) + '</td>' +
@@ -36,7 +36,7 @@
     return '<div class="card"><h2>Rangliste</h2>' + (r.map(function(e, i){
       var n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
       return '<div class="mr' + (open[n] ? ' open' : '') + '" data-mr="' + esc(n) + '"><div class="mrh"><span class="mrk">' + medal(i) + '</span>' +
-        '<div class="mrn"><b><span class="pdot" style="background:' + App.pcolor(n) + '"></span>' + esc(n) + '</b>' +
+        '<div class="mrn"><b>' + App.avatar(n, 'xs') + esc(n) + '</b>' +
         '<small>' + u.pct(wr) + ' Siege · ' + v.games + ' Spiele</small><div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
         '<div class="mre"><b>' + Math.round(v.elo) + '</b><small>Elo</small></div><span class="chev">›</span></div>' +
         '<div class="mrd"><div><span>Siege</span><br><b>' + v.wins + '</b></div>' +

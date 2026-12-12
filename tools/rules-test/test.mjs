@@ -119,6 +119,19 @@ await yes('Admin bearbeitet Deck', () => up(who.admin(), { ['decks/' + OWN]: { O
 await yes('Admin löscht Deck samt Liste und Bewertungen', () => up(who.admin(), { ['decks/' + FOREIGN]: null, ['lists/' + FOREIGN]: null, ['listmeta/' + FOREIGN]: null, ['votes/' + FOREIGN]: null }));
 await yes('Alle importierten Decks sind gültig', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.decks).map(id => ['decks/' + id, SEED.decks[id]]))));
 
+console.log('\nProfilbilder');
+const av = v => ({ v, t: '2026-12-12T20:00:00.000Z' });
+const JPG = 'data:image/jpeg;base64,' + 'A'.repeat(4000);
+await yes('Gast setzt Deck-Bild', () => up(who.gast(), { 'avatars/Joel': av("art:Atraxa, Praetors' Voice") }));
+await yes('Gast setzt Vorlage', () => up(who.gast(), { 'avatars/Nino': av('gen:ub-2') }));
+await yes('Gast lädt Foto hoch', () => up(who.gast(), { 'avatars/Gil': av(JPG) }));
+await yes('Gast entfernt Bild', () => up(who.gast(), { 'avatars/Gil': null }));
+await no('Bild für unbekannten Spieler', () => up(who.gast(), { 'avatars/Fremd': av('gen:ub-2') }));
+await no('Bild zu gross', () => up(who.gast(), { 'avatars/Dome': av('data:image/jpeg;base64,' + 'A'.repeat(61000)) }));
+await no('Bild als fremde Adresse', () => up(who.gast(), { 'avatars/Dome': av('https://example.com/x.jpg') }));
+await no('SVG-Bild hochladen', () => up(who.gast(), { 'avatars/Dome': av('data:image/svg+xml;base64,' + 'A'.repeat(100)) }));
+await no('Zusatzfeld im Bild', () => up(who.gast(), { 'avatars/Dome': Object.assign(av('gen:ub-2'), { x: 1 }) }));
+
 console.log('\nBewertungen');
 const vote = (p, v = 'like') => ({ p, v, t: '2026-12-12T20:00:00.000Z' });
 await yes('Gast bewertet fremdes Deck', () => up(who.gast(), { ['votes/' + OWN + '/Nino']: vote('Nino', 'ban') }));

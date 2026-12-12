@@ -169,6 +169,6 @@
   }
 
   /* Breite absichern: nichts darf die Seite breiter als den Bildschirm machen */
-  html,body{max-width:100%;overflow-x:hidden}
+  html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
   #sheet{overflow:hidden}
   #toast{left:12px;right:12px;width:-webkit-fit-content;width:fit-content;max-width:none;margin:0 auto;transform:none}

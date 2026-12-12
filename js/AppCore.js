@@ -6,7 +6,7 @@ window.onerror = function(msg, src, line){
 
  
 var App = {
-  D:{players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}},
+  D:{players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}},
   S:null, isAdmin:false, PIN:null, cur:'dash', pending:0, started:false, dataReady:false
 };
 
@@ -153,6 +153,7 @@ App.setData = function(d){
   ['players', 'decks', 'games', 'participants'].forEach(function(k){ D[k] = d[k] || []; });
   ['votes', 'turns', 'damage'].forEach(function(k){ if(Array.isArray(d[k])) D[k] = d[k]; });
   if(d.lists && typeof d.lists === 'object') D.lists = d.lists;
+  if(d.avatars && typeof d.avatars === 'object') D.avatars = d.avatars;
   App.dataReady = true;
   App.emit('data');
   if(App.invalidate) App.invalidate();
@@ -161,21 +162,32 @@ App.setData = function(d){
  
 /* Zurück-Taste (Android/Browser) schliesst Fenster, Blätter und Ansichten über den Browser-Verlauf */
 App.layers = (function(){
-  var L = [], ok = !!(window.history && history.pushState);
-  if(ok) window.addEventListener('popstate', function(e){
-    var d = (e && e.state && e.state.d) || 0;
-    while(L.length > d){ var x = L.pop(); try { x.close(); } catch(er){} }
-  });
+  /* at = Tiefe des aktuellen Verlaufseintrags, skip = eigene Rücksprünge, deren popstate ignoriert wird */
+  var L = [], ok = !!(window.history && history.pushState), skip = 0, at = 0;
+  if(ok){
+    try { history.replaceState({d:0}, ''); } catch(e){}
+    window.addEventListener('popstate', function(e){
+      var d = (e && e.state && e.state.d) || 0;
+      if(skip > 0){ skip--; return; }
+      at = d;
+      while(L.length > d){ var x = L.pop(); try { x.close(); } catch(er){} }
+    });
+  }
   return {
     push:function(id, close){
       L = L.filter(function(x){ return x.id !== id; });
       L.push({id:id, close:close});
-      if(ok) try { history.pushState({d:L.length}, ''); } catch(e){}
+      if(ok) try { history.pushState({d:L.length}, ''); at = L.length; } catch(e){}
     },
     drop:function(id){
       var n = L.length;
       L = L.filter(function(x){ return x.id !== id; });
-      if(ok && n !== L.length) try { history.replaceState({d:L.length}, ''); } catch(e){}
+      /* Per Knopf geschlossen: den Verlaufseintrag wieder entfernen. Sonst sammeln sich leere Einträge an,
+         und Zurück-Wischen zeigt kurz das zuletzt geschlossene Fenster. */
+      if(ok && n !== L.length && at > L.length){
+        var k = at - L.length; at = L.length; skip++;
+        try { history.go(-k); } catch(e){ skip--; }
+      }
     },
     top:function(){ return L.length ? L[L.length - 1].id : null; },
     closeTop:function(){ var x = L[L.length - 1]; if(x){ x.close(); return true; } return false; }

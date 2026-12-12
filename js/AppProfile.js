@@ -43,7 +43,7 @@
     if(!App.S || !App.playerExists(n)) return;
     CURN = n;
     var x = collect(n), v = x.v, h = '';
-    h += '<div class="pfhd"><span class="pfav" style="background:' + App.pcolor(n) + '">' + esc(String(n).charAt(0)) + '</span>' +
+    h += '<div class="pfhd"><button type="button" class="pfavbtn" data-avpick="' + esc(n) + '" aria-label="Bild ändern">' + App.avatar(n) + '<span class="cam">📷</span></button>' +
       '<div class="pfn"><h2>' + esc(n) + '</h2><div class="mut">' + (x.rank >= 0 ? (MED[x.rank] ? MED[x.rank] + ' ' : '') + (x.rank + 1) + '. Platz in der Rangliste' : 'Noch keine Spiele') +
       '</div></div><div class="pfelo"><b>' + (v.games ? Math.round(v.elo) : '–') + '</b><span>Elo</span></div></div>';
     if(!v.games) return App.sheet.open(h + '<div class="empty">' + esc(n) + ' hat noch keine Spiele.</div>', {key:'prof'});
@@ -111,8 +111,7 @@
       .sort(function(a, b){ return ((S.P[b] || {}).elo || 0) - ((S.P[a] || {}).elo || 0) || a.localeCompare(b); });
     return '<div class="card"><h2>Spielerprofile</h2><div class="pfchips">' + names.map(function(n){
       var v = S.P[n];
-      return '<button type="button" class="pfchip" data-prof="' + esc(n) + '"><span class="pfav sm" style="background:' + App.pcolor(n) + '">' +
-        esc(String(n).charAt(0)) + '</span><span><b>' + esc(n) + '</b><small>' + (v && v.games ? Math.round(v.elo) + ' Elo · ' + u.pct(v.wins / v.games) : 'keine Spiele') +
+      return '<button type="button" class="pfchip" data-prof="' + esc(n) + '">' + App.avatar(n, 'sm') + '<span><b>' + esc(n) + '</b><small>' + (v && v.games ? Math.round(v.elo) + ' Elo · ' + u.pct(v.wins / v.games) : 'keine Spiele') +
         '</small></span></button>';
     }).join('') + '</div></div>';
   });
