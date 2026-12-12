@@ -12,6 +12,7 @@ Der Helfer ist ein eigenes, kleines Apps-Script-Projekt. Er erledigt, was im Bro
 1. Im **alten** Apps-Script-Projekt: ⚙️ Projekteinstellungen → ganz unten **Skripteigenschaften** → Wert von `GEMINI_KEY` kopieren.
 2. Im **neuen** Projekt: ⚙️ Projekteinstellungen → **Skripteigenschaft hinzufügen** → Name `GEMINI_KEY`, Wert einfügen → Speichern.
    (Alternative: Key in `setGeminiKey` eintragen, ausführen, Key wieder löschen.)
+3. Optional: Skripteigenschaft `GEMINI_MODEL` legt das Modell fest (Standard `gemini-3.5-flash-lite`). Wenn Google ein Modell abschaltet, hier ändern, ohne neu bereitzustellen.
 
 ## 3. Testen und berechtigen
 1. Oben in der Funktionsauswahl `testAll` wählen → **Ausführen**.

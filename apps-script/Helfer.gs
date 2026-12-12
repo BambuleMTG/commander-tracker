@@ -74,7 +74,7 @@ function callGemini_(prompt, asJson) {
   const p = PropertiesService.getScriptProperties();
   const key = p.getProperty('GEMINI_KEY');
   if (!key) throw new Error('Kein Gemini-Key hinterlegt (setGeminiKey ausführen).');
-  const model = p.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+  const model = p.getProperty('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   const cfg = { temperature: 0.6, maxOutputTokens: 4096 };
   if (asJson) {
