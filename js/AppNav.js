@@ -6,6 +6,15 @@
     {id:'players', icon:'👥', short:'Spieler',   title:'Spieler & Stats', stage:2},
     {id:'hist',    icon:'🕘', short:'Historie',  title:'Historie',        stage:5}
   ];
+  /* Linien-Icons für die untere Leiste (Farbe = Textfarbe) */
+  var ICO = {
+    dash:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+    new:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 4 4 2-2M3 21l2-2"/>',
+    decks:'<rect x="7" y="4" width="12" height="16" rx="2"/><path d="M4 7v11a3 3 0 0 0 3 3h8"/>',
+    players:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+    hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>'
+  };
+  function ico(id){ return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICO[id] || '') + '</svg>'; }
   var TABS = {}, dirty = {};
 
    
@@ -50,7 +59,7 @@
   function renderNav(){
     $('#nav').innerHTML = DEF.map(function(d){ return '<button type="button" data-nav="' + d.id + '">' + d.title + '</button>'; }).join('');
     $('#mnav').innerHTML = DEF.map(function(d){
-      return '<button type="button" data-nav="' + d.id + '"><span>' + d.icon + '</span>' + d.short + '</button>';
+      return '<button type="button" data-nav="' + d.id + '"><span>' + (ICO[d.id] ? ico(d.id) : d.icon) + '</span>' + d.short + '</button>';
     }).join('');
   }
   document.addEventListener('click', function(e){

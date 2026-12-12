@@ -153,8 +153,15 @@
       var x = e.getBoundingClientRect();
       t = Math.min(t, x.top); b = Math.max(b, x.bottom); l = Math.min(l, x.left); r = Math.max(r, x.right);
     });
+    var y = (t + b) / 2;
+    /* Nur eine Reihe seitlicher Kacheln (z. B. 3 Spieler): Mitte = Lebenszahlen → Leiste auf die Kante zur nächsten Reihe */
+    if(side.length){
+      var tops = {}; side.forEach(function(e){ tops[Math.round(e.getBoundingClientRect().top)] = 1; });
+      var rest = $$('#life .lt').filter(function(e){ return side.indexOf(e) < 0; });
+      if(Object.keys(tops).length === 1 && rest.length) { var hh = hb.offsetHeight / 2 - 6; y = rest[0].getBoundingClientRect().top >= b - 2 ? b - hh : t + hh; }
+    }
     hb.style.left = ((l + r) / 2 - lr.left) + 'px';
-    hb.style.top = ((t + b) / 2 - lr.top) + 'px';
+    hb.style.top = (y - lr.top) + 'px';
   }
   LF.placeHub = hub;
    

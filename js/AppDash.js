@@ -33,9 +33,11 @@
       }).join('') || '<tr><td colspan="10" class="empty">Noch keine Spiele eingetragen.</td></tr>') + '</table></div>';
   }
   function list(r){
-    return '<div class="card"><h2>Rangliste</h2>' + (r.map(function(e, i){
-      var n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
-      return '<div class="mr' + (open[n] ? ' open' : '') + '" data-mr="' + esc(n) + '"><div class="mrh"><span class="mrk">' + medal(i) + '</span>' +
+    var rest = r.slice(1);
+    if(!rest.length) return r.length ? '' : '<div class="card"><div class="empty">Noch keine Spiele eingetragen.</div></div>';
+    return '<div class="card"><h2>Verfolger</h2>' + (rest.map(function(e, k){
+      var i = k + 1, n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
+      return '<div class="mr' + (open[n] ? ' open' : '') + '" data-mr="' + esc(n) + '"><div class="mrh"><span class="mrk r' + (i + 1) + '">' + (i + 1) + '</span>' +
         '<div class="mrn"><b>' + App.avatar(n, 'xs') + esc(n) + '</b>' +
         '<small>' + u.pct(wr) + ' Siege · ' + v.games + ' Spiele</small><div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
         '<div class="mre"><b>' + Math.round(v.elo) + '</b><small>Elo</small></div><span class="chev">›</span></div>' +
@@ -48,6 +50,22 @@
         'Platz-Score: 100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert.</div></div></div>';
     }).join('') || '<div class="empty">Noch keine Spiele eingetragen.</div>') + '</div>';
   }
+  /* Spitzenreiter mit dem Bild seines meistgespielten Decks */
+  function favDeck(n){
+    var c = {}, best = null;
+    App.D.participants.forEach(function(p){ if(p.Player === n && App.deck(p.DeckID)) c[p.DeckID] = (c[p.DeckID] || 0) + 1; });
+    Object.keys(c).forEach(function(id){ if(!best || c[id] > c[best]) best = id; });
+    return best ? App.deck(best) : null;
+  }
+  function hero(r){
+    if(!r.length) return '';
+    var n = r[0][0], v = r[0][1], d = favDeck(n), art = d && d.Commander ? App.artUrl(d.Commander) : '';
+    return '<div class="hero" data-prof="' + esc(n) + '"' + (art ? ' style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"' : '') + '>' +
+      '<div class="hsh"></div><div class="hin2"><div class="htag">#1 · Spitzenreiter</div>' +
+      '<div class="hrow">' + App.avatar(n, 'lg') + '<div class="hname"><b>' + esc(n) + '</b><small>' + (d ? esc(d.Name) : '') + '</small></div></div>' +
+      '<div class="hstats"><div><b>' + Math.round(v.elo) + '</b><span>Elo</span></div><div><b>' + u.pct(v.wins / v.games) + '</b><span>Siegquote</span></div>' +
+      '<div><b>' + v.games + '</b><span>Spiele</span></div><div class="hform">' + App.form(v.form) + '</div></div></div></div>';
+  }
   function chartCard(){
     return '<div class="card"><div class="cardhead"><h2>Elo-Verlauf</h2><div class="seg">' +
       [[0, 'Alle'], [20, 'Letzte 20'], [10, 'Letzte 10']].map(function(x){
@@ -57,7 +75,7 @@
   function render(sec){
     if(range === null) range = App.mobile() ? 20 : 0;
     var r = ranked();
-    sec.innerHTML = '<div class="dashgrid"><div>' + (App.mobile() ? list(r) : table(r)) + '</div><div>' + chartCard() + '</div></div>' + stats();
+    sec.innerHTML = '<div class="dashgrid"><div>' + hero(r) + (App.mobile() ? list(r) : table(r)) + '</div><div>' + chartCard() + '</div></div>' + stats();
     draw();
   }
 

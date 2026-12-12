@@ -1,0 +1,53 @@
+/* Design „Neon Arena“: immer dunkel, Akzent Cyan, Überschriften Rajdhani. Wird als letztes CSS geladen und überschreibt die Grundfarben. */
+  :root{--fd:'Rajdhani';--fb:'Inter';
+    --bg:#06080c;--card:#0e131b;--line:rgba(0,224,255,.12);--line2:rgba(0,224,255,.3);--txt:#e8f4ff;--mut:#7e8ea3;
+    --acc:#00e0ff;--acc2:#ff3bd4;--acc-t:rgba(0,224,255,.16);--on:#001218;--fill:rgba(140,180,220,.09);--segon:#1a2330;
+    --glass:rgba(6,8,12,.8);--glow:rgba(0,224,255,.18);--ok:#3dffa2;--bad:#ff4d6d;--warn:#ffc53d}
+  :root{color-scheme:dark}
+  html,body{background:var(--bg)}
+  body{font-family:var(--fb),-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
+  .brand{font-family:var(--fd);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .brand .logo{filter:none}
+  .pt{font-family:var(--fd);text-transform:uppercase;letter-spacing:.04em;font-weight:700;font-size:30px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:none}
+  .card h2,.pfsec,.estep,.lmsec{font-family:var(--fd);text-transform:uppercase;letter-spacing:.12em;font-size:13px;font-weight:700;color:var(--acc2)}
+  .mre b,.dstats b,.stat b,.pfelo b,.pfgrid b,.hero b,.sumhead b,.lmstat b,.hero .hname b{font-family:var(--fd);font-weight:700;letter-spacing:.01em}
+  .mre b{font-size:24px;color:var(--acc)}
+  .mrk{font-family:var(--fd);font-size:20px;font-weight:700}
+  .mr{border-bottom:1px solid var(--line)}
+  .dstats div{background:var(--card);border:1px solid var(--line);box-shadow:none;border-radius:10px}
+  .btn{background:var(--acc);color:var(--on);font-family:var(--fd);text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-radius:10px}
+  .btn.sec{background:var(--fill);color:var(--txt);border:1px solid var(--line)}
+  .seg{background:var(--fill)} .seg button.on{background:var(--acc);color:var(--on)}
+  .pc.on{border-color:var(--acc);background:var(--acc-t)} .pc i{background:var(--acc);color:var(--on)}
+  .hero{border:1px solid var(--acc);border-radius:14px;box-shadow:0 0 0 1px var(--acc-t),0 10px 40px var(--glow)}
+  .hero .htag{background:var(--acc);color:var(--on);font-family:var(--fd)}
+  .hero .hstats b{color:#fff}
+  .pfav{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line2)}
+  .f.fw{background:var(--acc);color:var(--on)}
+  #mnav{background:color-mix(in srgb,var(--bg) 90%,transparent);border-top:1px solid var(--line)}
+  #mnav button.on{color:var(--acc);position:relative}
+  #mnav button.on::before{content:'';position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+  #mnav button span{filter:grayscale(1)} #mnav button.on span{filter:none}
+  .bar i{background:var(--acc)}
+  #sheetbox{background:var(--card);border-top:1px solid var(--line)}
+  .dk h3{font-family:var(--fd);font-size:23px;font-weight:700;letter-spacing:.01em}
+  .dk .nums b,.lvnum,.ht,.hg .de{font-family:var(--fd);font-weight:700}
+  .dk .nums b{font-size:22px}
+  h2{font-family:var(--fd);font-weight:700;letter-spacing:.02em}
+  #sheetbox h2,#modalbox h2{font-size:22px;text-transform:uppercase;letter-spacing:.04em}
+  .opt{background:var(--fill);border:1px solid var(--line)} .opt.sel{border-color:var(--acc);background:var(--acc-t)}
+  .opt.add{color:var(--acc);border-style:dashed;border-color:var(--line2)}
+  input,select,textarea{background:var(--fill);color:var(--txt);border:1px solid var(--line)}
+  input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--acc-t)}
+  .lnk{color:var(--acc)}
+  .eresume{background:linear-gradient(90deg,var(--acc),#3d7bff);color:var(--on)} .eresume .mut{color:var(--on)}
+  #toast{background:#0e131b;color:var(--txt);border:1px solid var(--line2);box-shadow:0 8px 30px rgba(0,0,0,.6)}
+  /* Lebenszähler und Handy-Ansicht: aktiver Spieler in Neon-Cyan */
+  #life .lr.act::after{box-shadow:inset 0 0 0 3px var(--acc),inset 0 0 30px rgba(0,224,255,.5);animation:lfneon 2.4s ease-in-out infinite}
+  @keyframes lfneon{50%{box-shadow:inset 0 0 0 3px #7ff0ff,inset 0 0 48px rgba(0,224,255,.75)}}
+  .lband,.rcband{background:var(--acc);color:var(--on);font-family:var(--fd);font-weight:700;letter-spacing:.04em;box-shadow:0 0 22px var(--glow)}
+  .rcband.sec{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+  .rco.act{box-shadow:inset 0 0 0 3px var(--acc)} .rcme.act{box-shadow:inset 0 0 0 5px var(--acc),inset 0 0 30px rgba(0,224,255,.4)}
+  #life .lf,.rcmid .lf,.rco .olf,.lclk b{font-family:var(--fd);font-weight:700;letter-spacing:0}

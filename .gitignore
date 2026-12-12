@@ -18,3 +18,4 @@ android-app/android/
 android-app/package-lock.json
 *.jks
 *.keystore
+tools/themes/
