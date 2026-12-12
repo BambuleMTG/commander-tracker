@@ -284,6 +284,7 @@
     App.layers.push('life', function(){ close(); });
     render(); wake();
     clearInterval(TICK); TICK = setInterval(tick, 1000);
+    App.store.set('ct_lon', '1');   /* merken: Zähler war offen */
     App.emit('lifeShow');
   }
   function close(){
@@ -294,6 +295,7 @@
     el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
     if(WL){ try { WL.release(); } catch(e){} WL = null; }
     App.layers.drop('life');
+    App.store.set('ct_lon', null);
     App.emit('lifeHide');
     App.refreshTab('new');
   }
@@ -439,5 +441,12 @@
     }
     if((v = b.getAttribute('data-lr')) !== null) return roll(v);
     if((v = b.getAttribute('data-lx')) !== null) return action(v);
+  });
+
+  /* Tab oder App geschlossen, während der Zähler offen war: beim nächsten Start direkt wieder in den Zähler */
+  var BACK = false;
+  App.on('data', function(){
+    if(BACK) return; BACK = true;
+    if(!ON && LF.G && App.store.get('ct_lon')) setTimeout(function(){ if(!ON && LF.G) show(); }, 300);
   });
 })();
