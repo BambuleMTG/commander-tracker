@@ -38,6 +38,13 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#3b6ff0' --iconBackgroundColorDark '#3b6ff0' --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
           npx cap sync android
 
+      - name: Kamera erlauben (QR-Code scannen beim Beitreten)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.CAMERA' "$M" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />#' "$M"
+          grep -q 'android.permission.CAMERA' "$M" || { echo "CAMERA-Berechtigung nicht eingefügt"; cat "$M"; exit 1; }
+          grep -n 'permission\|feature' "$M"
+
       - name: Versionsnummer setzen
         run: |
           sed -i -E 's/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName "[^"]*"/versionName "1.${{ github.run_number }}"/' android/app/build.gradle

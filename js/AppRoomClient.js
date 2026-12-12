@@ -101,7 +101,14 @@
       });
     }).catch(function(e){
       stopScan();
-      App.toast(/Permission|NotAllowed/i.test(String(e && (e.name || e.message))) ? 'Kamera nicht erlaubt. Gib den Code ein oder nimm die Kamera-App.' : App.err(e), true);
+      if(!/Permission|NotAllowed|Security/i.test(String(e && (e.name || e.message)))) return App.toast(App.err(e), true);
+      var apk = /; wv\)/.test(navigator.userAgent);   /* Android-App (WebView) */
+      App.sheet.open('<h2>📷 Kamera nicht erlaubt</h2><div class="hint">' + (apk
+        ? 'Android-Einstellungen → Apps → Commander Tracker → Berechtigungen → Kamera → „Nur während der Nutzung erlauben“. Danach nochmals scannen.'
+        : 'Im Browser oben links neben der Adresse aufs Schloss- bzw. Einstellungs-Symbol tippen → Berechtigungen → Kamera erlauben, dann die Seite neu laden. ' +
+          'iPhone: Einstellungen → Safari → Kamera → „Erlauben“.') + '</div>' +
+        '<div class="hint">Schneller geht es oft so: QR-Code mit der normalen Kamera-App scannen oder den 4-stelligen Code eintippen.</div>' +
+        '<button type="button" class="btn" data-rcjoin="new" style="width:100%;margin-top:10px">Code eingeben</button>', {key:'rc-cam'});
     });
   }
   function peek(){
