@@ -1,0 +1,142 @@
+{
+  "rules": {
+    "meta": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "players": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$key": {
+        ".validate": "newData.hasChildren(['Name']) && newData.child('Name').val() === $key",
+        "Name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && !newData.val().contains('|')" },
+        "Order": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "decks": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "$id.matches(/^[a-z0-9]{6,12}$/) && newData.hasChildren(['Owner', 'Name'])",
+        "Owner": { ".validate": "newData.isString() && newData.parent().parent().parent().child('players').child(newData.val()).exists()" },
+        "Name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+        "Commander": {
+          ".write": "root.child('decks').child($id).exists()",
+          ".validate": "newData.isString() && newData.val().length <= 120"
+        },
+        "Colors": {
+          ".write": "root.child('decks').child($id).exists()",
+          ".validate": "newData.isString() && newData.val().matches(/^[WUBRG]{0,5}$/)"
+        },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "games": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$gid": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "$gid.matches(/^[a-z0-9]{6,12}$/) && newData.hasChildren(['Date', 'Players', 'CreatedAt', 'parts'])",
+        "Date": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)" },
+        "Players": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8" },
+        "Rounds": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+        "Notes": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "CreatedAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "parts": {
+          "$i": {
+            ".validate": "newData.hasChildren(['Player', 'DeckID', 'Seat', 'Result'])",
+            "Player": { ".validate": "newData.isString() && newData.parent().parent().parent().parent().parent().child('players').child(newData.val()).exists()" },
+            "DeckID": { ".validate": "newData.isString() && newData.parent().parent().parent().parent().parent().child('decks').child(newData.val()).exists()" },
+            "Seat": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8" },
+            "Result": { ".validate": "newData.isString() && newData.val().matches(/^(win|draw|loss)$/)" },
+            "Place": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "turns": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$gid": {
+        ".write": "!data.exists() && newData.exists() && root.child('games').child($gid).exists()",
+        "$i": {
+          ".validate": "newData.hasChildren(['0', '1', '2'])",
+          "0": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "1": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 999" },
+          "2": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 14400" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "damage": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$gid": {
+        ".write": "!data.exists() && newData.exists() && root.child('games').child($gid).exists()",
+        "$i": {
+          ".validate": "newData.hasChildren(['0', '1', '2', '3'])",
+          "0": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "1": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "2": { ".validate": "newData.isString() && newData.val().matches(/^(dmg|cmd|poi|kill)$/)" },
+          "3": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "votes": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$deck": {
+        "$k": {
+          ".write": "root.child('decks').child($deck).exists()",
+          ".validate": "newData.hasChildren(['p', 'v', 't']) && newData.child('p').val() === $k && newData.parent().parent().parent().child('players').child($k).exists() && newData.parent().parent().parent().child('decks').child($deck).child('Owner').val() !== $k",
+          "p": { ".validate": "newData.isString()" },
+          "v": { ".validate": "newData.isString() && newData.val().matches(/^(like|dislike|ban)$/)" },
+          "t": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "lists": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$deck": {
+        ".write": "root.child('decks').child($deck).exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['Text', 'Updated'])",
+        "Text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30000" },
+        "Updated": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "Bracket": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+        "Own": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+        "Desc": { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "Src": { ".validate": "newData.isString() && newData.val().matches(/^(ki|regel)$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "listmeta": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$deck": {
+        ".write": "root.child('decks').child($deck).exists() && newData.exists()",
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5"
+      }
+    }
+  }
+}

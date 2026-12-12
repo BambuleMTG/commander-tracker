@@ -1,0 +1,151 @@
+(function(){
+  var u = App.u, chart = null, range = null, open = {}, libState = 0;
+  var MED = ['🥇','🥈','🥉'];
+
+  function ranked(){
+    return Object.keys(App.S.P).map(function(k){ return [k, App.S.P[k]]; })
+      .filter(function(e){ return e[1].games > 0; })
+      .sort(function(a, b){ return b[1].elo - a[1].elo; });
+  }
+  function stats(){
+    var S = App.S, D = App.D, sizes = {};
+    S.games.forEach(function(g){ sizes[g.Players] = (sizes[g.Players] || 0) + 1; });
+    var sz = Object.keys(sizes).sort().map(function(k){ return k + 'er: ' + sizes[k]; }).join(' · ') || '–';
+    return '<div class="grid">' +
+      '<div class="stat"><b>' + S.games.length + '</b><span>Spiele</span></div>' +
+      '<div class="stat"><b>' + D.players.length + '</b><span>Spieler</span></div>' +
+      '<div class="stat"><b>' + D.decks.length + '</b><span>Decks</span></div>' +
+      '<div class="stat"><b>' + (S.rTot.games ? (S.rTot.sum / S.rTot.games).toFixed(1) : '–') + '</b><span>Ø Runden pro Spiel</span></div>' +
+      '<div class="stat"><b style="font-size:17px;line-height:1.6">' + sz + '</b><span>Spielgrößen</span></div></div>';
+  }
+  function medal(i){ return MED[i] || '<span class="mut" style="font-size:14px">' + (i + 1) + '</span>'; }
+  function table(r){
+    return '<div class="card"><h2>Rangliste</h2><table><tr><th></th><th>Spieler</th><th class="n">Elo</th><th class="n">Spiele</th>' +
+      '<th class="n">Siege</th><th class="n">Siegquote</th><th class="n" title="Erwartung bei Gleichstand, z. B. 25 % im 4er">Erwartet</th>' +
+      '<th class="n">Δ</th><th class="n" title="100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert">Platz-Score</th><th>Form</th></tr>' +
+      (r.map(function(e, i){
+        var n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
+        return '<tr><td class="rk">' + medal(i) + '</td><td>' + App.pname(n) + '</td>' +
+          '<td class="n"><b style="font-size:16px">' + Math.round(v.elo) + '</b></td><td class="n">' + v.games + '</td>' +
+          '<td class="n">' + v.wins + '</td><td class="n">' + u.pct(wr) + App.bar(wr) + '</td><td class="n mut">' + u.pct(ex) + '</td>' +
+          '<td class="n ' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</td><td class="n">' + App.score(v) + '</td>' +
+          '<td>' + App.form(v.form) + '</td></tr>';
+      }).join('') || '<tr><td colspan="10" class="empty">Noch keine Spiele eingetragen.</td></tr>') + '</table></div>';
+  }
+  function list(r){
+    return '<div class="card"><h2>Rangliste</h2>' + (r.map(function(e, i){
+      var n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
+      return '<div class="mr' + (open[n] ? ' open' : '') + '" data-mr="' + esc(n) + '"><div class="mrh"><span class="mrk">' + medal(i) + '</span>' +
+        '<div class="mrn"><b><span class="pdot" style="background:' + App.pcolor(n) + '"></span>' + esc(n) + '</b>' +
+        '<small>' + u.pct(wr) + ' Siege · ' + v.games + ' Spiele</small><div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
+        '<div class="mre"><b>' + Math.round(v.elo) + '</b><small>Elo</small></div><span class="chev">›</span></div>' +
+        '<div class="mrd"><div><span>Siege</span><br><b>' + v.wins + '</b></div>' +
+        '<div><span>Platz-Score</span><br><b>' + App.score(v) + '</b></div>' +
+        '<div><span>Erwartet</span><br><b>' + u.pct(ex) + '</b></div>' +
+        '<div><span>Δ zur Erwartung</span><br><b class="' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</b></div>' +
+        '<div class="full mut" style="font-size:12px">Erwartet = Siegquote bei gleich starken Spielern (z. B. 25 % im 4er). ' +
+        'Platz-Score: 100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert.</div></div></div>';
+    }).join('') || '<div class="empty">Noch keine Spiele eingetragen.</div>') + '</div>';
+  }
+  function chartCard(){
+    return '<div class="card"><div class="cardhead"><h2>Elo-Verlauf</h2><div class="seg">' +
+      [[0, 'Alle'], [20, 'Letzte 20'], [10, 'Letzte 10']].map(function(x){
+        return '<button type="button" data-rg="' + x[0] + '"' + (x[0] === range ? ' class="on"' : '') + '>' + x[1] + '</button>';
+      }).join('') + '</div></div><div class="chartbox" id="chartbox"><canvas id="chart"></canvas></div></div>';
+  }
+  function render(sec){
+    if(range === null) range = App.mobile() ? 20 : 0;
+    var r = ranked();
+    sec.innerHTML = stats() + (App.mobile() ? list(r) : table(r)) + chartCard();
+    draw();
+  }
+
+   
+  function loadLib(){
+    if(libState) return;
+    libState = 1;
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@4';
+    s.async = true;
+    s.onload = function(){ libState = 2; draw(); };
+    s.onerror = function(){ libState = 0; };
+    document.head.appendChild(s);
+  }
+  var baseline = {
+    id:'baseline',
+    beforeDatasetsDraw:function(ch){
+      var y = ch.scales && ch.scales.y; if(!y) return;
+      var v = y.getPixelForValue(1000); if(v < y.top || v > y.bottom) return;
+      var c = ch.ctx; c.save();
+      c.strokeStyle = u.css('--line2') || 'rgba(128,128,128,.4)'; c.setLineDash([5, 5]); c.lineWidth = 1;
+      c.beginPath(); c.moveTo(ch.chartArea.left, v); c.lineTo(ch.chartArea.right, v); c.stroke(); c.restore();
+    }
+  };
+  function draw(){
+    if(App.cur !== 'dash' || !App.S) return;
+    var el = $('#chart'); if(!el) return;
+    if(typeof Chart === 'undefined'){ loadLib(); return; }
+    if(chart){ chart.destroy(); chart = null; }
+    var S = App.S, n = S.games.length, from = range > 0 ? Math.max(0, n - range) : 0;
+    var full = ['Start'].concat(S.games.map(function(g, i){ return 'Spiel ' + (i + 1) + ' · ' + u.shortDate(g.Date); }));
+    var axis = ['Start'].concat(S.games.map(function(g){ return u.shortDate(g.Date); })).slice(from);
+    var ds = Object.keys(S.P).filter(function(k){ return S.P[k].games > 0; }).map(function(name){
+      var data = []; for(var j = 0; j <= n; j++) data.push(null);
+      data[0] = 1000;
+      S.P[name].hist.forEach(function(h){ data[h.gi + 1] = Math.round(h.elo); });
+      var c = App.pcolor(name);
+      return {label:name, data:data.slice(from), borderColor:c, backgroundColor:c, pointBackgroundColor:c, borderWidth:2.5,
+              cubicInterpolationMode:'monotone', spanGaps:true, pointRadius:0, pointHoverRadius:5, pointHoverBorderWidth:2,
+              pointHoverBorderColor:u.css('--card') || '#fff'};
+    });
+    if(!ds.length){ $('#chartbox').innerHTML = '<div class="empty">Sobald Spiele eingetragen sind, erscheint hier der Verlauf.</div>'; return; }
+    var txt = u.css('--txt'), mut = u.css('--mut'), line = u.css('--line');
+    try {
+      Chart.defaults.font.family = App.C.FONT; Chart.defaults.font.size = 12;
+      chart = new Chart(el, {
+        type:'line', data:{labels:axis, datasets:ds}, plugins:[baseline],
+        options:{
+          responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+          layout:{padding:{top:6, right:8}}, animation:{duration:600, easing:'easeOutQuart'},
+          plugins:{
+            legend:{position:'bottom', labels:{usePointStyle:true, pointStyle:'circle', boxWidth:8, boxHeight:8, padding:16, color:txt}},
+            tooltip:{
+              backgroundColor:'rgba(29,29,31,.92)', titleColor:'#fff', bodyColor:'#fff', cornerRadius:12, padding:12, boxPadding:5,
+              usePointStyle:true, titleFont:{weight:'600'},
+              filter:function(it){ return it.parsed.y !== null && it.parsed.y !== undefined; },
+              itemSort:function(a, b){ return b.parsed.y - a.parsed.y; },
+              callbacks:{
+                title:function(items){ return full[from + items[0].dataIndex] || ''; },
+                label:function(c){ return ' ' + c.dataset.label + ': ' + c.parsed.y; }
+              }
+            }
+          },
+          scales:{
+            x:{grid:{display:false}, border:{display:false}, ticks:{color:mut, maxTicksLimit:6, maxRotation:0}},
+            y:{grace:'10%', grid:{color:line}, border:{display:false}, ticks:{color:mut, padding:8, maxTicksLimit:6}}
+          }
+        }
+      });
+    } catch(e){}
+  }
+
+   
+  document.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    var b = e.target.closest('#t-dash [data-rg]');
+    if(b){
+      range = +b.getAttribute('data-rg');
+      $$('#t-dash [data-rg]').forEach(function(x){ x.classList.toggle('on', x === b); });
+      return draw();
+    }
+    var h = e.target.closest('#t-dash .mrh');
+    if(h){ var r = h.parentNode, n = r.getAttribute('data-mr'); open[n] = !open[n]; r.classList.toggle('open', !!open[n]); }
+  });
+  App.on('show', function(id){ if(id === 'dash') setTimeout(draw, 0); });
+  try {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)'), f = function(){ draw(); };
+    if(mq.addEventListener) mq.addEventListener('change', f); else if(mq.addListener) mq.addListener(f);
+  } catch(e){}
+
+  App.tab('dash', {render:render});
+})();

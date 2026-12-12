@@ -1,0 +1,20 @@
+  .vpills{display:flex;gap:6px;flex-wrap:wrap}
+  .vp{border:1.5px solid transparent;background:var(--fill);color:var(--txt);border-radius:980px;padding:6px 10px;font:inherit;
+      font-size:13px;cursor:pointer;white-space:nowrap;min-height:34px}
+  .vp b{font-weight:600}
+  .vp.on.like{border-color:var(--ok);background:rgba(52,199,89,.16)}
+  .vp.on.dislike{border-color:var(--warn);background:rgba(255,159,10,.16)}
+  .vp.on.ban{border-color:var(--bad);background:rgba(255,69,58,.16)}
+  .vp.ban b.hot{color:var(--bad)}
+  .vp:disabled{opacity:.4;cursor:default}
+  .vp.more{color:var(--mut);padding:6px 9px}
+  .vbanner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .vbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+  .vbtn{border:2px solid transparent;background:var(--fill);color:var(--txt);border-radius:14px;padding:12px 6px;font:inherit;font-size:14px;
+        font-weight:500;cursor:pointer;min-height:76px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .vbtn span{font-size:24px;line-height:1} .vbtn small{color:var(--mut);font-size:12px}
+  .vbtn.on.like{border-color:var(--ok);background:rgba(52,199,89,.16)}
+  .vbtn.on.dislike{border-color:var(--warn);background:rgba(255,159,10,.16)}
+  .vbtn.on.ban{border-color:var(--bad);background:rgba(255,69,58,.16)}
+  .vbtn:disabled{opacity:.45;cursor:default}
+  .vwho{font-size:13px;margin-top:4px} .vwho div{margin:4px 0}

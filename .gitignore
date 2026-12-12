@@ -1,0 +1,14 @@
+# Nur lokal: alte App, Exporte, Spieldaten
+legacy/
+data/
+fixes/
+# Lokale Testseite (braucht data/)
+tools/test.html
+tools/mock-firebase.js
+.claude/
+# Interne Projektnotizen für Claude Code
+CLAUDE.md
+# Firebase-Emulator
+*-debug.log
+.DS_Store
+node_modules/

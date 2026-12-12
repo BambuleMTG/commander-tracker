@@ -1,0 +1,528 @@
+(function(){
+  var u = App.u, LF = App.LF, STALE = 15000;
+  var ROWS = {1:[1], 2:[2], 3:[3], 4:[2,2], 5:[3,2], 6:[3,3], 7:[4,3]};
+  var RC = null, RD = null, RDL = null, RS = null, IV = null, WL = null, RQ = {busy:false, again:false};
+  var PT = {}, CANCEL = [], STUCK = 0, BOOTED = false, TTL = 6 * 3600000;
+  var el = document.createElement('div'); el.id = 'rmc'; document.body.appendChild(el);
+
+  function saved(){ return App.store.json('ct_rc', null); }
+  function setSaved(o){ App.store.setJson('ct_rc', o); }
+  function devId(){ var a = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for(var i = 0; i < 12; i++) s += a.charAt(Math.floor(Math.random() * 36)); return s; }
+  function wake(){ try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ WL = w; }).catch(function(){}); } catch(e){} }
+  function gcd(a, b){ return b ? gcd(b, a % b) : a; }
+
+  /* ---------- Beitreten ---------- */
+  function join(pref){
+    var box = App.sheet.open('<h2>📱 Mit Lebenszähler verbinden</h2><div class="hint">Code vom Anzeige-Gerät eingeben (dort ⚙︎ → „📱 Handys verbinden“).</div>' +
+      '<input id="rcin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" ' +
+      'style="width:100%;font-size:34px;text-align:center;letter-spacing:.3em;text-transform:uppercase" value="' + esc(pref || '') + '">' +
+      '<button type="button" class="btn" data-rc="peek" style="width:100%;margin-top:12px">Weiter</button>', {key:'rc-join'});
+    var i = $('#rcin', box);
+    i.onkeydown = function(e){ if(e.key === 'Enter') peek(); };
+    if(pref && pref.length === 4) peek(); else setTimeout(function(){ i.focus(); }, 60);
+  }
+  function peek(){
+    var code = String(($('#rcin') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if(code.length !== 4) return App.toast('Der Code hat 4 Zeichen.');
+    App.busy(true, 'Suche Raum …');
+    App.call('roomPeek', [code], 20000).then(function(r){
+      App.busy(false);
+      if(!r || !r.s || r.s.ended || !r.s.p || !r.s.p.length) return App.toast('Raum nicht gefunden oder das Spiel läuft noch nicht.', true);
+      var me = App.me ? App.me() : null;
+      App.sheet.open('<h2>Wer bist du?</h2><div class="hint">Raum ' + esc(code) + '</div>' + r.s.p.map(function(p, i){
+        return '<button type="button" class="opt' + (p.n === me ? ' sel' : '') + '" data-rcseat="' + i + '" data-rccode="' + esc(code) +
+          '" data-rcname="' + esc(p.n) + '"><span class="ot">' + esc(p.n) + '<small>' + esc(p.deck || '') +
+          ((r.s.con || {})[i] ? ' · bereits ein Handy verbunden' : '') + '</small></span></button>';
+      }).join(''), {key:'rc-seat'});
+    }, function(e){ App.busy(false); App.toast(App.err(e), true); });
+  }
+  function start(code, seat, name){
+    App.sheet.close();
+    if(RC) clearTimeout(RC.timer);
+    RC = {code:code, seat:seat, dev:devId(), seq:0, pend:[], st:null, v:0, recvAt:0, lag:0, busy:false, again:false,
+          timer:null, err:'', gone:false, wasAct:false, drag:false, hold:false, html:''};
+    setSaved({code:code, seat:seat, n:name || '', on:true, ts:Date.now()});
+    if(name && App.setMe && App.playerExists(name)) App.setMe(name);
+    el.classList.add('on'); document.body.style.overflow = 'hidden';
+    App.layers.push('rmc', function(){ leave(false); });
+    wake(); paint();
+    clearInterval(IV); IV = setInterval(time, 1000);
+    tick();
+  }
+  function leave(forget){
+    if(!RC) return;
+    clearTimeout(RC.timer); clearInterval(IV);
+    if(forget) setSaved(null);
+    else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
+    RC = null; RD = null; RS = null;
+    if(App.sheet.isOpen()) App.sheet.close();
+    el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
+    if(WL){ try { WL.release(); } catch(e){} WL = null; }
+    App.layers.drop('rmc');
+    App.refreshTab('new');
+  }
+
+  /* ---------- Synchronisieren ---------- */
+  function next(ms){ if(!RC) return; clearTimeout(RC.timer); RC.timer = setTimeout(tick, ms); }
+  function tick(){
+    if(!RC) return;
+    clearTimeout(RC.timer); RC.timer = null;
+    if(RC.busy){ RC.again = true; return; }
+    RC.busy = true; RC.again = false;
+    var me = RC;
+    App.call('roomClient', [RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200)), RC.v], 20000).then(function(r){
+      if(RC !== me) return;
+      RC.busy = false; RC.err = '';
+      if(r.gone){ RC.gone = true; paint(); return; }
+      RC.lag = r.now - r.ts;
+      if(r.s){ RC.st = r.s; RC.v = r.s.v; RC.recvAt = Date.now(); }
+      if(RC.st){
+        var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
+        RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
+        if(!RC.st.ended){
+          var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out;
+          if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} App.toast('🔔 Du bist dran!'); }
+          RC.wasAct = act;
+        }
+      }
+      paint();
+      if(RC.st && RC.st.ended) return;
+      next(RC.again ? 0 : RC.pend.length ? 600 : 1000);
+    }, function(e){
+      if(RC !== me) return;
+      RC.busy = false; RC.err = App.err(e); paint(); next(3000);
+    });
+  }
+  /* Aktion sofort ablegen, auch wenn gerade eine Abfrage laeuft */
+  function quick(){
+    if(!RC || !RC.pend.length) return;
+    if(RQ.busy){ RQ.again = true; return; }
+    RQ.busy = true;
+    App.call('roomQueue', [RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200))], 20000).then(function(){
+      RQ.busy = false; if(RQ.again){ RQ.again = false; quick(); }
+    }, function(){ RQ.busy = false; RQ.again = false; });
+  }
+  function kick(){ if(!RC) return; if(RC.busy){ RC.again = true; quick(); } else tick(); }
+  function act(a){
+    if(!RC || !RC.st || RC.st.ended) return;
+    a.id = ++RC.seq; RC.pend.push(a);
+    paint(); kick();
+  }
+
+  /* ---------- Eigene Aenderungen sofort anzeigen ---------- */
+  function local(v, a){
+    var me = v.p[RC.seat]; if(!me) return;
+    if(a.t === 'life') me.life += a.d;
+    else if(a.t === 'cnt') me[a.k] = Math.max(0, (me[a.k] || 0) + a.d);
+    else if(a.t === 'cmd'){
+      var q = v.p[a.j], src = q && (q.src || [])[a.s || 0]; if(!src) return;
+      var o = me.cmd[src] || 0, n = Math.max(0, o + a.d);
+      me.cmd[src] = n; if(v.cmdLife) me.life -= (n - o);
+    } else if(a.t === 'dmg'){
+      var tg = a.all ? v.p.map(function(p, j){ return j; }).filter(function(j){ return j !== RC.seat && !v.p[j].out; }) : [a.to];
+      var si = a.k.indexOf('cmd') === 0 ? +a.k.slice(3) : -1, s2 = si >= 0 ? (me.src || [])[si] : null;
+      tg.forEach(function(j){
+        var p = v.p[j]; if(!p) return;
+        if(a.k === 'poi') p.poi += a.n;
+        else if(s2){ p.cmd[s2] = (p.cmd[s2] || 0) + a.n; if(v.cmdLife) p.life -= a.n; }
+        else p.life -= a.n;
+      });
+      if(a.ll) me.life += a.n * tg.length;
+    }
+  }
+  function view(){ var v = JSON.parse(JSON.stringify(RC.st)); if(v.p) RC.pend.forEach(function(a){ local(v, a); }); return v; }
+  function nextAlive(v){ var n = v.p.length; for(var k = 1; k <= n; k++){ var j = (v.act + k) % n; if(!v.p[j].out) return j; } return v.act; }
+  function elapsed(v){ return v.el + (v.paused ? 0 : Date.now() - RC.recvAt); }
+  function stage(v){
+    if(v.paused || !LF.opt.rem) return 0;
+    var t = elapsed(v), T = LF.opt.rem * 60000;
+    return t > 2 * T ? 2 : t > T ? 1 : 0;
+  }
+
+  /* ---------- Anzeige ---------- */
+  function msg(t, s){
+    return '<div class="rcmsg"><div class="card"><h2>' + esc(t) + '</h2>' + (s ? '<p class="mut">' + esc(s) + '</p>' : '') +
+      '<button type="button" class="btn" data-rcx="' + (RC.gone || (RC.st && RC.st.ended) ? 'forget' : 'leave') + '">Schließen</button></div></div>';
+  }
+  function chip(label, a, hot){
+    return '<span class="rck' + (hot ? ' hot' : '') + '"><button type="button" class="h m" data-rcc="' + a + '|-1" aria-label="verringern">−</button>' +
+      '<span>' + label + '</span><button type="button" class="h p" data-rcc="' + a + '|1" aria-label="erhöhen">+</button></span>';
+  }
+  function html(){
+    if(RC.gone) return msg('Raum nicht mehr vorhanden', 'Das Anzeige-Gerät hat die Verbindung beendet oder der Raum ist abgelaufen.');
+    if(!RC.st) return msg('Verbinde …', '');
+    if(RC.st.ended) return msg('Spiel beendet', 'Das Anzeige-Gerät hat das Spiel beendet oder die Verbindung getrennt.');
+    var v = view(), me = v.p[RC.seat];
+    if(!me) return msg('Dieser Platz existiert nicht mehr.', '');
+    var nx = nextAlive(v), act = v.act === RC.seat && !v.win && !me.out && !v.paused;
+    var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
+    var stt = RC.err ? ['warn', '⚠ Verbindung'] : RC.lag > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
+
+    var h = '<div class="rcw"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b></span>' +
+      (!act && !v.win && v.p[v.act] ? '<span>▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
+      '<span class="' + stt[0] + '">' + stt[1] + '</span><button type="button" class="x" data-rcx="leave" aria-label="Schließen">✕</button></div>';
+
+    /* Gegner ohne Luecken verteilen */
+    var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
+    var rows = ROWS[opp.length] || [opp.length], Lc = rows.reduce(function(a, b){ return a * b / gcd(a, b); }, 1), span = [];
+    rows.forEach(function(c){ for(var k = 0; k < c; k++) span.push(Lc / c); });
+    h += '<div class="rcopp" style="grid-template-columns:repeat(' + Lc + ',minmax(0,1fr));grid-template-rows:repeat(' + rows.length + ',minmax(0,1fr))">' +
+      opp.map(function(j, x){
+        var p = v.p[j], mx = 0;
+        Object.keys(p.cmd || {}).forEach(function(s){ if(p.cmd[s] > mx) mx = p.cmd[s]; });
+        var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" : '';
+        return '<div class="rco' + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
+          esc(bg + 'grid-column:span ' + (span[x] || 1)) + '"><div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
+          App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' 👑' : '') + (v.ini === j ? ' 🗺️' : '') + ((v.con || {})[j] ? ' 📱' : '') + '</div>' +
+          '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">🧪 ' + p.poi + '</span>' : '') +
+          (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">⚔️ ' + mx + '</span>' : '') + (p.out ? '<span>☠</span>' : '') + '</div></div></div>';
+      }).join('') + '</div>';
+
+    var alive = opp.filter(function(j){ return !v.p[j].out; }).length;
+    if(!me.out && !v.win && alive >= 2) h += '<div class="rco rcall" data-oi="all" role="button">🎯 Alle Gegner</div>';
+
+    /* Eigene Kachel */
+    var cnt = '';
+    if(me.poi) cnt += chip('🧪 ' + me.poi + '/10', 'cnt|poi', me.poi >= 7);
+    opp.forEach(function(j){
+      var q = v.p[j];
+      (q.src || [q.n]).forEach(function(src, si){
+        var val = (me.cmd || {})[src] || 0;
+        if(val) cnt += chip('⚔️ ' + esc(String(src).replace(/\s*\(.*\)$/, '').slice(0, 8)) + ' ' + val, 'cmd|' + j + '|' + si, val >= 15);
+      });
+    });
+    if(me.tax) cnt += chip('💠 ' + me.tax + ' (+' + (2 * me.tax) + ')', 'cnt|tax');
+    if(me.en) cnt += chip('⚡ ' + me.en, 'cnt|en');
+    if(me.exp) cnt += chip('✦ ' + me.exp, 'cnt|exp');
+    if(me.rad) cnt += chip('☢️ ' + me.rad, 'cnt|rad');
+
+    var band = '';
+    if(v.win) band = '<div class="rcinfo">🏆 ' + esc(v.p[v.win.i].n) + ' gewinnt</div>';
+    else if(v.paused) band = '<div class="rcinfo p">⏸ Pausiert</div>';
+    else if(act){
+      var s = stage(v);
+      band = '<button type="button" class="rcband' + (s === 2 ? ' late' : s === 1 ? ' warn' : '') + '" data-rcx="next"><b>✓ Zug beenden</b>' +
+        '<small><span class="rctm"></span> · weiter: ' + esc(v.p[nx].n) + '</small></button>';
+    } else if(isNext){
+      band = '<button type="button" class="rcband sec" data-rcx="next"><b>▶ Ich bin dran</b><small>' + esc(v.p[v.act].n) + ' ist noch am Zug</small></button>';
+    }
+    var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" : '';
+    h += '<div class="rcme' + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '"><div class="sh"></div>' +
+      '<div class="rcpad m" data-rcl="-1"><i>−</i></div><div class="rcpad p" data-rcl="1"><i>+</i></div>' +
+      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' 👑' : '') + (v.ini === RC.seat ? ' 🗺️' : '') + '</div>' +
+      '<div class="lf">' + me.life + '</div>' +
+      (me.out ? '<div class="why">☠ ' + esc(me.why) + '</div>' : (cnt ? '' : '<div class="dk">' + esc(me.deck) + '</div>')) +
+      (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
+      '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">⚔️</button>' +
+      '<button type="button" class="rcb r" data-rcx="menu" aria-label="Mehr">⋯</button>' + band + '</div>';
+    return h + '<div class="rchint">💥 Schaden: von deiner Kachel auf einen Gegner ziehen</div></div>';
+  }
+  function fit(){
+    var me = $('#rmc .rcme');
+    if(me){
+      var mid = me.querySelector('.rcmid');
+      var ls = Math.round(Math.max(48, Math.min(mid.clientHeight * .45, me.clientWidth * .34)));
+      me.style.setProperty('--ls', ls + 'px');
+      while(ls > 40 && mid.scrollHeight > mid.clientHeight + 1){ ls -= 8; me.style.setProperty('--ls', ls + 'px'); }
+    }
+    $$('#rmc .rco:not(.rcall)').forEach(function(o){
+      o.style.setProperty('--ol', Math.round(Math.max(20, Math.min(o.clientHeight * .36, o.clientWidth * .3))) + 'px');
+    });
+  }
+  function paint(){
+    if(!RC || RC.drag || RC.hold) return;
+    var h = html();
+    if(h !== RC.html){
+      el.innerHTML = h; RC.html = h; fit();
+      if(RS && App.sheet.key() === 'rc-' + RS) (RS === 'menu' ? menu : cmdSheet)();
+    }
+    time();
+  }
+  function time(){
+    if(!RC || !RC.st || RC.st.ended || !RC.st.p) return;
+    var v = RC.st, t = u.clock(elapsed(v));
+    $$('#rmc .rctm').forEach(function(e){ e.textContent = t; });
+    var b = $('#rmc .rcband:not(.sec)');
+    if(b){ var s = stage(v); b.classList.toggle('warn', s === 1); b.classList.toggle('late', s === 2); }
+  }
+  window.addEventListener('resize', function(){ if(RC) fit(); });
+
+  /* ---------- Mehrere Finger (Zoomen) = laufendes Halten/Ziehen abbrechen ---------- */
+  function fingers(){ return Object.keys(PT).length; }
+  function cancelAll(){
+    CANCEL.forEach(function(f){ try { f(); } catch(e){} });
+    if(RC){ RC.drag = false; RC.hold = false; RC.html = ''; paint(); }
+  }
+  document.addEventListener('pointerdown', function(e){
+    PT[e.pointerId] = Date.now();
+    if(RC && fingers() > 1) cancelAll();   /* nur auf dem verbundenen Handy */
+  }, true);
+  document.addEventListener('pointermove', function(e){ if(PT[e.pointerId]) PT[e.pointerId] = Date.now(); }, true);
+  ['pointerup', 'pointercancel'].forEach(function(ev){
+    document.addEventListener(ev, function(e){ delete PT[e.pointerId]; }, true);
+  });
+  /* Waechter: haengt Halten/Ziehen ohne Finger auf dem Display > 1 s fest, wird es geloest */
+  setInterval(function(){
+    var now = Date.now();
+    Object.keys(PT).forEach(function(k){ if(now - PT[k] > 8000) delete PT[k]; });
+    if(!RC || fingers() || !(RC.drag || RC.hold)){ STUCK = 0; return; }
+    if(!STUCK) STUCK = now;
+    else if(now - STUCK > 1000){ STUCK = 0; cancelAll(); }
+  }, 500);
+
+  /* ---------- Leben: tippen = ±1, halten = ±10 ---------- */
+  (function(){
+    var P = null;
+    function stop(){ if(P){ clearTimeout(P.t); clearInterval(P.r); } P = null; if(RC){ RC.hold = false; } }
+    CANCEL.push(stop);
+    function step(){
+      if(!P || !RC) return;
+      RC.pend.push({id:++RC.seq, t:'life', d:10 * P.d});
+      var e = $('#rmc .rcmid .lf'); if(e) e.textContent = view().p[RC.seat].life;
+      kick();
+    }
+    document.addEventListener('pointerdown', function(e){
+      var p = e.target.closest && e.target.closest('#rmc [data-rcl]');
+      if(!p || !RC || !RC.st || RC.st.ended || fingers() > 1) return;
+      if(P) stop();
+      P = {d:+p.getAttribute('data-rcl'), held:false, x:e.clientX, y:e.clientY, id:e.pointerId};
+      RC.hold = true;
+      P.t = setTimeout(function(){ if(!P) return; P.held = true; step(); P.r = setInterval(step, 600); }, 450);
+    }, true);
+    document.addEventListener('pointermove', function(e){
+      if(P && e.pointerId === P.id && (Math.abs(e.clientX - P.x) > 25 || Math.abs(e.clientY - P.y) > 25)){ stop(); paint(); }
+    }, true);
+    document.addEventListener('pointerup', function(e){
+      if(!P || e.pointerId !== P.id) return;
+      var held = P.held, d = P.d; stop();
+      if(RC){ if(held) paint(); else act({t:'life', d:d}); }
+    }, true);
+    document.addEventListener('pointercancel', function(){ if(P){ stop(); paint(); } }, true);
+  })();
+
+  /* ---------- Pfeil: eigene Kachel -> Gegner oder "Alle" ---------- */
+  (function(){
+    var R = null;
+    function clear(){
+      var d = $('#dline'); if(d) d.style.display = 'none';
+      $$('#rmc .dsrc,#rmc .dtgt').forEach(function(x){ x.classList.remove('dsrc', 'dtgt'); });
+    }
+    function at(x, y){ var e = document.elementFromPoint(x, y); return e && e.closest ? e.closest('#rmc [data-oi]') : null; }
+    CANCEL.push(function(){ R = null; clear(); });
+    document.addEventListener('pointerdown', function(e){
+      R = null;
+      if(!RC || !RC.st || RC.st.ended || RC.gone || !e.target.closest || fingers() > 1) return;
+      var me = e.target.closest('#rmc .rcme');
+      if(!me || e.target.closest('button,.rck')) return;
+      var v = view(); if(v.win || v.p[RC.seat].out) return;
+      var r = me.getBoundingClientRect();
+      R = {id:e.pointerId, sx:e.clientX, sy:e.clientY, cx:r.left + r.width / 2, cy:r.top + r.height * .4, on:false};
+    }, true);
+    document.addEventListener('pointermove', function(e){
+      if(!R || e.pointerId !== R.id) return;
+      if(!R.on){
+        if(Math.hypot(e.clientX - R.sx, e.clientY - R.sy) < 34) return;
+        R.on = true; RC.drag = true;
+        var svg = $('#dline'); if(!svg) return;
+        svg.style.color = App.pcolor(RC.st.p[RC.seat].n); svg.style.display = 'block';
+        var c = $('#dc'); c.setAttribute('cx', R.cx); c.setAttribute('cy', R.cy);
+        var me = $('#rmc .rcme'); if(me) me.classList.add('dsrc');
+      }
+      var l = $('#dl'); if(!l) return;
+      l.setAttribute('x1', R.cx); l.setAttribute('y1', R.cy); l.setAttribute('x2', e.clientX); l.setAttribute('y2', e.clientY);
+      $$('#rmc .dtgt').forEach(function(x){ x.classList.remove('dtgt'); });
+      var t = at(e.clientX, e.clientY); if(t && !t.classList.contains('out')) t.classList.add('dtgt');
+    }, true);
+    document.addEventListener('pointerup', function(e){
+      if(!R || e.pointerId !== R.id) return;
+      var d = R; R = null;
+      if(!d.on) return;
+      var t = at(e.clientX, e.clientY);
+      clear(); if(RC){ RC.drag = false; RC.html = ''; paint(); }
+      if(t && !t.classList.contains('out')){ var oi = t.getAttribute('data-oi'); dmg(oi === 'all' ? null : +oi, oi === 'all'); }
+    }, true);
+    document.addEventListener('pointercancel', function(){
+      if(R && R.on){ clear(); if(RC){ RC.drag = false; RC.html = ''; paint(); } }
+      R = null;
+    }, true);
+  })();
+
+  /* ---------- Fenster ---------- */
+  function row(lbl, val, a, sub){
+    return '<div class="lrow"><span>' + lbl + (sub ? '<div class="mut" style="font-size:12px">' + sub + '</div>' : '') + '</span>' +
+      '<button type="button" data-rcc="' + a + '|-1">−</button><b>' + val + '</b><button type="button" data-rcc="' + a + '|1">+</button></div>';
+  }
+  function menu(){
+    var v = view(), me = v.p[RC.seat]; RS = 'menu';
+    App.sheet.open('<h2>' + esc(me.n) + '</h2>' +
+      row('🧪 Gift', me.poi + '<small class="mut">/10</small>', 'cnt|poi') +
+      row('💠 Commander gewirkt', me.tax, 'cnt|tax', 'Steuer: +' + (2 * me.tax) + ' Mana') +
+      row('⚡ Energie', me.en, 'cnt|en') + row('✦ Erfahrung', me.exp, 'cnt|exp') + row('☢️ Rad', me.rad, 'cnt|rad') +
+      '<div style="height:10px"></div>' +
+      (me.out || v.win ? '' : '<button type="button" class="opt add" data-rcx="dmg">💥 Schaden austeilen</button>') +
+      '<button type="button" class="opt" data-rcx="cmd">⚔️ Commander-Schaden erhalten</button>' +
+      (me.out === 'auto' ? '' : '<button type="button" class="opt" data-rcx="out">' + (me.out ? '↩ Wieder ins Spiel' : '🏳️ Aufgegeben / ausgeschieden') + '</button>') +
+      '<button type="button" class="opt" data-rcx="forget">🔌 Verbindung trennen</button>', {key:'rc-menu', onClose:function(){ RS = null; }});
+  }
+  function cmdSheet(){
+    var v = view(), me = v.p[RC.seat]; RS = 'cmd';
+    App.sheet.open('<h2>⚔️ Commander-Schaden erhalten</h2>' + v.p.map(function(q, j){
+      if(j === RC.seat) return '';
+      return (q.src || [q.n]).map(function(src, si){
+        return row('von ' + esc(src), ((me.cmd || {})[src] || 0) + '<small class="mut">/21</small>', 'cmd|' + j + '|' + si);
+      }).join('');
+    }).join('') + (v.cmdLife ? '<div class="hint" style="margin:8px 0 0">Wird auch vom Leben abgezogen.</div>' : ''),
+    {key:'rc-cmd', onClose:function(){ RS = null; }});
+  }
+
+  /* ---------- Schadensmaske ---------- */
+  function targets(v){
+    return RD.all ? v.p.map(function(p, j){ return j; }).filter(function(j){ return j !== RC.seat && !v.p[j].out; }) : [RD.to];
+  }
+  function label(v){
+    var n = RD.n, tg = targets(v);
+    var what = RD.k === 'poi' ? n + ' Gift' : RD.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
+    return what + (RD.all ? ' für ' + tg.length + ' Gegner' : ' für ' + v.p[RD.to].n) + (RD.ll ? ' · 🩸' : '');
+  }
+  function dmg(to, all){
+    var v = view(), me = v.p[RC.seat], opp = [];
+    v.p.forEach(function(p, j){ if(j !== RC.seat && !p.out) opp.push(j); });
+    if(!opp.length) return App.toast('Kein Gegner mehr im Spiel.');
+    var L = Object.assign({n:1, k:'dmg', ll:false}, RDL || {});
+    if(L.k.indexOf('cmd') === 0 && !(me.src || [])[+L.k.slice(3)]) L.k = 'dmg';
+    RS = null;
+    RD = {to:(to !== null && opp.indexOf(to) >= 0) ? to : opp[0], all:!!all, n:L.n, k:L.k, ll:L.ll};
+    dmgSheet();
+  }
+  function dmgSheet(){
+    var v = view(), me = v.p[RC.seat], tg = targets(v), srcs = me.src || [me.n];
+    function ic(key, icon, lbl, cls, on){
+      return '<button type="button" class="dm2i' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-rd="' + key + '">' + icon + '<small>' + esc(lbl) + '</small></button>';
+    }
+    App.sheet.open('<div class="dm2h">💥 ' + esc(me.n) + ' → ' + (RD.all ? 'alle Gegner' : esc(v.p[RD.to].n)) + '</div>' +
+      '<div class="dm2n"><button type="button" data-rdn="-1" aria-label="weniger">−</button><b>' + RD.n + '</b>' +
+      '<button type="button" data-rdn="1" aria-label="mehr">+</button></div>' +
+      '<div class="dm2row">' + ic('k|dmg', '❤️', 'Schaden', '', RD.k === 'dmg') +
+      srcs.map(function(s, si){
+        var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
+        return ic('k|cmd' + si, '⚔️', lbl, '', RD.k === 'cmd' + si);
+      }).join('') + ic('k|poi', '🧪', 'Gift', '', RD.k === 'poi') + '<span class="dm2sep"></span>' +
+      ic('ll', '🩸', RD.ll ? '+' + (RD.n * tg.length) : 'Lifelink', 'll', RD.ll) +
+      (v.p.length >= 3 ? ic('all', '🎯', 'Alle', 'tg', RD.all) : '') + '</div>' +
+      '<div class="dm2t' + (RD.all ? ' off' : '') + '"><span>Ziel:</span>' + v.p.map(function(p, j){
+        if(j === RC.seat || p.out) return '';
+        return '<button type="button" data-rd="to|' + j + '"' + (!RD.all && j === RD.to ? ' class="on"' : '') + '>' + esc(p.n) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="dm2go"><button type="button" class="btn" data-rd="go">' + esc(label(v)) + '</button></div>',
+      {key:'rc-dmg', onClose:function(){ RD = null; }});
+  }
+  function inPlace(){
+    var v = view();
+    var nb = $('#sheetbox .dm2n b'); if(nb) nb.textContent = RD.n;
+    var g = $('#sheetbox .dm2go .btn'); if(g) g.textContent = label(v);
+    var ll = $('#sheetbox .dm2i.ll small'); if(ll && RD.ll) ll.textContent = '+' + (RD.n * targets(v).length);
+  }
+  (function(){
+    var HD = null, SKIP = false;
+    function stop(){ if(!HD) return; clearTimeout(HD.t); clearInterval(HD.r); if(HD.held) SKIP = true; HD = null; }
+    CANCEL.push(stop);
+    document.addEventListener('pointerdown', function(e){
+      var b = e.target.closest && e.target.closest('#sheetbox [data-rdn]'); if(!b || !RD) return;
+      stop(); SKIP = false;
+      var d = +b.getAttribute('data-rdn'); HD = {held:false};
+      HD.t = setTimeout(function(){
+        if(!HD) return; HD.held = true; var c = 0;
+        HD.r = setInterval(function(){
+          if(!HD || !RD || ++c > 200) return stop();
+          RD.n = Math.max(1, Math.min(999, RD.n + d)); inPlace();
+        }, 110);
+      }, 400);
+    }, true);
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function(ev){ document.addEventListener(ev, stop, true); });
+    window.addEventListener('blur', stop);
+    document.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('#sheetbox [data-rdn]'); if(!b || !RD) return;
+      if(SKIP){ SKIP = false; return; }
+      RD.n = Math.max(1, Math.min(999, RD.n + (+b.getAttribute('data-rdn')))); inPlace();
+    });
+  })();
+
+  /* ---------- Klicks ---------- */
+  document.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcx],[data-rcc],[data-rd]');
+    if(!b || b.disabled) return;
+    if(b.hasAttribute('data-rcjoin')){
+      var sv = saved();
+      if(b.getAttribute('data-rcjoin') === 'again' && sv && sv.code) return start(sv.code, sv.seat, sv.n);
+      return join();
+    }
+    if(b.getAttribute('data-rc') === 'peek') return peek();
+    if(b.hasAttribute('data-rcseat')) return start(b.getAttribute('data-rccode'), +b.getAttribute('data-rcseat'), b.getAttribute('data-rcname'));
+    if(!RC) return;
+    var x = b.getAttribute('data-rcx');
+    if(x){
+      if(x === 'leave') return leave(false);
+      if(x === 'forget') return leave(true);
+      if(x === 'next') return act({t:'next'});
+      if(x === 'out'){ App.sheet.close(); return act({t:'out'}); }
+      if(x === 'dmg') return dmg(null, false);
+      if(x === 'menu') return menu();
+      if(x === 'cmd') return cmdSheet();
+      return;
+    }
+    var c = b.getAttribute('data-rcc');
+    if(c !== null){
+      var p = c.split('|'), d = +p.pop();
+      if(p[0] === 'cnt') act({t:'cnt', k:p[1], d:d}); else act({t:'cmd', j:+p[1], s:+p[2], d:d});
+      if(RS && b.closest('#sheetbox')) (RS === 'menu' ? menu : cmdSheet)();
+      return;
+    }
+    var r = b.getAttribute('data-rd');
+    if(r !== null && RD){
+      var q = r.split('|');
+      if(q[0] === 'go'){
+        act({t:'dmg', to:RD.to, all:RD.all, n:RD.n, k:RD.k, ll:RD.ll});
+        RDL = {n:RD.n, k:RD.k, ll:RD.ll};
+        return App.sheet.close();
+      }
+      if(q[0] === 'k') RD.k = q[1];
+      else if(q[0] === 'to'){ RD.to = +q[1]; RD.all = false; }
+      else if(q[0] === 'all') RD.all = !RD.all;
+      else if(q[0] === 'll') RD.ll = !RD.ll;
+      dmgSheet();
+    }
+  });
+  document.addEventListener('click', function(e){
+    if(RC && e.target.closest && e.target.closest('#rmc .rcall')) dmg(null, true);
+  });
+
+  /* ---------- Knopf im Tab "Neues Spiel" ---------- */
+  (App.entryTools = App.entryTools || []).push(function(){
+    var sv = saved();
+    return '<button type="button" class="btn sec" data-rcjoin="new">📱 Mit Zähler verbinden</button>' +
+      (sv && sv.code ? '<button type="button" class="btn sec" data-rcjoin="again">↩ Wieder verbinden (' + esc(sv.code) + ')</button>' : '');
+  });
+  App.refreshTab('new');
+
+  document.addEventListener('visibilitychange', function(){
+    if(RC && document.visibilityState === 'visible'){ wake(); if(!(RC.st && RC.st.ended) && !RC.gone) kick(); }
+  });
+  /* ---------- Start: ?join=CODE oeffnet das Verbinden, sonst nach Neuladen automatisch zurueck ---------- */
+  function resume(){
+    var sv = saved();
+    if(RC || !sv || !sv.on || !sv.code) return;
+    if(sv.ts && Date.now() - sv.ts > TTL){ setSaved(null); return; }   /* Raum ist sowieso abgelaufen */
+    start(sv.code, sv.seat, sv.n);
+    App.toast('↩ Verbinde wieder mit Raum ' + sv.code + ' …');
+  }
+  function boot(j){
+    if(BOOTED) return; BOOTED = true;
+    var sv = saved();
+    if(j && !(sv && sv.on && sv.code === j)) return setTimeout(function(){ join(j); }, 900);
+    setTimeout(resume, 900);
+  }
+  var j = '';
+  try { j = new URLSearchParams(location.search).get('join') || ''; } catch(e){}
+  boot(j ? String(j).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) : '');
+})();

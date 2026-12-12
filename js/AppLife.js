@@ -1,0 +1,443 @@
+(function(){
+  var LF = App.LF, u = App.u, H = LF.hooks;
+  var el = document.createElement('div'); el.id = 'life'; document.body.appendChild(el);
+  var ON = false, TICK = null, WL = null, SH = null, POPROT = 0, REM = {k:'', st:0}, ACX = null, TOOL = '', SETUP = [], FLASH = {i:-1, until:0};
+
+  LF.isOn = function(){ return ON; };
+
+   
+  function layout(n){
+    if(n <= 2) return {cols:1, rows:['1fr','1fr'], pos:[{r:2, c:'1 / 2', rot:0}, {r:1, c:'1 / 2', rot:180}]};
+    var cfg = {3:[0,1,1], 4:[0,0,2], 5:[0,1,2], 6:[1,1,2], 7:[0,1,3], 8:[1,1,3]}[n] || [1,1,3];
+    var top = cfg[0], bot = cfg[1], k = cfg[2], rows = [], pos = [], i;
+    if(top) rows.push('.8fr');
+    for(i = 0; i < k; i++) rows.push('1fr');
+    if(bot) rows.push('.8fr');
+    var s0 = top ? 2 : 1;
+    if(bot) pos.push({r:rows.length, c:'1 / 3', rot:0});
+    for(i = k - 1; i >= 0; i--) pos.push({r:s0 + i, c:'1 / 2', rot:90});
+    if(top) pos.push({r:1, c:'1 / 3', rot:180});
+    for(i = 0; i < k; i++) pos.push({r:s0 + i, c:'2 / 3', rot:-90});
+    return {cols:2, rows:rows, pos:pos};
+  }
+  function posOf(i, n){ var G = LF.G; return G.ccw ? ((G.off - i) % n + n) % n : (G.off + i) % n; }
+  function isAct(i){ var G = LF.G, p = G.p[i]; return i === G.act && !p.out && !G.win && !G.pauseAt; }
+  function cls(i){
+    var p = LF.G.p[i], k = Object.keys(p.vis || {}).length;
+    return 'lr' + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') + (k ? ' hasc' : '') +
+      (FLASH.i === i && Date.now() < FLASH.until ? ' flash' : '');
+  }
+  function stage(){
+    var G = LF.G; if(!G || G.pauseAt || !LF.opt.rem) return 0;
+    var t = Date.now() - G.tt, T = LF.opt.rem * 60000;
+    return t > 2 * T ? 2 : t > T ? 1 : 0;
+  }
+  function tileRot(i){
+    var t = $('#life .lt[data-i="' + i + '"]');
+    return t ? (+t.getAttribute('data-rot') || 0) : POPROT;
+  }
+
+   
+  function chip(label, act, hot, aria){
+    return '<span class="lk' + (hot ? ' hot' : '') + '">' +
+      '<button type="button" class="h m" data-la="' + act + '|-1" aria-label="' + esc(aria) + ' verringern">−</button>' +
+      '<span>' + label + '</span>' +
+      '<button type="button" class="h p" data-la="' + act + '|1" aria-label="' + esc(aria) + ' erhöhen">+</button></span>';
+  }
+  function ini(src){ var m = String(src).match(/^(.*?)\s*\((.*)\)$/); return m ? m[1].slice(0, 3) + '·' + m[2].slice(0, 3) : String(src).slice(0, 3); }
+  function counters(i){
+    var p = LF.G.p[i], v = p.vis || {}, h = '';
+    if(v.poi) h += chip('🧪 ' + p.poi + '<span class="ex">/10</span>', 'poi|' + i, p.poi >= 7, 'Gift');
+    Object.keys(v).forEach(function(k){
+      if(k.indexOf('c:') !== 0) return;
+      var src = k.slice(2), js = String(v[k]).split('|'), val = p.cmd[src] || 0;
+      h += chip('⚔️ <span class="nm">' + esc(src) + '</span><span class="ini">' + esc(ini(src)) + '</span> ' + val,
+        'cmd|' + i + '|' + js[0] + '|' + (js[1] || 0), val >= 15, 'Commander-Schaden von ' + src);
+    });
+    if(v.tax) h += chip('💠 ' + p.tax + '<span class="ex"> (+' + (2 * p.tax) + ')</span>', 'tax|' + i, false, 'Commander-Steuer');
+    if(v.en) h += chip('⚡ ' + p.en, 'en|' + i, false, 'Energie');
+    if(v.exp) h += chip('✦ ' + p.exp, 'exp|' + i, false, 'Erfahrung');
+    if(v.rad) h += chip('☢️ ' + p.rad, 'rad|' + i, false, 'Rad');
+    return h ? '<div class="lcnt">' + h + '</div>' : '';
+  }
+  function dyn(i){
+    var G = LF.G, p = G.p[i], dl = LF.LD[i];
+    var h = '<div class="lnm"><span class="pdot" style="background:' + App.pcolor(p.n) + '"></span>' + esc(p.n) +
+      (G.mon === i ? ' 👑' : '') + (G.ini === i ? ' 🗺️' : '') + (G.win && G.win.i === i ? ' 🏆' : '') +
+      H.badge.map(function(f){ return f(i) || ''; }).join('') + '</div>' +
+      '<div class="lmain"><div class="lf">' + p.life + '</div>' +
+      '<div class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '') + dl.v : '') + '</div>' +
+      counters(i) + (p.out ? '<div class="lwhy">☠ ' + esc(p.why) + '</div>' : '') + '</div>' +
+      '<button type="button" class="lb l" data-lx="cmd|' + i + '" aria-label="Commander-Schaden">⚔️</button>' +
+      '<button type="button" class="lb r" data-lx="pl|' + i + '" aria-label="Mehr">⋯</button>';
+    if(isAct(i)){
+      var st = stage();
+      h += '<button type="button" class="lband' + (st === 2 ? ' late' : st === 1 ? ' warn' : '') + '" data-lx="next">' +
+        '<b>✓ Zug beenden</b><small><span class="ltm">' + u.clock(Date.now() - G.tt) + '</span> · Runde ' + G.round +
+        ' · weiter: ' + esc(G.p[LF.nextAlive()].n) + '</small></button>';
+    }
+    return h;
+  }
+  function overlay(){
+    var G = LF.G;
+    if(G.pauseAt && !G.pauseAuto) return '<div class="lov"><div class="lovc"><div class="big">⏸</div><b>Pausiert</b>' +
+      '<button type="button" class="btn" data-lx="resume">Weiter</button></div></div>';
+    if(G.win) return '<div class="lov"><div class="lovc"><div class="big">🏆</div><b>' + esc(G.p[G.win.i].n) + ' gewinnt' +
+      (G.win.auto ? '' : ' (Alternativsieg)') + '</b><div class="mut" style="font-size:13px;margin:2px 0 12px">Runde ' + G.round + ' · ' +
+      u.clock((G.pauseAt || Date.now()) - G.t0) + '</div><button type="button" class="btn" data-lx="send">Ergebnis übernehmen</button>' +
+      '<button type="button" class="btn sec" data-lx="undo" style="margin-top:6px">↶ Rückgängig</button></div></div>';
+    return '';
+  }
+
+   
+  function render(){
+    if(!ON) return;
+    if(!LF.G) return close();
+    LF.gx();
+    var G = LF.G, n = G.p.length, L = layout(n);
+    var h = '<div class="lgrid" style="grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr));grid-template-rows:' + L.rows.join(' ') + '">';
+    G.p.forEach(function(p, i){
+      var ps = L.pos[posOf(i, n)], d = App.deck(p.deck);
+      var bg = (d && d.Commander) ? "background-image:url('" + App.artUrl(d.Commander).replace(/'/g, '%27') + "')" : '';
+      h += '<div class="lt" data-i="' + i + '" data-rot="' + ps.rot + '" style="grid-row:' + ps.r + ';grid-column:' + ps.c + '">' +
+        '<div class="' + cls(i) + '" style="' + esc(bg) + '"><div class="sh"></div>' +
+        '<div class="lpad m" data-lp="' + i + '" data-d="-1"><i>−</i></div><div class="lpad p" data-lp="' + i + '" data-d="1"><i>+</i></div>' +
+        '<div class="ldyn">' + dyn(i) + '</div></div></div>';
+    });
+    h += '</div><div class="lhub" id="lhub"><button type="button" data-lx="undo" aria-label="Rückgängig">↶</button>' +
+      '<button type="button" data-lx="menu" aria-label="Menü">⚙︎</button>' + H.hub.map(function(f){ return f() || ''; }).join('') + '</div>' +
+      '<div id="lov">' + overlay() + '</div>';
+    el.innerHTML = h;
+    size(); hub(); fit();
+  }
+  function refresh(noSheet){
+    if(!ON) return;
+    if(!LF.G) return close();
+    var tiles = $$('#life .lt');
+    if(tiles.length !== LF.G.p.length) return render();
+    LF.gx();
+    tiles.forEach(function(t){
+      var i = +t.getAttribute('data-i'), r = t.firstChild;
+      r.className = cls(i);
+      r.querySelector('.ldyn').innerHTML = dyn(i);
+    });
+    var o = $('#lov'); if(o) o.innerHTML = overlay();
+    fit();
+    if(!noSheet && SH && App.sheet.key() === SH.key) reopen();
+  }
+  LF.render = render; LF.refresh = refresh;
+  App.on('life', function(noSheet){ refresh(noSheet); });
+
+  function size(){
+    $$('#life .lt').forEach(function(t){
+      var w = t.clientWidth, hh = t.clientHeight, rot = +t.getAttribute('data-rot'), r = t.firstChild;
+      var side = Math.abs(rot) === 90, iw = side ? hh : w, ih = side ? w : hh;
+      r.style.width = iw + 'px'; r.style.height = ih + 'px';
+      r.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'deg)';
+      r.style.setProperty('--ls', Math.round(Math.min(ih * .42, iw * .3)) + 'px');
+      r.style.setProperty('--fs', Math.round(Math.max(12, Math.min(ih * .075, iw * .05, 22))) + 'px');
+    });
+  }
+   
+  function hub(){
+    var hb = $('#lhub'); if(!hb) return;
+    var side = $$('#life .lt[data-rot="90"],#life .lt[data-rot="-90"]'), els = side.length ? side : $$('#life .lgrid');
+    var lr = el.getBoundingClientRect(), t = Infinity, b = -Infinity, l = Infinity, r = -Infinity;
+    els.forEach(function(e){
+      var x = e.getBoundingClientRect();
+      t = Math.min(t, x.top); b = Math.max(b, x.bottom); l = Math.min(l, x.left); r = Math.max(r, x.right);
+    });
+    hb.style.left = ((l + r) / 2 - lr.left) + 'px';
+    hb.style.top = ((t + b) / 2 - lr.top) + 'px';
+  }
+  LF.placeHub = hub;
+   
+  function fitTile(r){
+    var main = r.querySelector('.lmain'); if(!main) return;
+    function over(){ return main.scrollHeight > main.clientHeight + 1 || main.scrollWidth > main.clientWidth + 1; }
+    for(var lv = 1; lv <= 4 && over(); lv++) r.classList.add('fit' + lv);
+    var chips = $$('.lk', main), cnt = main.querySelector('.lcnt');
+    if(!over() || !chips.length || !cnt) return;
+    var mb = document.createElement('button');
+    mb.type = 'button'; mb.className = 'lmore';
+    mb.setAttribute('data-lx', 'pl|' + r.parentNode.getAttribute('data-i'));
+    mb.setAttribute('aria-label', 'Alle Zähler anzeigen');
+    cnt.appendChild(mb);
+    var hidden = 0;
+    while(over() && hidden < chips.length){ chips[chips.length - 1 - hidden].style.display = 'none'; hidden++; mb.textContent = '+' + hidden + ' ⋯'; }
+  }
+  function fit(){ $$('#life .lr').forEach(fitTile); }
+  window.addEventListener('resize', function(){ if(ON) setTimeout(function(){ size(); hub(); fit(); }, 50); });
+
+   
+  function onClose(){ SH = null; }
+  function open(kind, i, html, rot){
+    var key = 'lf-' + kind + (i === undefined || i === null ? '' : i), keep = App.sheet.key() === key;
+    SH = {key:key, k:kind, i:i};
+    if(keep) App.sheet.open(html, {key:key, rotBtn:true, onClose:onClose});
+    else App.sheet.open(html, {key:key, rotBtn:true, onClose:onClose,
+      rot:rot !== undefined ? rot : (i === undefined || i === null ? POPROT : tileRot(i))});
+  }
+  LF.open = open;
+  LF.sheetKind = function(){ return SH ? SH.k : null; };
+  function reopen(){
+    if(!SH) return;
+    var k = SH.k, i = SH.i;
+    if(k === 'p') playerSheet(i);
+    else if(k === 'c') cmdSheet(i);
+    else if(k === 'menu') menu();
+    else if(k === 'tools') tools();
+    else if(H.reopen[k]) H.reopen[k](i);
+  }
+  function row(label, act, val, sub){
+    return '<div class="lrow"><span>' + label + (sub ? '<div class="mut" style="font-size:12px">' + sub + '</div>' : '') + '</span>' +
+      '<button type="button" data-la="' + act + '|-1">−</button><b>' + val + '</b><button type="button" data-la="' + act + '|1">+</button></div>';
+  }
+  function playerSheet(i){
+    var G = LF.G, p = G.p[i], d = App.deck(p.deck), mine = G.win && G.win.i === i && !G.win.auto;
+    open('p', i, '<h2 style="margin-bottom:2px">' + esc(p.n) + '</h2><div class="mut" style="font-size:13px;margin-bottom:6px">' + (d ? esc(d.Name) : '') + '</div>' +
+      row('❤️ Leben', 'life|' + i, p.life) +
+      row('🧪 Gift', 'poi|' + i, p.poi + '<small class="mut">/10</small>') +
+      row('💠 Commander gewirkt', 'tax|' + i, p.tax, 'Steuer: +' + (2 * p.tax) + ' Mana') +
+      row('⚡ Energie', 'en|' + i, p.en) + row('✦ Erfahrung', 'exp|' + i, p.exp) + row('☢️ Rad', 'rad|' + i, p.rad) +
+      '<div style="height:10px"></div>' + H.player.map(function(f){ return f(i) || ''; }).join('') +
+      '<button type="button" class="opt" data-lx="cmd|' + i + '">⚔️ Commander-Schaden erhalten</button>' +
+      '<button type="button" class="opt' + (G.mon === i ? ' sel' : '') + '" data-lx="mon|' + i + '">👑 Monarch' + (G.mon === i ? ' ✓' : '') + '</button>' +
+      '<button type="button" class="opt' + (G.ini === i ? ' sel' : '') + '" data-lx="ini|' + i + '">🗺️ Initiative' + (G.ini === i ? ' ✓' : '') + '</button>' +
+      '<button type="button" class="opt" data-lx="act|' + i + '">▶ Ist jetzt am Zug</button>' +
+      '<button type="button" class="opt" data-lx="out|' + i + '">' +
+        (p.out === 'manual' ? '↩ Wieder ins Spiel' : p.out ? '☠ Ausgeschieden: ' + esc(p.why) : '🏳️ Aufgegeben / ausgeschieden') + '</button>' +
+      '<button type="button" class="opt" data-lx="win|' + i + '">🏆 ' + (mine ? 'Sieg zurücknehmen' : 'Hat gewonnen (z. B. Alternativsieg)') + '</button>');
+  }
+  function cmdSheet(i){
+    var G = LF.G, p = G.p[i];
+    var h = '<h2>⚔️ Schaden an ' + esc(p.n) + '</h2><div class="hint">Commander-Kampfschaden pro Commander. Ab 21 von einem Commander ist ' +
+      esc(p.n) + ' raus. ' + (G.cmdLife ? 'Wird auch vom Leben abgezogen.' : 'Wird nicht vom Leben abgezogen (⚙︎-Menü).') + '</div>';
+    G.p.forEach(function(q, j){
+      if(j === i) return;
+      LF.sources(j).forEach(function(src, s){
+        h += row('von ' + esc(src), 'cmd|' + i + '|' + j + '|' + s, (p.cmd[src] || 0) + '<small class="mut">/21</small>');
+      });
+    });
+    open('c', i, h + '<button type="button" class="opt" data-lx="pl|' + i + '" style="margin-top:10px">‹ Zurück zu ' + esc(p.n) + '</button>');
+  }
+  function tools(){
+    function b(k, l){ return '<button type="button" class="btn sec" data-lr="' + k + '">' + l + '</button>'; }
+    open('tools', null, '<h2>🎲 Zufall</h2><div class="lres">' + (TOOL || '–') + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + b('d6', '🎲 W6') + b('d20', '🔷 W20') + b('coin', '🪙 Münze') + b('pl', '👤 Spieler') + '</div>' +
+      (LF.G.round === 1 ? '<button type="button" class="opt add" data-lr="first" style="margin-top:10px">▶ Startspieler auslosen</button>' : ''));
+  }
+  function menu(){
+    var G = LF.G, rem = LF.opt.rem ? LF.opt.rem + ' Min' : 'aus';
+    open('menu', null, '<h2>Lebenszähler</h2><div class="hint">Runde ' + G.round + ' · Gesamt ' + u.clock((G.pauseAt || Date.now()) - G.t0) +
+      ' · ' + G.turns.length + ' Züge erfasst</div>' + H.menu.map(function(f){ return f() || ''; }).join('') +
+      '<button type="button" class="opt" data-lx="undo"' + (LF.canUndo() ? '' : ' disabled') + '>↶ Rückgängig</button>' +
+      '<button type="button" class="opt" data-lx="next">▶ Zug weitergeben</button>' +
+      '<button type="button" class="opt" data-lx="pause">⏸ Pause (Zeit anhalten)</button>' +
+      '<button type="button" class="opt" data-lx="tools">🎲 Zufall & Startspieler</button>' +
+      '<button type="button" class="opt" data-lx="rot">🔄 Sitzplan drehen (alle einen Platz weiter)</button>' +
+      '<button type="button" class="opt" data-lx="dir">↔ Zugrichtung: ' + (G.ccw ? 'gegen den Uhrzeigersinn' : 'im Uhrzeigersinn') + '</button>' +
+      '<button type="button" class="opt" data-lx="rem">⏰ Erinnerung nach: ' + rem + '</button>' +
+      '<button type="button" class="opt" data-lx="snd">🔊 Ton bei Erinnerung: ' + (LF.opt.snd ? 'an' : 'aus') + '</button>' +
+      '<button type="button" class="opt" data-lx="cmdlife">⚔️ Commander-Schaden zieht Leben ab: ' + (G.cmdLife ? 'an' : 'aus') + '</button>' +
+      '<button type="button" class="opt add" data-lx="send">📋 Ergebnis ins Formular übernehmen</button>' +
+      '<button type="button" class="opt" data-lx="reset">♻️ Neu starten (gleiche Spieler)</button>' +
+      '<button type="button" class="opt" data-lx="hide">⤵ Schließen, Spiel bleibt gespeichert</button>' +
+      '<button type="button" class="opt" data-lx="discard" style="color:var(--bad)">🗑 Spiel verwerfen</button>');
+  }
+  function confirmIn(text, act){
+    open('conf', null, '<h2>' + esc(text) + '</h2><button type="button" class="opt" data-lx="' + act + '" style="color:var(--bad)">Ja</button>' +
+      '<button type="button" class="opt" data-lx="menu">Abbrechen</button>', App.sheet.rot());
+  }
+
+   
+  App.openLife = function(st){
+    var G = LF.G, seats = ((st && st.seats) || []).filter(function(s){ return App.playerExists(s.p); });
+    var h = '<h2>❤️ Lebenszähler</h2>';
+    if(G) h += '<button type="button" class="opt add" data-ls="cont"><span class="ot">↩ Laufendes Spiel fortsetzen<small>' +
+      esc(G.p.map(function(p){ return p.n; }).join(', ')) + ' · Runde ' + G.round + '</small></span></button>';
+    if(seats.length < 2){
+      h += '<div class="errtxt">Für ein neues Spiel zuerst unter „1 · Wer sitzt am Tisch?“ mindestens 2 Spieler antippen.</div>';
+    } else {
+      h += '<div class="hint" style="margin-top:6px">Neues Spiel: ' + seats.map(function(s, i){ return (i + 1) + '. ' + esc(s.p); }).join(' · ') + ' (Sitz 1 beginnt)</div>' +
+        '<div class="mut" style="font-size:13px">Startleben</div><div class="lseg">' + [20, 25, 30, 40].map(function(v){
+          return '<button type="button" data-ll="' + v + '"' + (LF.opt.life === v ? ' class="on"' : '') + '>' + v + '</button>';
+        }).join('') + '</div>' +
+        '<label class="lchk"><input type="checkbox" id="lscmd"' + (LF.opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
+        '<div class="hint">Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren. Sitz 1 sitzt unten bzw. links unten, dann im Uhrzeigersinn. ' +
+        'Im ⚙︎-Menü lässt sich der Sitzplan drehen.</div>' + H.setup.map(function(f){ return f() || ''; }).join('') +
+        '<button type="button" class="btn" data-ls="new" style="width:100%;margin-top:8px">' + (G ? 'Neues Spiel starten (altes verwerfen)' : 'Spiel starten') + '</button>';
+    }
+    SETUP = seats.map(function(s){ return {p:s.p, d:s.d}; });
+    App.sheet.open(h, {key:'lf-setup'});
+  };
+
+   
+  function wake(){ try { if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){ WL = w; }).catch(function(){}); } catch(e){} }
+  document.addEventListener('visibilitychange', function(){ if(ON && document.visibilityState === 'visible') wake(); });
+
+  function show(){
+    if(!LF.G) return;
+    if(LF.G.pauseAt && LF.G.pauseAuto) LF.resume();
+    ON = true;
+    el.classList.add('on'); document.body.style.overflow = 'hidden';
+    App.layers.push('life', function(){ close(); });
+    render(); wake();
+    clearInterval(TICK); TICK = setInterval(tick, 1000);
+    App.emit('lifeShow');
+  }
+  function close(){
+    if(!ON) return;
+    if(LF.G) LF.pause(true);
+    ON = false; clearInterval(TICK);
+    if(SH && App.sheet.isOpen()) App.sheet.close();
+    el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
+    if(WL){ try { WL.release(); } catch(e){} WL = null; }
+    App.layers.drop('life');
+    App.emit('lifeHide');
+    App.refreshTab('new');
+  }
+  LF.show = show; LF.close = close;
+
+   
+  function beep(times){
+    try {
+      ACX = ACX || new (window.AudioContext || window.webkitAudioContext)();
+      for(var k = 0; k < times; k++){
+        var o = ACX.createOscillator(), g = ACX.createGain(), t = ACX.currentTime + k * .25;
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(.3, t + .02);
+        g.gain.exponentialRampToValueAtTime(.0001, t + .18);
+        o.connect(g); g.connect(ACX.destination); o.start(t); o.stop(t + .2);
+      }
+    } catch(e){}
+  }
+  function remind(st){
+    try { if(navigator.vibrate) navigator.vibrate(st === 2 ? [200, 100, 200, 100, 200] : [150, 80, 150]); } catch(e){}
+    if(LF.opt.snd) beep(st === 2 ? 3 : 2);
+  }
+  function tick(){
+    if(!ON || !LF.G) return;
+    var G = LF.G, tm = $('#life .ltm');
+    if(tm) tm.textContent = u.clock(Date.now() - G.tt);
+    var st = stage(), b = $('#life .lband');
+    if(b){ b.classList.toggle('warn', st === 1); b.classList.toggle('late', st === 2); }
+    var key = G.round + '|' + G.act + '|' + G.tt;
+    if(REM.k !== key) REM = {k:key, st:0};
+    if(st > REM.st){ REM.st = st; remind(st); }
+  }
+  App.on('lifeTurn', function(){
+    if(!ON || !LF.G) return;
+    FLASH = {i:LF.G.act, until:Date.now() + 1600};
+    var r = $('#life .lt[data-i="' + LF.G.act + '"] .lr'); if(r) r.classList.add('flash');
+    setTimeout(function(){ var x = $('#life .lr.flash'); if(x && Date.now() >= FLASH.until) x.classList.remove('flash'); }, 1650);
+    try { if(navigator.vibrate) navigator.vibrate(60); } catch(e){}
+  });
+
+   
+  (function(){
+    var P = null;
+    function stop(){ if(P){ clearTimeout(P.t); clearInterval(P.r); } }
+    el.addEventListener('pointerdown', function(e){
+      var t = e.target.closest && e.target.closest('.lt');
+      if(t) POPROT = +t.getAttribute('data-rot') || 0;
+      try {
+        if(LF.opt.snd && !ACX) ACX = new (window.AudioContext || window.webkitAudioContext)();
+        if(ACX && ACX.state === 'suspended') ACX.resume();
+      } catch(x){}
+      var pd = e.target.closest && e.target.closest('[data-lp]');
+      if(!pd || !LF.G) return;
+      e.preventDefault(); stop();
+      P = {i:+pd.getAttribute('data-lp'), d:+pd.getAttribute('data-d'), held:false, x:e.clientX, y:e.clientY, id:e.pointerId};
+      P.t = setTimeout(function(){
+        if(!P) return;
+        P.held = true; LF.addLife(P.i, 10 * P.d);
+        P.r = setInterval(function(){ if(P) LF.addLife(P.i, 10 * P.d); }, 700);
+      }, 450);
+    });
+    el.addEventListener('pointermove', function(e){
+      if(P && e.pointerId === P.id && (Math.abs(e.clientX - P.x) > 25 || Math.abs(e.clientY - P.y) > 25)){ stop(); P = null; }
+    });
+    el.addEventListener('pointerup', function(e){
+      if(!P || e.pointerId !== P.id) return;
+      stop(); var h = P; P = null;
+      if(!h.held && LF.G) LF.addLife(h.i, h.d);
+    });
+    el.addEventListener('pointercancel', function(){ stop(); P = null; });
+  })();
+
+   
+  function roll(k){
+    if(k === 'first'){ var r = LF.drawFirst(); TOOL = r === null ? '–' : '▶ ' + esc(LF.G.p[r].n); return tools(); }
+    if(k === 'd6') TOOL = 'W6: ' + (1 + Math.floor(Math.random() * 6));
+    else if(k === 'd20') TOOL = 'W20: ' + (1 + Math.floor(Math.random() * 20));
+    else if(k === 'coin') TOOL = Math.random() < .5 ? 'Kopf' : 'Zahl';
+    else if(k === 'pl'){ var a = LF.alive(); TOOL = a.length ? esc(LF.G.p[a[Math.floor(Math.random() * a.length)]].n) : '–'; }
+    tools();
+  }
+  function action(v){
+    var a = v.split('|'), x = a[0], n = +a[1], G = LF.G;
+    switch(x){
+      case 'pl': return playerSheet(n);
+      case 'cmd': return cmdSheet(n);
+      case 'menu': return menu();
+      case 'tools': return tools();
+      case 'undo': return LF.undo();
+      case 'next': return LF.next();
+      case 'pause': App.sheet.close(); LF.pause(false); return refresh(true);
+      case 'resume': LF.resume(); return refresh(true);
+      case 'rot': G.off = (G.off + 1) % G.p.length; LF.save(); render(); return menu();
+      case 'dir': G.ccw = !G.ccw; LF.save(); render(); return menu();
+      case 'rem':
+        var o = [0, 2, 3, 5, 8];
+        LF.opt.rem = o[(o.indexOf(LF.opt.rem) + 1) % o.length]; LF.saveOpt(); refresh(true); return menu();
+      case 'snd': LF.opt.snd = !LF.opt.snd; LF.saveOpt(); if(LF.opt.snd) beep(1); return menu();
+      case 'cmdlife': G.cmdLife = !G.cmdLife; LF.save(); return menu();
+      case 'send': if(App.sheet.isOpen()) App.sheet.close(); return LF.toForm();
+      case 'reset': return confirmIn('Alle Werte zurücksetzen?', 'doreset');
+      case 'discard': return confirmIn('Spiel wirklich verwerfen?', 'dodiscard');
+      case 'doreset':
+        LF.newGame(G.p.map(function(p){ return {p:p.n, d:p.deck}; }), {life:G.start, cmdLife:G.cmdLife});
+        App.sheet.close(); return render();
+      case 'dodiscard': App.sheet.close(); LF.discard(); App.emit('lifeEnded'); return close();
+      case 'hide': return close();
+      case 'mon': case 'ini': return LF.toggle(x, n);
+      case 'act': if(!LF.setAct(n)) return App.toast(G.p[n].n + ' ist ausgeschieden.'); return App.sheet.close();
+      case 'out':
+        if(!LF.concede(n)) App.toast(G.p[n].n + ' ist ausgeschieden (' + G.p[n].why + '). Zum Korrigieren den Wert ändern oder ↶ nutzen.');
+        return;
+      case 'win': return LF.toggleWin(n);
+    }
+  }
+  document.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    var b = e.target.closest('[data-la],[data-lx],[data-lr],[data-ls],[data-ll]');
+    if(!b || b.disabled) return;
+    var v;
+    if((v = b.getAttribute('data-ll')) !== null){
+      LF.opt.life = +v;
+      $$('[data-ll]', b.parentNode).forEach(function(x){ x.classList.toggle('on', x === b); });
+      return;
+    }
+    if((v = b.getAttribute('data-ls')) !== null){
+      if(v === 'new'){
+        var c = $('#lscmd'); LF.opt.cmdLife = c ? c.checked : true; LF.saveOpt();
+        if(SETUP.length < 2) return;
+        LF.newGame(SETUP, LF.opt);
+      }
+      App.sheet.close(); show(); return;
+    }
+    if(!LF.G || !ON) return;
+    if((v = b.getAttribute('data-la')) !== null){
+      var p = v.split('|'), d = +p.pop(), k = p[0], i = +p[1];
+      if(!LF.G.p[i]) return;
+      if(k === 'life') LF.addLife(i, d);
+      else if(k === 'cmd') LF.addCmd(i, +p[2], +p[3] || 0, d);
+      else if(['poi', 'tax', 'en', 'exp', 'rad'].indexOf(k) >= 0) LF.addCnt(i, k, d);
+      return;
+    }
+    if((v = b.getAttribute('data-lr')) !== null) return roll(v);
+    if((v = b.getAttribute('data-lx')) !== null) return action(v);
+  });
+})();

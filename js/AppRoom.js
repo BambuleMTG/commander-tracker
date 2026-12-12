@@ -1,0 +1,166 @@
+(function(){
+  var LF = App.LF, H = LF.hooks;
+  var FAST = true;           
+  var POLL = 1500, BEAT = 8000, STALE = 15000;
+  var RM = null, CREATING = false;
+  var PUSH = {busy:false, again:false, sent:0, sig:''}, LIS = {busy:false, bell:'', gen:0, err:0};
+
+  function names(){ return LF.G ? LF.G.p.map(function(p){ return p.n; }).join('|') : ''; }
+  function save(){
+    App.store.setJson('ct_room', RM ? {code:RM.code, url:RM.url, acks:RM.acks, v:RM.v, stop:!!RM.stop, names:RM.names} : null);
+  }
+  (function(){
+    var o = App.store.json('ct_room', null);
+    if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', con:{}};
+  })();
+  function active(){ return !!RM && !RM.stop; }
+  App.room = {active:active, con:function(i){ return !!(active() && RM.con[i]); }};
+
+   
+  function view(){
+    var G = LF.G, now = Date.now(), acks = {};
+    Object.keys(RM.acks).forEach(function(i){
+      acks[i] = {};
+      Object.keys(RM.acks[i]).forEach(function(d){ acks[i][d] = RM.acks[i][d].s; });
+    });
+    return {v:RM.v, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt,
+      cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con,
+      p:G.p.map(function(p, i){
+        var d = App.deck(p.deck);
+        return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', life:p.life,
+          poi:p.poi || 0, tax:p.tax || 0, en:p.en || 0, exp:p.exp || 0, rad:p.rad || 0, cmd:p.cmd || {},
+          out:p.out || null, why:p.why || '', src:LF.sources(i)};
+      })};
+  }
+  function sig(v){ var c = Object.assign({}, v); delete c.el; delete c.v; return JSON.stringify(c); }
+
+   
+  function push(){
+    if(!RM) return;
+    if(PUSH.busy){ PUSH.again = true; return; }
+    if(!RM.names && LF.G) RM.names = names();
+    var end = !LF.G || RM.stop || names() !== RM.names, payload = null;
+    if(end) payload = JSON.stringify({v:RM.v + 1, ended:true, p:[]});
+    else {
+      var v = view(), s = sig(v);
+      if(s !== PUSH.sig){ RM.v++; v.v = RM.v; PUSH.sig = s; payload = JSON.stringify(v); save(); }
+      else if(Date.now() - PUSH.sent > BEAT) payload = JSON.stringify(v);
+    }
+    if(!payload) return;
+    PUSH.busy = true; PUSH.sent = Date.now();
+    var code = RM.code;
+    App.call('roomPush', [code, payload], 20000).then(function(){
+      PUSH.busy = false;
+      if(end){ if(RM && RM.code === code){ RM = null; save(); LIS.gen++; } return; }
+      if(PUSH.again){ PUSH.again = false; push(); }
+    }, function(){ PUSH.busy = false; PUSH.sig = ''; setTimeout(push, 2000); });
+  }
+
+   
+  function listen(){
+    if(!active() || !LF.G || LIS.busy) return;
+    LIS.busy = true;
+    var gen = LIS.gen, code = RM.code, n = LF.G.p.length;
+    var call = FAST ? App.call('roomWait', [code, LIS.bell, n], 25000) : App.call('roomHost', [code, null, n], 20000);
+    call.then(function(r){
+      LIS.busy = false;
+      if(gen !== LIS.gen || !RM || RM.code !== code || !LF.G) return;
+      LIS.err = 0; LIS.bell = (r && r.bell) || '';
+      if(process(r)) push();
+      if(FAST) listen(); else setTimeout(listen, POLL);
+    }, function(){
+      LIS.busy = false;
+      if(gen !== LIS.gen) return;
+      LIS.err++; setTimeout(listen, Math.min(10000, 1500 * LIS.err));
+    });
+  }
+
+   
+  function process(r){
+    var applied = false, con = {};
+    Object.keys((r && r.q) || {}).forEach(function(k){
+      var i = +k, o = null;
+      try { o = JSON.parse(r.q[k]); } catch(e){}
+      if(!o || !LF.G || !LF.G.p[i]) return;
+      if(r.now - o.ts < STALE) con[i] = true;
+      var dev = String(o.dev || ''); if(!dev) return;
+      var ak = RM.acks[i] = RM.acks[i] || {}, last = ak[dev] ? ak[dev].s : 0;
+      (o.a || []).slice().sort(function(a, b){ return a.id - b.id; }).forEach(function(a){
+        if(!a || !(a.id > last) || !LF.G) return;
+        try { apply(i, a); } catch(e){ if(window.console) console.error(e); }
+        last = a.id; applied = true;
+      });
+      ak[dev] = {s:last, t:r.now};
+      var ks = Object.keys(ak);
+      if(ks.length > 3){ ks.sort(function(x, y){ return ak[x].t - ak[y].t; }); delete ak[ks[0]]; }
+    });
+    var changed = JSON.stringify(con) !== JSON.stringify(RM.con);
+    RM.con = con;
+    if(applied) save();
+    if(changed){
+      LF.refresh(true);
+      if(LF.sheetKind() === 'room') hostSheet();
+    }
+    return applied || changed;
+  }
+  function apply(i, a){
+    var G = LF.G, d = Math.max(-999, Math.min(999, Math.round(+a.d) || 0));
+    if(a.t === 'life'){ if(d) LF.addLife(i, d); }
+    else if(a.t === 'cnt'){ if(d && ['poi', 'tax', 'en', 'exp', 'rad'].indexOf(a.k) >= 0) LF.addCnt(i, a.k, d); }
+    else if(a.t === 'cmd'){ var j = +a.j; if(d && G.p[j] && j !== i) LF.addCmd(i, j, +a.s || 0, d); }
+    else if(a.t === 'dmg') LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll});
+    else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())) LF.next(); }
+    else if(a.t === 'out') LF.concede(i);
+  }
+
+   
+  function hostSheet(){
+    if(!LF.G) return;
+    if(!active()){
+      LF.open('room', null, '<h2>📱 Handys verbinden</h2><div class="empty">Erstelle Raum …</div>');
+      if(CREATING) return;
+      CREATING = true;
+      App.call('roomCreate', [], 30000).then(function(r){
+        CREATING = false;
+        RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), con:{}};
+        PUSH.sig = ''; LIS.bell = ''; LIS.gen++; LIS.busy = false;
+        save(); push(); listen();
+        if(LF.sheetKind() === 'room') hostSheet();
+      }, function(e){ CREATING = false; App.toast('Raum konnte nicht erstellt werden: ' + App.err(e), true); });
+      return;
+    }
+    var link = RM.url ? RM.url + '?neu=1&join=' + RM.code : '';
+    LF.open('room', null, '<h2>📱 Handys verbinden</h2>' +
+      '<div class="hint">Auf dem eigenen Handy: App öffnen → „Neues Spiel“ → „📱 Mit Zähler verbinden“ und diesen Code eingeben' +
+      (link ? ' oder den QR-Code scannen' : '') + '.</div><div class="rmcode">' + RM.code + '</div>' +
+      (link ? '<div style="text-align:center"><img class="rmqr" alt="QR-Code" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=' +
+        encodeURIComponent(link) + '"></div>' : '') +
+      LF.G.p.map(function(p, i){
+        return '<div class="sumrow"><b>' + (i + 1) + '.</b><span style="flex:1">' + esc(p.n) + '</span><span class="' + (RM.con[i] ? 'pos' : 'mut') + '">' +
+          (RM.con[i] ? '📱 verbunden' : 'nicht verbunden') + '</span></div>';
+      }).join('') +
+      '<button type="button" class="opt" data-rmh="stop" style="color:var(--bad);margin-top:12px">Verbindung für alle beenden</button>');
+  }
+
+   
+  H.menu.push(function(){
+    var n = active() ? Object.keys(RM.con).length : 0;
+    return '<button type="button" class="opt add" data-rmh="open">📱 Handys verbinden' +
+      (active() ? ' · Raum ' + RM.code + ' · ' + n + ' verbunden' : '') + '</button>';
+  });
+  H.badge.push(function(i){ return App.room.con(i) ? ' 📱' : ''; });
+  H.reopen.room = hostSheet;
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-rmh]');
+    if(!b || !LF.G) return;
+    if(b.getAttribute('data-rmh') === 'open') return hostSheet();
+    if(RM){ RM.stop = true; save(); push(); App.sheet.close(); App.toast('Verbindung beendet.'); LF.refresh(true); }
+  });
+
+  App.on('life', function(){ if(RM) push(); });
+  App.on('lifeTurn', function(){ if(RM) push(); });
+  App.on('lifeEnded', function(){ if(RM){ RM.stop = true; save(); push(); } });
+  document.addEventListener('visibilitychange', function(){ if(RM && document.visibilityState === 'visible'){ push(); listen(); } });
+  setInterval(function(){ if(RM){ push(); listen(); } }, 1000);
+})();

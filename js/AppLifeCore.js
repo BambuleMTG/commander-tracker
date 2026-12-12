@@ -1,0 +1,268 @@
+(function(){
+  var store = App.store, PKEY = 'ct_pend2';
+  var LF = App.LF = {
+    G:null, LD:{},
+    opt:{life:40, cmdLife:true, rem:3, snd:false},
+    hooks:{menu:[], player:[], hub:[], setup:[], badge:[], reopen:{}}
+  };
+  var UNDO = [], SNAP = {k:'', t:0}, BT = {};
+
+  function changed(noSheet){ App.emit('life', noSheet); }
+  LF.changed = changed;
+
+   
+  function gx(){
+    var G = LF.G; if(!G) return;
+    if(!G.turns) G.turns = [];
+    if(!G.dmg) G.dmg = [];
+    if(!G.elim) G.elim = [];
+    if(G.off === undefined) G.off = 0;
+    if(G.ccw === undefined) G.ccw = false;
+    if(G.first === undefined) G.first = 0;
+    if(G.cmdLife === undefined) G.cmdLife = true;
+    G.p.forEach(function(p){
+      if(!p.vis) p.vis = {};
+      if(!p.cmd) p.cmd = {};
+      ['poi', 'tax', 'en', 'exp', 'rad'].forEach(function(k){ p[k] = p[k] || 0; });
+    });
+  }
+  LF.gx = gx;
+  LF.save = function(){ store.setJson('ct_life', LF.G); };
+  LF.saveOpt = function(){ store.setJson('ct_lopt', LF.opt); };
+  (function(){
+    var g = store.json('ct_life', null);
+    LF.G = (g && Array.isArray(g.p) && g.p.length) ? g : null;
+    var o = store.json('ct_lopt', null);
+    if(o) Object.assign(LF.opt, o);
+    gx();
+  })();
+
+  LF.newGame = function(seats, o){
+    o = o || LF.opt;
+    var keep = (LF.G && LF.G.p.length === seats.length) ? {off:LF.G.off || 0, ccw:!!LF.G.ccw} : {off:0, ccw:false};
+    var now = Date.now();
+    LF.G = {start:o.life, cmdLife:o.cmdLife !== false, round:1, act:0, first:0, t0:now, tt:now,
+      elim:[], win:null, mon:null, ini:null, off:keep.off, ccw:keep.ccw, pauseAt:null, pauseAuto:false, turns:[], dmg:[],
+      p:seats.map(function(s){
+        return {n:s.p, deck:s.d || '', life:o.life, poi:0, tax:0, en:0, exp:0, rad:0, cmd:{}, vis:{}, out:null, why:''};
+      })};
+    UNDO = []; SNAP = {k:'', t:0}; LF.LD = {};
+    LF.save();
+  };
+  LF.discard = function(){ LF.G = null; UNDO = []; LF.LD = {}; LF.save(); };
+
+   
+  LF.snap = function(key){
+    var now = Date.now();
+    if(key && key === SNAP.k && now - SNAP.t < 1500){ SNAP.t = now; return; }
+    SNAP = {k:key || '', t:now};
+    UNDO.push(JSON.stringify(LF.G));
+    if(UNDO.length > 150) UNDO.shift();
+  };
+  LF.canUndo = function(){ return UNDO.length > 0; };
+  LF.undo = function(){
+    if(!UNDO.length) return;
+    LF.G = JSON.parse(UNDO.pop()); SNAP = {k:'', t:0}; LF.LD = {};
+    gx(); LF.save(); changed();
+  };
+
+   
+  LF.alive = function(){ var a = []; LF.G.p.forEach(function(p, i){ if(!p.out) a.push(i); }); return a; };
+  LF.nextAlive = function(){
+    var G = LF.G, n = G.p.length;
+    for(var k = 1; k <= n; k++){ var j = (G.act + k) % n; if(!G.p[j].out) return j; }
+    return G.act;
+  };
+  LF.sources = function(j){
+    var q = LF.G.p[j], d = App.deck(q.deck), parts = d && d.Commander ? String(d.Commander).split(' & ') : [];
+    if(parts.length === 2) return parts.map(function(c){ return q.n + ' (' + c.split(',')[0].trim() + ')'; });
+    return [q.n];
+  };
+  function bump(i, d){
+    var now = Date.now(), c = LF.LD[i];
+    LF.LD[i] = {v:(c && now - c.t < 1600 ? c.v : 0) + d, t:now};
+    clearTimeout(BT[i]);
+    BT[i] = setTimeout(function(){ delete LF.LD[i]; changed(true); }, 1700);
+  }
+  function reason(p){
+    if(p.life <= 0) return 'Leben auf 0';
+    if(p.poi >= 10) return '10 Giftmarken';
+    for(var k in p.cmd){ if(p.cmd[k] >= 21) return '21 Commander-Schaden von ' + k; }
+    return '';
+  }
+  function advance(){
+    var G = LF.G, n = G.p.length, wrapped = false;
+    for(var k = 1; k <= n; k++){
+      var j = (G.act + k) % n;
+      if(j === G.first) wrapped = true;
+      if(!G.p[j].out){ G.act = j; break; }
+    }
+    if(wrapped) G.round++;
+    G.tt = Date.now();
+  }
+
+   
+  LF.check = function(){
+    var G = LF.G;
+    G.p.forEach(function(p, i){
+      var r = reason(p);
+      if(r && !p.out){ p.out = 'auto'; p.why = r; G.elim.push(i); if(p.lastBy) p.killer = p.lastBy; }
+      else if(!r && p.out === 'auto'){ p.out = null; p.why = ''; delete p.killer; G.elim = G.elim.filter(function(x){ return x !== i; }); }
+      else if(r && p.out === 'auto') p.why = r;
+    });
+    var al = LF.alive();
+    if(!G.win || G.win.auto) G.win = (al.length === 1 && G.p.length > 1) ? {i:al[0], auto:true} : null;
+    if(G.p[G.act] && G.p[G.act].out && al.length) advance();
+    LF.save(); changed();
+  };
+
+   
+  LF.addLife = function(i, d){ LF.snap('l' + i); LF.G.p[i].life += d; bump(i, d); LF.check(); };
+  LF.addCnt = function(i, k, d){
+    var p = LF.G.p[i];
+    LF.snap(k + i);
+    p[k] = Math.max(0, (p[k] || 0) + d);
+    if(d > 0) p.vis[k] = 1;
+    LF.check();
+  };
+   
+  LF.addCmd = function(i, j, s, d){
+    var G = LF.G, p = G.p[i]; if(!p || !G.p[j] || i === j) return;
+    var src = LF.sources(j)[s || 0]; if(!src) return;
+    var old = p.cmd[src] || 0, v = Math.max(0, old + d), real = v - old;
+    if(!real) return;
+    LF.snap('c' + i + src);
+    p.cmd[src] = v;
+    if(d > 0) p.vis['c:' + src] = j + '|' + (s || 0);
+    G.dmg.push({f:G.p[j].n, t:p.n, n:real, k:'cmd', r:G.round});
+    if(real > 0) p.lastBy = G.p[j].n;
+    if(G.cmdLife){ p.life -= real; bump(i, -real); }
+    LF.check();
+  };
+   
+  LF.targets = function(from, a){
+    return a.all ? LF.alive().filter(function(j){ return j !== from; })
+                 : [a.to].filter(function(j){ return LF.G.p[j] && j !== from; });
+  };
+  LF.deal = function(from, a){
+    var G = LF.G, att = G && G.p[from]; if(!att || G.win) return false;
+    var tg = LF.targets(from, a); if(!tg.length) return false;
+    var n = Math.max(1, Math.min(999, Math.round(+a.n) || 1)), k = String(a.k || 'dmg');
+    var si = k.indexOf('cmd') === 0 ? +k.slice(3) : -1, src = si >= 0 ? LF.sources(from)[si] : null;
+    LF.snap();
+    tg.forEach(function(j){
+      var p = G.p[j];
+      if(k === 'poi'){ p.poi += n; p.vis.poi = 1; }
+      else if(src){
+        p.cmd[src] = (p.cmd[src] || 0) + n;
+        p.vis['c:' + src] = from + '|' + si;
+        if(G.cmdLife){ p.life -= n; bump(j, -n); }
+      } else { p.life -= n; bump(j, -n); }
+      G.dmg.push({f:att.n, t:p.n, n:n, k:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', r:G.round});
+      p.lastBy = att.n;
+    });
+    if(a.ll){ att.life += n * tg.length; bump(from, n * tg.length); }
+    LF.check();
+    return true;
+  };
+
+   
+  LF.pause = function(auto){ var G = LF.G; if(!G || G.pauseAt) return; G.pauseAt = Date.now(); G.pauseAuto = !!auto; LF.save(); };
+  LF.resume = function(){
+    var G = LF.G; if(!G || !G.pauseAt) return;
+    var d = Date.now() - G.pauseAt;
+    G.tt += d; G.t0 += d; G.pauseAt = null; G.pauseAuto = false;
+    LF.save();
+  };
+  LF.next = function(){
+    var G = LF.G; if(!G || G.win || !LF.alive().length) return;
+    if(G.pauseAt) LF.resume();
+    LF.snap();
+    var p = G.p[G.act], s = Math.round((Date.now() - G.tt) / 1000);
+    if(p && !p.out && s >= 3) G.turns.push({p:p.n, r:G.round, s:s});
+    advance();
+    LF.save(); changed();
+    App.emit('lifeTurn');
+  };
+  LF.setAct = function(i){
+    var G = LF.G; if(G.p[i].out) return false;
+    LF.snap(); G.act = i; G.tt = Date.now(); LF.save(); changed();
+    return true;
+  };
+  LF.drawFirst = function(){
+    var al = LF.alive(); if(!al.length) return null;
+    var r = al[Math.floor(Math.random() * al.length)];
+    LF.snap(); LF.G.act = LF.G.first = r; LF.G.tt = Date.now(); LF.save(); changed();
+    return r;
+  };
+  LF.concede = function(i){
+    var G = LF.G, p = G.p[i];
+    if(p.out === 'auto') return false;
+    LF.snap();
+    if(p.out){ p.out = null; p.why = ''; G.elim = G.elim.filter(function(x){ return x !== i; }); }
+    else { p.out = 'manual'; p.why = 'aufgegeben / ausgeschieden'; G.elim.push(i); }
+    LF.check();
+    return true;
+  };
+  LF.toggleWin = function(i){
+    var G = LF.G; LF.snap();
+    G.win = (G.win && G.win.i === i && !G.win.auto) ? null : {i:i, auto:false};
+    if(!G.win) LF.check(); else { LF.save(); changed(); }
+  };
+  LF.toggle = function(k, i){ LF.snap(); LF.G[k] = LF.G[k] === i ? null : i; LF.save(); changed(); };
+
+   
+   
+  LF.order = function(){
+    var G = LF.G, seen = {}, out = [];
+    function add(i){ if(i !== null && i !== undefined && !seen[i]){ seen[i] = true; out.push(i); } }
+    add(G.win ? G.win.i : null);
+    LF.alive().sort(function(a, b){ return G.p[b].life - G.p[a].life; }).forEach(add);
+    G.elim.slice().reverse().forEach(add);
+    G.p.forEach(function(p, i){ add(i); });
+    return out;
+  };
+  function pendingData(){
+    var G = LF.G, t = G.turns.slice(), p = G.p[G.act], s = Math.round(((G.pauseAt || Date.now()) - G.tt) / 1000);
+    if(p && s >= 3) t.push({p:p.n, r:G.round, s:s});
+    var agg = {}, rows = [];
+    G.dmg.forEach(function(e){ var k = e.f + '|' + e.t + '|' + e.k; agg[k] = (agg[k] || 0) + e.n; });
+    Object.keys(agg).forEach(function(k){ if(agg[k] > 0){ var x = k.split('|'); rows.push({f:x[0], t:x[1], k:x[2], n:agg[k]}); } });
+    G.p.forEach(function(q){ if(q.out && q.killer && q.killer !== q.n) rows.push({f:q.killer, t:q.n, k:'kill', n:1}); });
+    return {ts:Date.now(), t:t, d:rows};
+  }
+  LF.toForm = function(){
+    var G = LF.G; if(!G || !App.entry) return;
+    var st = App.entry.state(), cur = {};
+    st.seats.forEach(function(s){ cur[s.p] = s.d; });
+    store.setJson(PKEY, pendingData());
+    st.seats = G.p.filter(function(p){ return App.playerExists(p.n); }).map(function(p){
+      var id = cur[p.n] || p.deck;
+      return {p:p.n, d:(id && App.deck(id)) ? id : ''};
+    });
+    st.rank = LF.order().map(function(i){ return G.p[i].n; }).filter(App.playerExists);
+    st.tie = {}; st.rounds = String(G.round); st.tried = false;
+    LF.discard();
+    App.emit('lifeEnded');
+    if(LF.close) LF.close();
+    App.show('new'); App.refreshTab('new'); window.scrollTo(0, 0);
+    setTimeout(function(){ var b = $('#t-new [data-e="submit"]'); if(b) b.click(); }, 300);
+  };
+
+   
+  App.on('gameSaved', function(g, edit){
+    if(edit) return;
+    var pd = store.json(PKEY, null); if(!pd) return;
+    store.set(PKEY, null);
+    if(Date.now() - pd.ts > 86400000) return;
+    var names = g.players.map(function(p){ return p.player; });
+    var t = (pd.t || []).filter(function(x){ return names.indexOf(x.p) >= 0; });
+    var d = (pd.d || []).filter(function(x){ return names.indexOf(x.f) >= 0 && names.indexOf(x.t) >= 0; });
+    if(t.length) App.call('saveTurns', [g.id, t], 60000).then(function(l){
+      if(Array.isArray(l)){ App.D.turns = l; App.invalidate(['players']); }
+    }, function(e){ App.toast('Zugzeiten nicht gespeichert: ' + App.err(e), true); });
+    if(d.length) App.call('saveDamage', [g.id, d], 60000).then(function(l){
+      if(Array.isArray(l)){ App.D.damage = l; App.invalidate(['players']); }
+    }, function(e){ App.toast('Schadensdaten nicht gespeichert: ' + App.err(e), true); });
+  });
+})();

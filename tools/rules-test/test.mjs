@@ -1,0 +1,171 @@
+/* Testet database.rules.json im Firebase-Emulator.
+   Start (im Projektordner):  firebase.cmd emulators:exec --only database --project demo-commander "node tools/rules-test/test.mjs"
+   Testdaten: data/commander-tracker-import.json (nur lokal). Jeder Test startet mit frischen Daten. */
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const rules = readFileSync(root + 'database.rules.json', 'utf8');
+const SEED = JSON.parse(readFileSync(root + 'data/commander-tracker-import.json', 'utf8'));
+SEED.admins = { admin1: true };
+const [host, port] = (process.env.FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000').split(':');
+
+const env = await initializeTestEnvironment({ projectId: 'demo-commander', database: { rules, host, port: +port } });
+const who = {
+  gast: () => env.unauthenticatedContext().database(),
+  user: () => env.authenticatedContext('user1').database(),
+  admin: () => env.authenticatedContext('admin1').database()
+};
+const up = (db, o) => db.ref().update(o);
+const clone = x => JSON.parse(JSON.stringify(x));
+const deckOf = n => Object.keys(SEED.decks).find(id => SEED.decks[id].Owner === n);
+const game = (over = {}) => Object.assign({
+  Date: '2026-12-12', Players: 3, CreatedAt: '2026-12-12T20:00:00.000Z',
+  parts: [
+    { Player: 'Joel', DeckID: deckOf('Joel'), Seat: 1, Result: 'win', Place: 1 },
+    { Player: 'Nino', DeckID: deckOf('Nino'), Seat: 2, Result: 'loss', Place: 2 },
+    { Player: 'Gil', DeckID: deckOf('Gil'), Seat: 3, Result: 'loss', Place: 3 }]
+}, over);
+const GID = Object.keys(SEED.games)[0];
+const OWN = deckOf('Joel'), FOREIGN = deckOf('Nino');
+
+let ok = 0, bad = 0;
+async function t(name, expect, fn) {
+  await env.clearDatabase();
+  await env.withSecurityRulesDisabled(c => c.database().ref().set(SEED));
+  try {
+    await (expect ? assertSucceeds(fn()) : assertFails(fn()));
+    ok++; console.log('  ✓ ' + name);
+  } catch (e) {
+    bad++; console.log('  ✗ ' + name + ' → ' + (expect ? 'abgelehnt: ' : 'erlaubt, sollte abgelehnt werden') + (expect ? (e.message || e).toString().split('\n')[0] : ''));
+  }
+}
+const yes = (n, f) => t(n, true, f), no = (n, f) => t(n, false, f);
+
+console.log('\nLesen');
+for (const p of ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'lists', 'listmeta', 'meta'])
+  await yes('Gast liest ' + p, () => who.gast().ref(p).get());
+await no('Gast liest die ganze Datenbank', () => who.gast().ref().get());
+await no('Gast liest admins', () => who.gast().ref('admins/admin1').get());
+await no('Nicht-Admin liest fremden admins-Eintrag', () => who.user().ref('admins/admin1').get());
+await yes('Nicht-Admin liest eigenen admins-Eintrag (leer)', () => who.user().ref('admins/user1').get());
+await yes('Admin liest eigenen admins-Eintrag', () => who.admin().ref('admins/admin1').get());
+await no('Nicht-Admin trägt sich selbst als Admin ein', () => up(who.user(), { 'admins/user1': true }));
+
+console.log('\nSpiele');
+await yes('Gast speichert neues Spiel', () => up(who.gast(), { 'games/neu12345': game({ Rounds: 9, Notes: 'Test' }) }));
+await no('Gast überschreibt bestehendes Spiel', () => up(who.gast(), { ['games/' + GID]: game() }));
+await no('Gast löscht Spiel', () => up(who.gast(), { ['games/' + GID]: null }));
+await no('Nicht-Admin löscht Spiel', () => up(who.user(), { ['games/' + GID]: null }));
+await no('Spiel mit unbekanntem Spieler', () => up(who.gast(), { 'games/neu12345': game({ parts: [{ Player: 'Fremd', DeckID: OWN, Seat: 1, Result: 'win', Place: 1 }, game().parts[1]] }) }));
+await no('Spiel mit unbekanntem Deck', () => up(who.gast(), { 'games/neu12345': game({ parts: [{ Player: 'Joel', DeckID: 'zzzz9999', Seat: 1, Result: 'win', Place: 1 }, game().parts[1]] }) }));
+await no('Spiel mit ungültigem Ergebnis', () => up(who.gast(), { 'games/neu12345': game({ parts: [Object.assign({}, game().parts[0], { Result: 'sieg' }), game().parts[1]] }) }));
+await no('Spiel mit falschem Datum', () => up(who.gast(), { 'games/neu12345': game({ Date: '12.12.2026' }) }));
+await no('Spiel mit 9 Spielern', () => up(who.gast(), { 'games/neu12345': game({ Players: 9 }) }));
+await no('Spiel mit Zusatzfeld', () => up(who.gast(), { 'games/neu12345': game({ Hack: 1 }) }));
+await no('Spiel mit ungültiger ID', () => up(who.gast(), { 'games/NEU-1': game() }));
+await yes('Admin bearbeitet Spiel und entfernt Zugzeiten/Schaden', () => {
+  const g = clone(SEED.games[GID]); g.Notes = 'geändert';
+  return up(who.admin(), { ['games/' + GID]: g, ['turns/' + GID]: (SEED.turns[GID] || []).slice(0, 2), ['damage/' + GID]: null });
+});
+await yes('Admin löscht Spiel mit Zugzeiten und Schaden', () => up(who.admin(), { ['games/' + GID]: null, ['turns/' + GID]: null, ['damage/' + GID]: null }));
+await yes('Alle importierten Spiele sind gültig (Admin speichert sie neu)', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.games).map(id => ['games/' + id, SEED.games[id]]))));
+
+console.log('\nZugzeiten und Schaden');
+const withGame = async (db, extra) => { await up(who.gast(), { 'games/neu12345': game() }); return up(db, extra); };
+await yes('Gast speichert Zugzeiten zum neuen Spiel', () => withGame(who.gast(), { 'turns/neu12345': [['Joel', 1, 30], ['Nino', 1, 45]] }));
+await no('Zugzeiten ohne Spiel', () => up(who.gast(), { 'turns/neu12345': [['Joel', 1, 30]] }));
+await no('Zugzeiten überschreiben', () => up(who.gast(), { ['turns/' + Object.keys(SEED.turns)[0]]: [['Joel', 1, 30]] }));
+await no('Zugzeit anhängen', () => up(who.gast(), { ['turns/' + Object.keys(SEED.turns)[0] + '/999']: ['Joel', 1, 30] }));
+await no('Schaden überschreiben', () => up(who.gast(), { ['damage/' + Object.keys(SEED.damage)[0]]: [['Joel', 'Nino', 'dmg', 3]] }));
+await no('Zugzeit mit 0 Sekunden', () => withGame(who.gast(), { 'turns/neu12345': [['Joel', 1, 0]] }));
+await yes('Gast speichert Schaden zum neuen Spiel', () => withGame(who.gast(), { 'damage/neu12345': [['Joel', 'Nino', 'cmd', 21], ['Gil', 'Nino', 'kill', 1]] }));
+await no('Schaden mit ungültigem Typ', () => withGame(who.gast(), { 'damage/neu12345': [['Joel', 'Nino', 'gift', 3]] }));
+await no('Gast löscht Schaden', () => up(who.gast(), { ['damage/' + Object.keys(SEED.damage)[0]]: null }));
+await yes('Alle importierten Zugzeiten und Schäden sind gültig', () => up(who.admin(), Object.assign(
+  Object.fromEntries(Object.keys(SEED.turns).map(id => ['turns/' + id, SEED.turns[id]])),
+  Object.fromEntries(Object.keys(SEED.damage).map(id => ['damage/' + id, SEED.damage[id]])))));
+
+console.log('\nSpieler');
+await no('Gast legt Spieler an', () => up(who.gast(), { 'players/Test': { Name: 'Test', Order: 7 } }));
+await no('Nicht-Admin legt Spieler an', () => up(who.user(), { 'players/Test': { Name: 'Test', Order: 7 } }));
+await yes('Admin legt Spieler an', () => up(who.admin(), { 'players/Test Spieler': { Name: 'Test Spieler', Order: 7 } }));
+await no('Admin: Schlüssel ≠ Name', () => up(who.admin(), { 'players/Test': { Name: 'Anders', Order: 7 } }));
+await no('Admin: Name mit |', () => up(who.admin(), { 'players/A|B': { Name: 'A|B' } }));
+await yes('Admin benennt Gil → Gilbert um (alle Verweise)', () => up(who.admin(), renameUpdates('Gil', 'Gilbert')));
+await no('Umbenennen ohne Admin', () => up(who.user(), renameUpdates('Gil', 'Gilbert')));
+await yes('Admin löscht Spieler ohne Spiele', async () => {
+  await up(who.admin(), { 'players/Test': { Name: 'Test', Order: 7 } });
+  return up(who.admin(), { 'players/Test': null });
+});
+
+console.log('\nDecks');
+const deck = { Owner: 'Timo', Name: 'Testdeck', Commander: 'Atraxa', Colors: 'WUBG' };
+await yes('Gast legt Deck an', () => up(who.gast(), { 'decks/abcd1234': deck }));
+await no('Deck mit unbekanntem Besitzer', () => up(who.gast(), { 'decks/abcd1234': Object.assign({}, deck, { Owner: 'Fremd' }) }));
+await no('Deck mit ungültigen Farben', () => up(who.gast(), { 'decks/abcd1234': Object.assign({}, deck, { Colors: 'XY' }) }));
+await no('Deck ohne Name', () => up(who.gast(), { 'decks/abcd1234': { Owner: 'Timo' } }));
+await no('Gast überschreibt bestehendes Deck', () => up(who.gast(), { ['decks/' + OWN]: deck }));
+await no('Gast ändert Deckname', () => up(who.gast(), { ['decks/' + OWN + '/Name']: 'Neu' }));
+await no('Gast löscht Deck', () => up(who.gast(), { ['decks/' + OWN]: null }));
+await yes('Gast ändert Commander/Farben (Deckliste)', () => up(who.gast(), { ['decks/' + OWN + '/Commander']: 'Davros', ['decks/' + OWN + '/Colors']: 'UB' }));
+await yes('Gast entfernt Farben (Deckliste ohne Farben)', () => up(who.gast(), { ['decks/' + OWN + '/Colors']: null }));
+await no('Commander bei nicht vorhandenem Deck', () => up(who.gast(), { 'decks/zzzz9999/Commander': 'X' }));
+await yes('Admin bearbeitet Deck', () => up(who.admin(), { ['decks/' + OWN]: { Owner: 'Nino', Name: 'Neu' } }));
+await yes('Admin löscht Deck samt Liste und Bewertungen', () => up(who.admin(), { ['decks/' + FOREIGN]: null, ['lists/' + FOREIGN]: null, ['listmeta/' + FOREIGN]: null, ['votes/' + FOREIGN]: null }));
+await yes('Alle importierten Decks sind gültig', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.decks).map(id => ['decks/' + id, SEED.decks[id]]))));
+
+console.log('\nBewertungen');
+const vote = (p, v = 'like') => ({ p, v, t: '2026-12-12T20:00:00.000Z' });
+await yes('Gast bewertet fremdes Deck', () => up(who.gast(), { ['votes/' + OWN + '/Nino']: vote('Nino', 'ban') }));
+await no('Eigenes Deck bewerten', () => up(who.gast(), { ['votes/' + OWN + '/Joel']: vote('Joel') }));
+await no('Bewertung mit Schlüssel ≠ Spieler', () => up(who.gast(), { ['votes/' + OWN + '/Nino']: vote('Gil') }));
+await no('Bewertung von unbekanntem Spieler', () => up(who.gast(), { ['votes/' + OWN + '/Fremd']: vote('Fremd') }));
+await no('Ungültige Bewertung', () => up(who.gast(), { ['votes/' + OWN + '/Nino']: vote('Nino', 'super') }));
+await no('Bewertung für unbekanntes Deck', () => up(who.gast(), { 'votes/zzzz9999/Nino': vote('Nino') }));
+await yes('Bewertung zurücknehmen', async () => {
+  await up(who.gast(), { ['votes/' + OWN + '/Nino']: vote('Nino') });
+  return up(who.gast(), { ['votes/' + OWN + '/Nino']: null });
+});
+await yes('Alle importierten Bewertungen sind gültig', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.votes).map(id => ['votes/' + id, SEED.votes[id]]))));
+
+console.log('\nDecklisten');
+const list = { Text: '1 Sol Ring', Updated: '2026-12-12T20:00:00.000Z', Bracket: 3, Desc: 'Regeltext', Src: 'regel' };
+await yes('Gast speichert Deckliste (mit Bracket und Commander)', () => up(who.gast(), { ['lists/' + OWN]: list, ['listmeta/' + OWN]: 3, ['decks/' + OWN + '/Commander']: 'Davros' }));
+await no('Deckliste für unbekanntes Deck', () => up(who.gast(), { 'lists/zzzz9999': list, 'listmeta/zzzz9999': 3 }));
+await no('Deckliste zu lang', () => up(who.gast(), { ['lists/' + OWN]: Object.assign({}, list, { Text: 'x'.repeat(30001) }) }));
+await no('Deckliste mit Bracket 6', () => up(who.gast(), { ['lists/' + OWN]: Object.assign({}, list, { Bracket: 6 }) }));
+await yes('Eigene Einstufung setzen', () => up(who.gast(), { ['lists/' + OWN + '/Own']: 5, ['listmeta/' + OWN]: 5 }));
+await yes('Eigene Einstufung zurücksetzen', () => up(who.gast(), { ['lists/' + OWN + '/Own']: null, ['listmeta/' + OWN]: 2 }));
+await yes('Bracket nachziehen (syncDeckMeta)', () => up(who.gast(), { ['lists/' + OWN + '/Bracket']: 4, ['listmeta/' + OWN]: 4 }));
+await no('Gast löscht Deckliste', () => up(who.gast(), { ['lists/' + OWN]: null }));
+await no('listmeta = 7', () => up(who.gast(), { ['listmeta/' + OWN]: 7 }));
+await yes('Alle importierten Decklisten sind gültig', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.lists).map(id => ['lists/' + id, SEED.lists[id]]))));
+
+console.log('\nSonstiges');
+await no('Gast schreibt meta', () => up(who.gast(), { 'meta/schema': 2 }));
+await no('Gast schreibt unbekannten Bereich', () => up(who.gast(), { 'hack/x': 1 }));
+await yes('Admin schreibt meta', () => up(who.admin(), { 'meta/backup': '2026-12-12' }));
+
+/* Gleiche Logik wie App.api.renamePlayer in js/AppData.js */
+function renameUpdates(oldName, newName) {
+  const R = SEED, u = {};
+  u['players/' + oldName] = null;
+  u['players/' + newName] = { Name: newName, Order: R.players[oldName].Order };
+  for (const id in R.decks) if (R.decks[id].Owner === oldName) u['decks/' + id + '/Owner'] = newName;
+  for (const id in R.games) R.games[id].parts.forEach((p, i) => { if (p.Player === oldName) u['games/' + id + '/parts/' + i + '/Player'] = newName; });
+  for (const id in R.votes) for (const k in R.votes[id]) if (R.votes[id][k].p === oldName) {
+    u['votes/' + id + '/' + k] = null; u['votes/' + id + '/' + newName] = Object.assign({}, R.votes[id][k], { p: newName });
+  }
+  for (const id in R.turns) R.turns[id].forEach((r, i) => { if (r[0] === oldName) u['turns/' + id + '/' + i + '/0'] = newName; });
+  for (const id in R.damage) R.damage[id].forEach((r, i) => {
+    if (r[0] === oldName) u['damage/' + id + '/' + i + '/0'] = newName;
+    if (r[1] === oldName) u['damage/' + id + '/' + i + '/1'] = newName;
+  });
+  return u;
+}
+
+await env.cleanup();
+console.log(`\n${ok} bestanden, ${bad} fehlgeschlagen`);
+process.exit(bad ? 1 : 0);

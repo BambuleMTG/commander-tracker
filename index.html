@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Commander Tracker</title>
+<link rel="stylesheet" href="css/AppStyle.css">
+<link rel="stylesheet" href="css/AppStats.css">
+<link rel="stylesheet" href="css/AppDash.css">
+<link rel="stylesheet" href="css/AppAdmin.css">
+<link rel="stylesheet" href="css/AppDecks.css">
+<link rel="stylesheet" href="css/AppVotes.css">
+<link rel="stylesheet" href="css/AppListView.css">
+<link rel="stylesheet" href="css/AppEntry.css">
+<link rel="stylesheet" href="css/AppHist.css">
+<link rel="stylesheet" href="css/AppLife.css">
+<link rel="stylesheet" href="css/AppDamage.css">
+<link rel="stylesheet" href="css/AppRoom.css">
+<link rel="stylesheet" href="css/AppRoomClient.css">
+</head>
+<body>
+<div id="load"><div><div class="spin"></div><div id="loadtxt">Lade Daten …</div></div></div>
+<header>
+  <div class="hin">
+    <div class="brand"><span class="logo">⚔️</span><span>Commander Tracker</span><span class="v2tag">Beta</span></div>
+    <nav id="nav" class="seg"></nav>
+    <div class="right">
+      <button type="button" class="iconbtn" id="refreshBtn" title="Aktuellen Stand laden">↻</button>
+      <button type="button" class="adminbtn" id="adminBtn">🔒</button>
+    </div>
+  </div>
+</header>
+<main>
+  <h1 class="pt" id="pt"></h1>
+  <div id="tabs"></div>
+</main>
+<nav id="mnav"></nav>
+<div id="modal"><div id="modalbox"></div></div>
+<div id="sheet"><div class="shf"><div id="sheetbox"></div></div></div>
+<div id="sync"><div class="spin"></div><span id="synctxt">Speichere …</span></div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="js/AppStyle.js"></script>
+<script src="js/AppCore.js"></script>
+<script src="js/AppData.js"></script>
+<script src="js/AppNav.js"></script>
+<script src="js/AppStats.js"></script>
+<script src="js/AppDash.js"></script>
+<script src="js/AppPlayers.js"></script>
+<script src="js/AppAdmin.js"></script>
+<script src="js/AppDecks.js"></script>
+<script src="js/AppVotes.js"></script>
+<script src="js/AppListCore.js"></script>
+<script src="js/AppListView.js"></script>
+<script src="js/AppListImport.js"></script>
+<script src="js/AppEntry.js"></script>
+<script src="js/AppHist.js"></script>
+<script src="js/AppLifeCore.js"></script>
+<script src="js/AppLife.js"></script>
+<script src="js/AppDamage.js"></script>
+<script src="js/AppRoom.js"></script>
+<script src="js/AppRoomClient.js"></script>
+<script>App.start();</script>
+</body>
+</html>
