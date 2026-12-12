@@ -13,3 +13,7 @@ powershell -ExecutionPolicy Bypass -File tools\serve.ps1
 ```
 
 Dann `http://localhost:8080/` öffnen.
+
+## Installieren
+- **Als Web-App (Android und iPhone):** https://bambulemtg.github.io/commander-tracker/ öffnen → Browser-Menü → „Zum Startbildschirm hinzufügen“.
+- **Android-App (APK):** https://github.com/BambuleMTG/commander-tracker/releases/download/apk/commander-tracker.apk herunterladen und öffnen. Die App lädt immer die aktuelle Version der Web-App. Admin-Anmeldung nur im Browser.
