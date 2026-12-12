@@ -13,6 +13,8 @@
   };
   firebase.initializeApp(CFG);
   var db = firebase.database(), auth = firebase.auth();
+  /* Nur lokal: ?emu=1 nutzt den Firebase-Emulator (firebase emulators:start) statt der echten Datenbank */
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu\b/.test(location.search)) db.useEmulator('127.0.0.1', 9000);
   App.fb = {db:db, auth:auth};
 
   var A = App.api;
@@ -435,6 +437,75 @@
   A.exportAll = function(){
     needAdmin();
     return getAll(['meta', 'players', 'decks', 'games', 'turns', 'damage', 'votes', 'lists', 'listmeta']);
+  };
+
+  /* ---------- Räume für die Handy-Verbindung (Lebenszähler) ----------
+     rooms/{CODE}/c         Erstellzeit (Serverzeit, ms)
+     rooms/{CODE}/s         {v, j, ts}  Spielstand vom Anzeige-Gerät; j = JSON-Text, ts = letzter Herzschlag
+     rooms/{CODE}/q/{Sitz}  {dev, ts, a} Aktionen eines Handys; a = JSON-Text der offenen Aktionen
+     Als JSON-Text gespeichert, weil Commander-Namen (Schlüssel in cmd) Zeichen wie "." enthalten können. */
+  var ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOM_TTL = 6 * 3600000;
+  var INFO = false, OFF = 0, ONL = {known:false, on:false, f:[]};
+  function TS(){ return firebase.database.ServerValue.TIMESTAMP; }
+  function info(){
+    if(INFO) return; INFO = true;
+    db.ref('.info/serverTimeOffset').on('value', function(s){ OFF = Number(s.val()) || 0; });
+    db.ref('.info/connected').on('value', function(s){
+      ONL.known = true; ONL.on = !!s.val();
+      ONL.f.forEach(function(f){ try { f(ONL.on); } catch(e){} });
+    });
+  }
+  function rref(code, p){ return db.ref('rooms/' + code + (p ? '/' + p : '')); }
+  function cleanup(){
+    db.ref('rooms').orderByChild('c').endAt(App.rooms.now() - ROOM_TTL).once('value').then(function(s){
+      s.forEach(function(c){ c.ref.remove().catch(function(){}); });
+    }).catch(function(){});
+  }
+  App.rooms = {
+    now:function(){ info(); return Date.now() + OFF; },
+    create:function(){
+      info();
+      var tries = 0;
+      function one(){
+        if(++tries > 20) return Promise.reject(new Error('Kein freier Raumcode gefunden, bitte nochmal versuchen.'));
+        var code = '';
+        for(var i = 0; i < 4; i++) code += ROOM_CHARS.charAt(Math.floor(Math.random() * ROOM_CHARS.length));
+        return rref(code).transaction(function(cur){ return cur === null ? {c:App.rooms.now()} : undefined; }, null, false)
+          .then(function(r){ return r.committed ? code : one(); });
+      }
+      return one().then(function(code){
+        cleanup();
+        return {code:code, url:location.origin + location.pathname};
+      }, function(e){ throw nice(e); });
+    },
+    push:function(code, json, v){ return rref(code, 's').set({v:v, j:json, ts:TS()}).catch(function(e){ throw nice(e); }); },
+    beat:function(code){ return rref(code, 's/ts').set(TS()).catch(function(e){ throw nice(e); }); },
+    peek:function(code){
+      return rref(code, 's').once('value').then(function(x){
+        var v = x.val();
+        if(!v || !v.j) return null;
+        return {s:JSON.parse(v.j)};
+      }, function(e){ throw nice(e); });
+    },
+    /* cb({v, j, ts}) bei jeder Änderung, cb(null) wenn der Raum weg ist */
+    watchState:function(code, cb){
+      info();
+      var r = rref(code, 's'), f = r.on('value', function(x){ cb(x.val()); }, function(){ cb(null); });
+      return function(){ r.off('value', f); };
+    },
+    watchQueue:function(code, cb){
+      info();
+      var r = rref(code, 'q'), f = r.on('value', function(x){ cb(x.val() || {}); });
+      return function(){ r.off('value', f); };
+    },
+    send:function(code, seat, dev, json){
+      return rref(code, 'q/' + seat).set({dev:dev, ts:TS(), a:json}).catch(function(e){ throw nice(e); });
+    },
+    online:function(f){
+      info(); ONL.f.push(f);
+      if(ONL.known) f(ONL.on);
+      return function(){ ONL.f = ONL.f.filter(function(x){ return x !== f; }); };
+    }
   };
 
   /* ---------- Google-Login für den Admin ---------- */

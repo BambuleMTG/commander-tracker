@@ -6,6 +6,7 @@ $types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript; charset=
             '.json'='application/json; charset=utf-8'; '.png'='image/png'; '.svg'='image/svg+xml'; '.ico'='image/x-icon'; '.webmanifest'='application/manifest+json' }
 $l = New-Object System.Net.HttpListener
 $l.Prefixes.Add("http://localhost:$Port/")
+$l.Prefixes.Add("http://127.0.0.1:$Port/")   # zweite Adresse = eigener Gerätespeicher (z. B. Handy-Test im zweiten Tab)
 $l.Start()
 Write-Host "Laeuft auf http://localhost:$Port/ (Ende mit Strg+C)"
 while ($l.IsListening) {

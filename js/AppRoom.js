@@ -1,9 +1,9 @@
 (function(){
-  var LF = App.LF, H = LF.hooks;
-  var FAST = true;           
-  var POLL = 1500, BEAT = 8000, STALE = 15000;
+  /* Anzeige-Gerät: legt den Raum an, schreibt den Spielstand nach Firebase und hört live auf die Aktionen der Handys */
+  var LF = App.LF, H = LF.hooks, R = App.rooms;
+  var BEAT = 8000, STALE = 15000;
   var RM = null, CREATING = false;
-  var PUSH = {busy:false, again:false, sent:0, sig:''}, LIS = {busy:false, bell:'', gen:0, err:0};
+  var PUSH = {busy:false, again:false, sent:0, sig:''}, LIS = {code:'', off:null, q:{}};
 
   function names(){ return LF.G ? LF.G.p.map(function(p){ return p.n; }).join('|') : ''; }
   function save(){
@@ -39,58 +39,59 @@
     if(!RM) return;
     if(PUSH.busy){ PUSH.again = true; return; }
     if(!RM.names && LF.G) RM.names = names();
-    var end = !LF.G || RM.stop || names() !== RM.names, payload = null;
-    if(end) payload = JSON.stringify({v:RM.v + 1, ended:true, p:[]});
+    var end = !LF.G || RM.stop || names() !== RM.names, payload = null, beat = false, v = 0;
+    if(end){ v = RM.v + 1; payload = JSON.stringify({v:v, ended:true, p:[]}); }
     else {
-      var v = view(), s = sig(v);
-      if(s !== PUSH.sig){ RM.v++; v.v = RM.v; PUSH.sig = s; payload = JSON.stringify(v); save(); }
-      else if(Date.now() - PUSH.sent > BEAT) payload = JSON.stringify(v);
+      var w = view(), s = sig(w);
+      if(s !== PUSH.sig){ RM.v++; w.v = v = RM.v; PUSH.sig = s; payload = JSON.stringify(w); save(); }
+      else if(Date.now() - PUSH.sent > BEAT) beat = true;   /* Herzschlag: Handys sehen, dass das Anzeige-Gerät lebt */
     }
-    if(!payload) return;
+    if(!payload && !beat) return;
     PUSH.busy = true; PUSH.sent = Date.now();
     var code = RM.code;
-    App.call('roomPush', [code, payload], 20000).then(function(){
+    (payload ? R.push(code, payload, v) : R.beat(code)).then(function(){
       PUSH.busy = false;
-      if(end){ if(RM && RM.code === code){ RM = null; save(); LIS.gen++; } return; }
+      if(end){ if(RM && RM.code === code){ RM = null; save(); listen(); } return; }
       if(PUSH.again){ PUSH.again = false; push(); }
-    }, function(){ PUSH.busy = false; PUSH.sig = ''; setTimeout(push, 2000); });
-  }
-
-   
-  function listen(){
-    if(!active() || !LF.G || LIS.busy) return;
-    LIS.busy = true;
-    var gen = LIS.gen, code = RM.code, n = LF.G.p.length;
-    var call = FAST ? App.call('roomWait', [code, LIS.bell, n], 25000) : App.call('roomHost', [code, null, n], 20000);
-    call.then(function(r){
-      LIS.busy = false;
-      if(gen !== LIS.gen || !RM || RM.code !== code || !LF.G) return;
-      LIS.err = 0; LIS.bell = (r && r.bell) || '';
-      if(process(r)) push();
-      if(FAST) listen(); else setTimeout(listen, POLL);
-    }, function(){
-      LIS.busy = false;
-      if(gen !== LIS.gen) return;
-      LIS.err++; setTimeout(listen, Math.min(10000, 1500 * LIS.err));
+    }, function(e){
+      PUSH.busy = false; PUSH.sig = '';
+      if(/Berechtigung/.test(App.err(e)) && RM && RM.code === code){   /* Raum abgelaufen und aufgeräumt */
+        RM = null; save(); listen(); LF.refresh(true); App.toast('Die Handy-Verbindung ist abgelaufen. Bei Bedarf neu verbinden.', true); return;
+      }
+      setTimeout(push, 2000);
     });
   }
 
-   
-  function process(r){
-    var applied = false, con = {};
-    Object.keys((r && r.q) || {}).forEach(function(k){
-      var i = +k, o = null;
-      try { o = JSON.parse(r.q[k]); } catch(e){}
+  /* Live-Abo auf die Aktionslisten der Handys (rooms/{CODE}/q) */
+  function listen(){
+    var want = active() && LF.G ? RM.code : '';
+    if(want === LIS.code) return;
+    if(LIS.off){ LIS.off(); LIS.off = null; }
+    LIS.code = want; LIS.q = {};
+    if(want) LIS.off = R.watchQueue(want, function(q){
+      if(LIS.code !== want) return;
+      LIS.q = q || {};
+      if(process()) push();
+    });
+  }
+
+  /* Neue Aktionen genau einmal anwenden (Quittung pro Sitz und Gerät), verbundene Handys bestimmen */
+  function process(){
+    if(!RM || !LF.G) return false;
+    var applied = false, con = {}, now = R.now(), q = LIS.q || {};
+    Object.keys(q).forEach(function(k){
+      var i = +k, o = q[k], list = [];
       if(!o || !LF.G || !LF.G.p[i]) return;
-      if(r.now - o.ts < STALE) con[i] = true;
+      if(now - (Number(o.ts) || 0) < STALE) con[i] = true;
       var dev = String(o.dev || ''); if(!dev) return;
+      try { list = JSON.parse(o.a || '[]'); } catch(e){}
       var ak = RM.acks[i] = RM.acks[i] || {}, last = ak[dev] ? ak[dev].s : 0;
-      (o.a || []).slice().sort(function(a, b){ return a.id - b.id; }).forEach(function(a){
+      (Array.isArray(list) ? list : []).slice().sort(function(a, b){ return a.id - b.id; }).forEach(function(a){
         if(!a || !(a.id > last) || !LF.G) return;
         try { apply(i, a); } catch(e){ if(window.console) console.error(e); }
         last = a.id; applied = true;
       });
-      ak[dev] = {s:last, t:r.now};
+      ak[dev] = {s:last, t:now};
       var ks = Object.keys(ak);
       if(ks.length > 3){ ks.sort(function(x, y){ return ak[x].t - ak[y].t; }); delete ak[ks[0]]; }
     });
@@ -120,16 +121,16 @@
       LF.open('room', null, '<h2>📱 Handys verbinden</h2><div class="empty">Erstelle Raum …</div>');
       if(CREATING) return;
       CREATING = true;
-      App.call('roomCreate', [], 30000).then(function(r){
+      R.create().then(function(r){
         CREATING = false;
         RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), con:{}};
-        PUSH.sig = ''; LIS.bell = ''; LIS.gen++; LIS.busy = false;
+        PUSH.sig = '';
         save(); push(); listen();
         if(LF.sheetKind() === 'room') hostSheet();
       }, function(e){ CREATING = false; App.toast('Raum konnte nicht erstellt werden: ' + App.err(e), true); });
       return;
     }
-    var link = RM.url ? RM.url + '?neu=1&join=' + RM.code : '';
+    var link = RM.url ? RM.url + '?join=' + RM.code : '';
     LF.open('room', null, '<h2>📱 Handys verbinden</h2>' +
       '<div class="hint">Auf dem eigenen Handy: App öffnen → „Neues Spiel“ → „📱 Mit Zähler verbinden“ und diesen Code eingeben' +
       (link ? ' oder den QR-Code scannen' : '') + '.</div><div class="rmcode">' + RM.code + '</div>' +
@@ -162,5 +163,6 @@
   App.on('lifeTurn', function(){ if(RM) push(); });
   App.on('lifeEnded', function(){ if(RM){ RM.stop = true; save(); push(); } });
   document.addEventListener('visibilitychange', function(){ if(RM && document.visibilityState === 'visible'){ push(); listen(); } });
-  setInterval(function(){ if(RM){ push(); listen(); } }, 1000);
+  /* Jede Sekunde: Herzschlag, Abo prüfen, "verbunden"-Anzeige aktualisieren */
+  setInterval(function(){ if(RM){ push(); listen(); if(process()) push(); } else listen(); }, 1000);
 })();

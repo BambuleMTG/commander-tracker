@@ -130,6 +130,33 @@
       }
     },
 
+    "rooms": {
+      ".read": true,
+      ".indexOn": ["c"],
+      "$code": {
+        ".write": "!data.exists() || newData.exists() || data.child('c').val() < now - 21600000 || (auth != null && root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "$code.matches(/^[A-Z2-9]{4}$/) && newData.hasChildren(['c'])",
+        "c": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : (newData.val() > now - 600000 && newData.val() < now + 600000))" },
+        "s": {
+          ".validate": "newData.hasChildren(['v', 'j', 'ts'])",
+          "v": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "j": { ".validate": "newData.isString() && newData.val().length <= 100000" },
+          "ts": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        },
+        "q": {
+          "$seat": {
+            ".validate": "$seat.matches(/^[0-7]$/) && newData.hasChildren(['dev', 'ts', 'a'])",
+            "dev": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+            "ts": { ".validate": "newData.val() === now" },
+            "a": { ".validate": "newData.isString() && newData.val().length <= 20000" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+
     "listmeta": {
       ".read": true,
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",

@@ -143,6 +143,30 @@ await no('Gast löscht Deckliste', () => up(who.gast(), { ['lists/' + OWN]: null
 await no('listmeta = 7', () => up(who.gast(), { ['listmeta/' + OWN]: 7 }));
 await yes('Alle importierten Decklisten sind gültig', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.lists).map(id => ['lists/' + id, SEED.lists[id]]))));
 
+console.log('\nRäume (Handy-Verbindung)');
+const TSV = { '.sv': 'timestamp' };
+const room = (over = {}) => Object.assign({ c: Date.now() }, over);
+const withRoom = async (db, extra) => { await up(who.gast(), { 'rooms/AB23': room() }); return up(db, extra); };
+await yes('Gast erstellt Raum', () => who.gast().ref('rooms/AB23').transaction(cur => cur === null ? room() : undefined));
+await no('Raum mit ungültigem Code', () => up(who.gast(), { 'rooms/ab1': room() }));
+await no('Raum ohne Erstellzeit', () => up(who.gast(), { 'rooms/AB23/s': { v: 1, j: '{}', ts: TSV } }));
+await no('Raum mit falscher Erstellzeit', () => up(who.gast(), { 'rooms/AB23': room({ c: 5 }) }));
+await yes('Anzeige-Gerät schreibt Spielstand', () => withRoom(who.gast(), { 'rooms/AB23/s': { v: 1, j: '{"p":[]}', ts: TSV } }));
+await yes('Herzschlag (nur ts)', async () => { await withRoom(who.gast(), { 'rooms/AB23/s': { v: 1, j: '{}', ts: TSV } }); return up(who.gast(), { 'rooms/AB23/s/ts': TSV }); });
+await no('Spielstand mit falscher Zeit', () => withRoom(who.gast(), { 'rooms/AB23/s': { v: 1, j: '{}', ts: 123 } }));
+await no('Spielstand zu gross', () => withRoom(who.gast(), { 'rooms/AB23/s': { v: 1, j: 'x'.repeat(100001), ts: TSV } }));
+await yes('Handy schreibt Aktionen', () => withRoom(who.gast(), { 'rooms/AB23/q/2': { dev: 'abc123', ts: TSV, a: '[{"id":1,"t":"life","d":-1}]' } }));
+await no('Aktionen für Sitz 9', () => withRoom(who.gast(), { 'rooms/AB23/q/9': { dev: 'abc123', ts: TSV, a: '[]' } }));
+await no('Aktionen ohne Raum', () => up(who.gast(), { 'rooms/ZZ99/q/0': { dev: 'abc123', ts: TSV, a: '[]' } }));
+await no('Erstellzeit ändern', () => withRoom(who.gast(), { 'rooms/AB23/c': Date.now() + 1000 }));
+await no('Gast löscht laufenden Raum', () => withRoom(who.gast(), { 'rooms/AB23': null }));
+await yes('Gast löscht abgelaufenen Raum (> 6 h)', async () => {
+  await env.withSecurityRulesDisabled(c => c.database().ref('rooms/OLD2').set({ c: Date.now() - 7 * 3600000 }));
+  return up(who.gast(), { 'rooms/OLD2': null });
+});
+await yes('Aufräum-Abfrage alter Räume', () => who.gast().ref('rooms').orderByChild('c').endAt(Date.now() - 21600000).once('value'));
+await yes('Admin löscht laufenden Raum', () => withRoom(who.admin(), { 'rooms/AB23': null }));
+
 console.log('\nSonstiges');
 await no('Gast schreibt meta', () => up(who.gast(), { 'meta/schema': 2 }));
 await no('Gast schreibt unbekannten Bereich', () => up(who.gast(), { 'hack/x': 1 }));

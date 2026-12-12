@@ -1,7 +1,8 @@
 (function(){
-  var u = App.u, LF = App.LF, STALE = 15000;
+  /* Eigenes Handy: hört live auf den Spielstand (rooms/{CODE}/s) und schreibt seine Aktionen nach rooms/{CODE}/q/{Sitz} */
+  var u = App.u, LF = App.LF, R = App.rooms, STALE = 15000, BEAT = 5000;
   var ROWS = {1:[1], 2:[2], 3:[3], 4:[2,2], 5:[3,2], 6:[3,3], 7:[4,3]};
-  var RC = null, RD = null, RDL = null, RS = null, IV = null, WL = null, RQ = {busy:false, again:false};
+  var RC = null, RD = null, RDL = null, RS = null, IV = null, WL = null;
   var PT = {}, CANCEL = [], STUCK = 0, BOOTED = false, TTL = 6 * 3600000;
   var el = document.createElement('div'); el.id = 'rmc'; document.body.appendChild(el);
 
@@ -25,7 +26,7 @@
     var code = String(($('#rcin') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if(code.length !== 4) return App.toast('Der Code hat 4 Zeichen.');
     App.busy(true, 'Suche Raum …');
-    App.call('roomPeek', [code], 20000).then(function(r){
+    R.peek(code).then(function(r){
       App.busy(false);
       if(!r || !r.s || r.s.ended || !r.s.p || !r.s.p.length) return App.toast('Raum nicht gefunden oder das Spiel läuft noch nicht.', true);
       var me = App.me ? App.me() : null;
@@ -38,20 +39,24 @@
   }
   function start(code, seat, name){
     App.sheet.close();
-    if(RC) clearTimeout(RC.timer);
-    RC = {code:code, seat:seat, dev:devId(), seq:0, pend:[], st:null, v:0, recvAt:0, lag:0, busy:false, again:false,
-          timer:null, err:'', gone:false, wasAct:false, drag:false, hold:false, html:''};
+    if(RC) unsub();
+    RC = {code:code, seat:seat, dev:devId(), seq:0, pend:[], st:null, v:0, recvAt:0, ts:0, busy:false, again:false,
+          sentAt:0, err:'', online:true, gone:false, wasAct:false, drag:false, hold:false, html:'', off:[]};
     setSaved({code:code, seat:seat, n:name || '', on:true, ts:Date.now()});
     if(name && App.setMe && App.playerExists(name)) App.setMe(name);
     el.classList.add('on'); document.body.style.overflow = 'hidden';
     App.layers.push('rmc', function(){ leave(false); });
     wake(); paint();
-    clearInterval(IV); IV = setInterval(time, 1000);
-    tick();
+    var me = RC;
+    RC.off.push(R.watchState(code, function(r){ if(RC === me) state(r); }));
+    RC.off.push(R.online(function(on){ if(RC !== me) return; RC.online = on; if(on) send(); paint(); }));
+    clearInterval(IV); IV = setInterval(beat, 1000);
+    send();
   }
+  function unsub(){ if(RC) RC.off.forEach(function(f){ try { f(); } catch(e){} }); }
   function leave(forget){
     if(!RC) return;
-    clearTimeout(RC.timer); clearInterval(IV);
+    unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
     RC = null; RD = null; RS = null;
@@ -63,46 +68,47 @@
   }
 
   /* ---------- Synchronisieren ---------- */
-  function next(ms){ if(!RC) return; clearTimeout(RC.timer); RC.timer = setTimeout(tick, ms); }
-  function tick(){
-    if(!RC) return;
-    clearTimeout(RC.timer); RC.timer = null;
+  function lag(){ return RC && RC.ts ? R.now() - RC.ts : 0; }
+  /* Neuer Spielstand vom Anzeige-Gerät (oder null = Raum weg) */
+  function state(r){
+    if(!r || !r.j){ if(r === null){ RC.gone = true; paint(); } return; }
+    RC.ts = Number(r.ts) || 0;
+    if(r.v !== RC.v || !RC.st){
+      try { RC.st = JSON.parse(r.j); } catch(e){ return; }
+      RC.v = r.v; RC.recvAt = Date.now();
+    }
+    var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
+    RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
+    if(!RC.st.ended && RC.st.p){
+      var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out;
+      if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} App.toast('🔔 Du bist dran!'); }
+      RC.wasAct = act;
+    }
+    paint();
+  }
+  /* Offene Aktionen schreiben (ersetzt die Liste dieses Sitzes). Offline wartet Firebase und schreibt beim Wiederverbinden. */
+  function send(){
+    if(!RC || RC.gone || (RC.st && RC.st.ended)) return;
     if(RC.busy){ RC.again = true; return; }
-    RC.busy = true; RC.again = false;
+    RC.busy = true; RC.again = false; RC.sentAt = Date.now();
     var me = RC;
-    App.call('roomClient', [RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200)), RC.v], 20000).then(function(r){
+    R.send(RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200))).then(function(){
       if(RC !== me) return;
       RC.busy = false; RC.err = '';
-      if(r.gone){ RC.gone = true; paint(); return; }
-      RC.lag = r.now - r.ts;
-      if(r.s){ RC.st = r.s; RC.v = r.s.v; RC.recvAt = Date.now(); }
-      if(RC.st){
-        var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
-        RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
-        if(!RC.st.ended){
-          var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out;
-          if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} App.toast('🔔 Du bist dran!'); }
-          RC.wasAct = act;
-        }
-      }
-      paint();
-      if(RC.st && RC.st.ended) return;
-      next(RC.again ? 0 : RC.pend.length ? 600 : 1000);
+      if(RC.again) send(); else paint();
     }, function(e){
       if(RC !== me) return;
-      RC.busy = false; RC.err = App.err(e); paint(); next(3000);
+      RC.busy = false; RC.err = App.err(e); paint();
+      setTimeout(send, 3000);
     });
   }
-  /* Aktion sofort ablegen, auch wenn gerade eine Abfrage laeuft */
-  function quick(){
-    if(!RC || !RC.pend.length) return;
-    if(RQ.busy){ RQ.again = true; return; }
-    RQ.busy = true;
-    App.call('roomQueue', [RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200))], 20000).then(function(){
-      RQ.busy = false; if(RQ.again){ RQ.again = false; quick(); }
-    }, function(){ RQ.busy = false; RQ.again = false; });
+  function kick(){ send(); }
+  /* Jede Sekunde: Uhr und Status auffrischen, alle 5 s Herzschlag ("verbunden" auf dem Anzeige-Gerät) */
+  function beat(){
+    if(!RC) return;
+    if(Date.now() - RC.sentAt > BEAT) send();
+    paint();
   }
-  function kick(){ if(!RC) return; if(RC.busy){ RC.again = true; quick(); } else tick(); }
   function act(a){
     if(!RC || !RC.st || RC.st.ended) return;
     a.id = ++RC.seq; RC.pend.push(a);
@@ -156,7 +162,7 @@
     if(!me) return msg('Dieser Platz existiert nicht mehr.', '');
     var nx = nextAlive(v), act = v.act === RC.seat && !v.win && !me.out && !v.paused;
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
-    var stt = RC.err ? ['warn', '⚠ Verbindung'] : RC.lag > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
+    var stt = RC.err || !RC.online ? ['warn', '⚠ Verbindung'] : lag() > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
 
     var h = '<div class="rcw"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b></span>' +
       (!act && !v.win && v.p[v.act] ? '<span>▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
@@ -506,7 +512,7 @@
   App.refreshTab('new');
 
   document.addEventListener('visibilitychange', function(){
-    if(RC && document.visibilityState === 'visible'){ wake(); if(!(RC.st && RC.st.ended) && !RC.gone) kick(); }
+    if(RC && document.visibilityState === 'visible'){ wake(); if(!(RC.st && RC.st.ended) && !RC.gone) send(); }
   });
   /* ---------- Start: ?join=CODE oeffnet das Verbinden, sonst nach Neuladen automatisch zurueck ---------- */
   function resume(){
