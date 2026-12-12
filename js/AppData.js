@@ -427,7 +427,7 @@
 
   /* ---------- Apps-Script-Helfer (apps-script/Helfer.gs): Gemini, Spellbook, Scryfall-Ersatz ----------
      Text-POST ohne eigene Header, damit der Browser keine CORS-Vorabfrage schickt. */
-  App.helperUrl = 'https://script.google.com/macros/s/AKfycbw_HELFER_URL_FEHLT/exec';
+  App.helperUrl = 'https://script.google.com/macros/s/AKfycbzIJl0pda-bCO8-jy46D67PSXPLw-prZp-_j1TZuf2sThp4LQ4Snhb0dlBFaSQCOeszJA/exec';
   function helper(fn, args, what){
     var HELPER = App.helperUrl;
     if(/HELFER_URL_FEHLT/.test(HELPER)) return Promise.reject(new Error(what + ' ist noch nicht eingerichtet (Apps-Script-Helfer fehlt)'));
