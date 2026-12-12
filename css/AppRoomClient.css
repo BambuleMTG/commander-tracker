@@ -72,3 +72,5 @@
   .rcok{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:var(--acc-t);color:var(--acc);box-shadow:0 0 24px var(--glow,transparent)}
   .rcdice{font-size:64px;animation:rcspin 1s linear infinite;display:inline-block}
   @keyframes rcspin{to{transform:rotate(360deg)}}
+  .rcphoto{display:block;width:100%;margin-top:8px;text-align:center;cursor:pointer;box-sizing:border-box}
+  .rcphoto.rcbig{padding:15px;font-size:17px;background:var(--acc);color:var(--on,#000);border-color:var(--acc)}

@@ -16,7 +16,7 @@
   function join(pref){
     var sv = saved();
     var box = App.sheet.open('<h2>📲 Spiel beitreten</h2>' +
-      '<button type="button" class="btn rcqrbtn" data-rc="scan">📷 QR-Code scannen</button><div id="rcscan"></div>' +
+      '<button type="button" class="btn rcqrbtn" data-rc="scan">📷 QR-Code scannen</button><div id="rcscan"></div>' + photoBtn('') +
       '<div class="rcor"><span>oder Code eingeben</span></div>' +
       '<input id="rcin" class="rcin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="' + esc(pref || '') + '">' +
       '<button type="button" class="btn sec" data-rc="peek" style="width:100%;margin-top:10px">Beitreten</button>' +
@@ -38,31 +38,69 @@
     if(m) return m[1].toUpperCase();
     return /^[A-Za-z0-9]{4}$/.test(txt) ? txt.toUpperCase() : '';
   }
-  function detector(){
-    if(window.BarcodeDetector){
-      try {
-        var bd = new window.BarcodeDetector({formats:['qr_code']});
-        return Promise.resolve(function(v){ return bd.detect(v).then(function(r){ return r && r[0] ? r[0].rawValue : ''; }); });
-      } catch(e){}
-    }
+  function loadJsQR(){
+    if(window.jsQR) return Promise.resolve(window.jsQR);
     return new Promise(function(ok, bad){
-      function make(){
-        var c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});
-        ok(function(v){
-          var w = v.videoWidth, h = v.videoHeight; if(!w || !h) return Promise.resolve('');
-          var s = Math.min(1, 640 / Math.max(w, h)); c.width = Math.round(w * s); c.height = Math.round(h * s);
-          x.drawImage(v, 0, 0, c.width, c.height);
-          var r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts:'dontInvert'});
-          return Promise.resolve(r ? r.data : '');
-        });
-      }
-      if(window.jsQR) return make();
       var sc = document.createElement('script');
       sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
-      sc.onload = make; sc.onerror = function(){ bad(new Error('QR-Scanner konnte nicht geladen werden.')); };
+      sc.onload = function(){ ok(window.jsQR); };
+      sc.onerror = function(){ bad(new Error('QR-Leser konnte nicht geladen werden (Internet?).')); };
       document.head.appendChild(sc);
     });
   }
+  function nativeQR(){
+    try { return window.BarcodeDetector ? new window.BarcodeDetector({formats:['qr_code']}) : null; } catch(e){ return null; }
+  }
+  /* Bild (Video, Foto) auf eine Leinwand zeichnen und mit jsQR lesen */
+  function jsqrRead(src, w, h, max, both){
+    return loadJsQR().then(function(q){
+      if(!w || !h) return '';
+      var c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});
+      var s = Math.min(1, max / Math.max(w, h)); c.width = Math.round(w * s); c.height = Math.round(h * s);
+      x.drawImage(src, 0, 0, c.width, c.height);
+      var r = q(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts:both ? 'attemptBoth' : 'dontInvert'});
+      return r ? r.data : '';
+    });
+  }
+  function detector(){
+    var bd = nativeQR();
+    if(bd) return Promise.resolve(function(v){ return bd.detect(v).then(function(r){ return r && r[0] ? r[0].rawValue : ''; }); });
+    return loadJsQR().then(function(){ return function(v){ return jsqrRead(v, v.videoWidth, v.videoHeight, 640, false); }; });
+  }
+
+  /* ---------- QR-Code aus einem Foto: braucht keine Kamera-Erlaubnis (Handy-Kamera-App macht das Foto) ---------- */
+  function photoBtn(cls){
+    return '<label class="btn rcphoto ' + (cls || 'sec') + '">📸 Foto vom QR-Code aufnehmen<input type="file" accept="image/*" capture="environment" data-rcfile hidden></label>';
+  }
+  function bitmap(file){
+    if(window.createImageBitmap) return createImageBitmap(file);
+    return new Promise(function(ok, bad){
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){ ok(im); }; im.onerror = function(){ bad(new Error('Foto konnte nicht gelesen werden.')); };
+      im.src = u;
+    });
+  }
+  function readPhoto(file){
+    if(!file) return;
+    App.busy(true, 'Lese QR-Code …');
+    bitmap(file).then(function(img){
+      var w = img.width || img.naturalWidth, h = img.height || img.naturalHeight, bd = nativeQR();
+      var first = bd ? bd.detect(img).then(function(r){ return r && r[0] ? r[0].rawValue : ''; }, function(){ return ''; }) : Promise.resolve('');
+      return first.then(function(t){ return codeFrom(t) ? t : jsqrRead(img, w, h, 1200, true); })
+        .then(function(t){ return codeFrom(t) ? t : jsqrRead(img, w, h, 700, true); });
+    }).then(function(txt){
+      App.busy(false);
+      var c = codeFrom(txt);
+      if(!c) return App.toast('Kein QR-Code erkannt. Nochmals näher und gerade fotografieren oder den Code eintippen.', true);
+      try { if(navigator.vibrate) navigator.vibrate(40); } catch(e){}
+      if(App.sheet.key() !== 'rc-join') join(c);
+      else { var i = $('#rcin'); if(i) i.value = c; peek(); }
+    }, function(e){ App.busy(false); App.toast(App.err(e), true); });
+  }
+  document.addEventListener('change', function(e){
+    var t = e.target;
+    if(t && t.hasAttribute && t.hasAttribute('data-rcfile')){ var f = t.files && t.files[0]; t.value = ''; readPhoto(f); }
+  });
   function stopScan(){
     if(!SCAN) return;
     SCAN.on = false;
@@ -103,12 +141,14 @@
       stopScan();
       if(!/Permission|NotAllowed|Security/i.test(String(e && (e.name || e.message)))) return App.toast(App.err(e), true);
       var apk = /; wv\)/.test(navigator.userAgent);   /* Android-App (WebView) */
-      App.sheet.open('<h2>📷 Kamera nicht erlaubt</h2><div class="hint">' + (apk
-        ? 'Android-Einstellungen → Apps → Commander Tracker → Berechtigungen → Kamera → „Nur während der Nutzung erlauben“. Danach nochmals scannen.'
-        : 'Im Browser oben links neben der Adresse aufs Schloss- bzw. Einstellungs-Symbol tippen → Berechtigungen → Kamera erlauben, dann die Seite neu laden. ' +
-          'iPhone: Einstellungen → Safari → Kamera → „Erlauben“.') + '</div>' +
-        '<div class="hint">Schneller geht es oft so: QR-Code mit der normalen Kamera-App scannen oder den 4-stelligen Code eintippen.</div>' +
-        '<button type="button" class="btn" data-rcjoin="new" style="width:100%;margin-top:10px">Code eingeben</button>', {key:'rc-cam'});
+      var pwa = !apk && window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+      App.sheet.open('<h2>📷 Live-Kamera nicht erlaubt</h2>' +
+        '<div class="hint">Kein Problem: Mach einfach ein Foto vom QR-Code. Dafür braucht die App keine Erlaubnis.</div>' + photoBtn('rcbig') +
+        '<button type="button" class="btn sec" data-rcjoin="new" style="width:100%;margin-top:8px">⌨️ Code eintippen</button>' +
+        '<div class="hint" style="margin-top:14px">Live-Kamera dauerhaft freigeben: ' + (apk
+          ? 'Android-Einstellungen → Apps → Commander Tracker → Berechtigungen → Kamera.'
+          : pwa ? 'App-Symbol lange drücken → App-Info (ⓘ) → Berechtigungen bzw. Website-Einstellungen → Kamera → Erlauben. iPhone: Einstellungen → Safari → Kamera.'
+          : 'Neben der Adresse aufs Schloss-Symbol tippen → Berechtigungen → Kamera erlauben, Seite neu laden. iPhone: Einstellungen → Safari → Kamera.') + '</div>', {key:'rc-cam'});
     });
   }
   function peek(){
