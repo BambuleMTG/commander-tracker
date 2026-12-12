@@ -14,7 +14,27 @@
     if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', con:{}};
   })();
   function active(){ return !!RM && !RM.stop; }
-  App.room = {active:active, con:function(i){ return !!(active() && RM.con[i]); }};
+  /* Raum anlegen (falls nötig); für die Lobby im Tab „Spiel“ und das ⚙︎-Menü */
+  function ensure(){
+    if(active() || CREATING || !LF.G) return;
+    CREATING = true;
+    R.create().then(function(r){
+      CREATING = false;
+      RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), con:{}};
+      PUSH.sig = '';
+      save(); push(); listen();
+      App.emit('roomCon');
+      if(LF.sheetKind() === 'room') hostSheet();
+    }, function(e){ CREATING = false; App.emit('roomCon'); App.toast('Raum konnte nicht erstellt werden: ' + App.err(e), true); });
+  }
+  function stopRoom(){ if(RM){ RM.stop = true; save(); push(); App.emit('roomCon'); } }
+  App.room = {active:active, con:function(i){ return !!(active() && RM.con[i]); }, ensure:ensure, stop:stopRoom,
+    creating:function(){ return CREATING; },
+    code:function(){ return active() ? RM.code : ''; },
+    link:function(){ return active() && RM.url ? RM.url + '?join=' + RM.code : ''; }};
+  App.qrUrl = function(text, px){
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=' + (px || 200) + 'x' + (px || 200) + '&margin=8&data=' + encodeURIComponent(text);
+  };
 
    
   function view(){
@@ -23,7 +43,7 @@
       acks[i] = {};
       Object.keys(RM.acks[i]).forEach(function(d){ acks[i][d] = RM.acks[i][d].s; });
     });
-    return {v:RM.v, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
+    return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
       cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con,
       p:G.p.map(function(p, i){
         var d = App.deck(p.deck);
@@ -99,6 +119,7 @@
     RM.con = con;
     if(applied) save();
     if(changed){
+      App.emit('roomCon');
       LF.refresh(true);
       if(LF.sheetKind() === 'room') hostSheet();
     }
@@ -119,23 +140,13 @@
     if(!LF.G) return;
     if(!active()){
       LF.open('room', null, '<h2>📱 Handys verbinden</h2><div class="empty">Erstelle Raum …</div>');
-      if(CREATING) return;
-      CREATING = true;
-      R.create().then(function(r){
-        CREATING = false;
-        RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), con:{}};
-        PUSH.sig = '';
-        save(); push(); listen();
-        if(LF.sheetKind() === 'room') hostSheet();
-      }, function(e){ CREATING = false; App.toast('Raum konnte nicht erstellt werden: ' + App.err(e), true); });
-      return;
+      return ensure();
     }
     var link = RM.url ? RM.url + '?join=' + RM.code : '';
     LF.open('room', null, '<h2>📱 Handys verbinden</h2>' +
-      '<div class="hint">Auf dem eigenen Handy: App öffnen → „Neues Spiel“ → „📱 Mit Zähler verbinden“ und diesen Code eingeben' +
+      '<div class="hint">Auf dem eigenen Handy: App öffnen → oben „📲 Beitreten“ und diesen Code eingeben' +
       (link ? ' oder den QR-Code scannen' : '') + '.</div><div class="rmcode">' + RM.code + '</div>' +
-      (link ? '<div style="text-align:center"><img class="rmqr" alt="QR-Code" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=' +
-        encodeURIComponent(link) + '"></div>' : '') +
+      (link ? '<div style="text-align:center"><img class="rmqr" alt="QR-Code" src="' + App.qrUrl(link) + '"></div>' : '') +
       LF.G.p.map(function(p, i){
         return '<div class="sumrow"><b>' + (i + 1) + '.</b><span style="flex:1">' + esc(p.n) + '</span><span class="' + (RM.con[i] ? 'pos' : 'mut') + '">' +
           (RM.con[i] ? '📱 verbunden' : 'nicht verbunden') + '</span></div>';

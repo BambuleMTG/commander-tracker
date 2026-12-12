@@ -15,7 +15,7 @@
   }
   *{box-sizing:border-box}
   html{background:var(--bg);-webkit-text-size-adjust:100%}
-  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);overflow-x:hidden;
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);overflow-x:hidden;overflow-x:clip;
        font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,"Segoe UI",Roboto,sans-serif;
        letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
   img,canvas,svg{max-width:100%}
@@ -169,6 +169,6 @@
   }
 
   /* Breite absichern: nichts darf die Seite breiter als den Bildschirm machen */
-  html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+  html,body{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
   #sheet{overflow:hidden}
   #toast{left:12px;right:12px;width:-webkit-fit-content;width:fit-content;max-width:none;margin:0 auto;transform:none}

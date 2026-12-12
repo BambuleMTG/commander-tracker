@@ -56,3 +56,19 @@
   .rchint{flex:none;text-align:center;font-size:11.5px;color:#777}
   .rcmsg{max-width:520px;margin:18vh auto 0;padding:0 16px}
   .rcmsg .card{color:var(--txt)}
+  /* Beitreten: QR-Scanner und Code */
+  .rcqrbtn{width:100%;padding:15px;font-size:17px}
+  #rcscan{display:none;position:relative;margin-top:10px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:60vh}
+  #rcscan.on{display:block}
+  #rcscan video{width:100%;height:100%;object-fit:cover;display:block}
+  #rcscan .rcframe{position:absolute;inset:18%;border:3px solid var(--acc);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+  #rcscan small{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
+  #rcscan .empty{color:#aaa;padding-top:40%}
+  .rcor{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:var(--mut);font-size:13px}
+  .rcor::before,.rcor::after{content:'';flex:1;height:1px;background:var(--line,rgba(255,255,255,.12))}
+  .rcin{width:100%;font-size:34px!important;text-align:center;letter-spacing:.3em;text-transform:uppercase}
+  .rcwait{text-align:center;max-width:420px;width:100%}
+  .rcwait .lbseats{text-align:left}
+  .rcok{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:var(--acc-t);color:var(--acc);box-shadow:0 0 24px var(--glow,transparent)}
+  .rcdice{font-size:64px;animation:rcspin 1s linear infinite;display:inline-block}
+  @keyframes rcspin{to{transform:rotate(360deg)}}

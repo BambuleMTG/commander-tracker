@@ -38,7 +38,8 @@
     gx();
   })();
 
-  LF.newGame = function(seats, o){
+  /* lobby = Spiel angelegt, Uhr steht, Handys können sich schon verbinden; LF.begin() startet */
+  LF.newGame = function(seats, o, lobby){
     o = o || LF.opt;
     var keep = (LF.G && LF.G.p.length === seats.length) ? {off:LF.G.off || 0, ccw:!!LF.G.ccw} : {off:0, ccw:false};
     var now = Date.now();
@@ -47,8 +48,22 @@
       p:seats.map(function(s){
         return {n:s.p, deck:s.d || '', life:o.life, poi:0, tax:0, en:0, exp:0, rad:0, cmd:{}, vis:{}, out:null, why:''};
       })};
+    if(lobby){ LF.G.lobby = true; LF.G.pauseAt = now; }
     UNDO = []; SNAP = {k:'', t:0}; LF.LD = {};
     LF.save();
+  };
+  LF.begin = function(){
+    var G = LF.G; if(!G) return;
+    var now = Date.now();
+    G.lobby = false; G.pauseAt = null; G.pauseAuto = false; G.t0 = G.tt = now;
+    LF.save(); changed();
+  };
+  /* Startspieler setzen (nach dem Auswürfeln) */
+  LF.startWith = function(i){
+    var G = LF.G; if(!G || !G.p[i] || G.p[i].out) return;
+    G.act = G.first = i; G.tt = Date.now();
+    LF.save(); changed();
+    App.emit('lifeTurn');
   };
   LF.discard = function(){ LF.G = null; UNDO = []; LF.LD = {}; LF.save(); };
 

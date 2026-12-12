@@ -295,11 +295,13 @@
 
   function show(){
     if(!LF.G) return;
+    if(LF.G.lobby){ App.show('new'); return; }   /* Lobby läuft im Tab „Spiel“ */
     if(LF.G.pauseAt && LF.G.pauseAuto) LF.resume();
     ON = true;
     el.classList.add('on'); document.body.style.overflow = 'hidden';
     App.layers.push('life', function(){ close(); });
     render(); wake();
+    if(LF.G.rolling){ el.classList.add('rolling'); setTimeout(LF.rollFirst, 400); }   /* Neu geladen mitten im Auswürfeln */
     clearInterval(TICK); TICK = setInterval(tick, 1000);
     App.store.set('ct_lon', '1');   /* merken: Zähler war offen */
     App.emit('lifeShow');
@@ -388,8 +390,44 @@
   })();
 
    
+  /* Startspieler auswürfeln: Rahmen leuchten der Reihe nach auf, werden langsamer und bleiben bei einem Spieler stehen */
+  var ROLL = false;
+  function vib(ms){ try { if(navigator.vibrate) navigator.vibrate(ms); } catch(e){} }
+  LF.rollFirst = function(){
+    var G = LF.G; if(!ON || !G || ROLL) return;
+    var al = LF.alive();
+    if(al.length < 2){ if(G.rolling){ delete G.rolling; LF.save(); LF.changed(true); } return; }
+    var win = Math.floor(Math.random() * al.length), steps = al.length * 3 + win, k = 0, delay = 70;
+    ROLL = true; el.classList.add('rolling');
+    if(!G.rolling){ G.rolling = true; LF.save(); LF.changed(true); }   /* Handys zeigen „wird ausgewürfelt“ */
+    function clear(){ $$('#life .lt.roll').forEach(function(t){ t.classList.remove('roll'); }); }
+    function stop(){
+      ROLL = false; clear(); el.classList.remove('rolling', 'rolled');
+      if(LF.G && LF.G.rolling){ delete LF.G.rolling; LF.save(); }
+    }
+    function step(){
+      if(!ON || !LF.G){ stop(); if(LF.G) LF.changed(true); return; }
+      clear();
+      var i = al[k % al.length], t = $('#life .lt[data-i="' + i + '"]');
+      if(t) t.classList.add('roll');
+      vib(k >= steps ? [60, 60, 120] : 8);
+      if(k >= steps){
+        el.classList.add('rolled');
+        return setTimeout(function(){
+          stop();
+          if(!LF.G) return;
+          LF.startWith(i);
+          App.toast('🎲 ' + LF.G.p[i].n + ' beginnt!');
+        }, 1100);
+      }
+      k++;
+      delay = steps - k < 6 ? delay * 1.35 : Math.min(delay * 1.06, 140);
+      setTimeout(step, delay);
+    }
+    step();
+  };
   function roll(k){
-    if(k === 'first'){ var r = LF.drawFirst(); TOOL = r === null ? '–' : '▶ ' + esc(LF.G.p[r].n); return tools(); }
+    if(k === 'first'){ App.sheet.close(); return setTimeout(LF.rollFirst, 250); }
     if(k === 'd6') TOOL = 'W6: ' + (1 + Math.floor(Math.random() * 6));
     else if(k === 'd20') TOOL = 'W20: ' + (1 + Math.floor(Math.random() * 20));
     else if(k === 'coin') TOOL = Math.random() < .5 ? 'Kopf' : 'Zahl';

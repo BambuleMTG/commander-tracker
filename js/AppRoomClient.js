@@ -14,13 +14,95 @@
 
   /* ---------- Beitreten ---------- */
   function join(pref){
-    var box = App.sheet.open('<h2>📱 Mit Lebenszähler verbinden</h2><div class="hint">Code vom Anzeige-Gerät eingeben (dort ⚙︎ → „📱 Handys verbinden“).</div>' +
-      '<input id="rcin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" ' +
-      'style="width:100%;font-size:34px;text-align:center;letter-spacing:.3em;text-transform:uppercase" value="' + esc(pref || '') + '">' +
-      '<button type="button" class="btn" data-rc="peek" style="width:100%;margin-top:12px">Weiter</button>', {key:'rc-join'});
+    var sv = saved();
+    var box = App.sheet.open('<h2>📲 Spiel beitreten</h2>' +
+      '<button type="button" class="btn rcqrbtn" data-rc="scan">📷 QR-Code scannen</button><div id="rcscan"></div>' +
+      '<div class="rcor"><span>oder Code eingeben</span></div>' +
+      '<input id="rcin" class="rcin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="' + esc(pref || '') + '">' +
+      '<button type="button" class="btn sec" data-rc="peek" style="width:100%;margin-top:10px">Beitreten</button>' +
+      (sv && sv.code && !RC ? '<button type="button" class="opt" data-rcjoin="again" style="margin-top:12px">↩ Wieder verbinden mit Raum ' + esc(sv.code) + (sv.n ? ' als ' + esc(sv.n) : '') + '</button>' : '') +
+      '<div class="hint" style="margin-top:12px">Den Code und den QR-Code zeigt das Anzeige-Handy in der Lobby oder unter ⚙︎ → „📱 Handys verbinden“.</div>',
+      {key:'rc-join', onClose:stopScan});
     var i = $('#rcin', box);
     i.onkeydown = function(e){ if(e.key === 'Enter') peek(); };
-    if(pref && pref.length === 4) peek(); else setTimeout(function(){ i.focus(); }, 60);
+    i.oninput = function(){ var c = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if(c !== i.value) i.value = c; if(c.length === 4) peek(); };
+    if(pref && pref.length === 4) peek();
+  }
+  App.joinGame = function(){ join(); };
+
+  /* ---------- QR-Code scannen: BarcodeDetector (Android/Chrome), sonst jsQR (wird nur dann geladen) ---------- */
+  var SCAN = null;
+  function codeFrom(txt){
+    txt = String(txt || '').trim();
+    var m = /[?&]join=([A-Za-z0-9]{4})/.exec(txt);
+    if(m) return m[1].toUpperCase();
+    return /^[A-Za-z0-9]{4}$/.test(txt) ? txt.toUpperCase() : '';
+  }
+  function detector(){
+    if(window.BarcodeDetector){
+      try {
+        var bd = new window.BarcodeDetector({formats:['qr_code']});
+        return Promise.resolve(function(v){ return bd.detect(v).then(function(r){ return r && r[0] ? r[0].rawValue : ''; }); });
+      } catch(e){}
+    }
+    return new Promise(function(ok, bad){
+      function make(){
+        var c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently:true});
+        ok(function(v){
+          var w = v.videoWidth, h = v.videoHeight; if(!w || !h) return Promise.resolve('');
+          var s = Math.min(1, 640 / Math.max(w, h)); c.width = Math.round(w * s); c.height = Math.round(h * s);
+          x.drawImage(v, 0, 0, c.width, c.height);
+          var r = window.jsQR(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, {inversionAttempts:'dontInvert'});
+          return Promise.resolve(r ? r.data : '');
+        });
+      }
+      if(window.jsQR) return make();
+      var sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+      sc.onload = make; sc.onerror = function(){ bad(new Error('QR-Scanner konnte nicht geladen werden.')); };
+      document.head.appendChild(sc);
+    });
+  }
+  function stopScan(){
+    if(!SCAN) return;
+    SCAN.on = false;
+    try { SCAN.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+    SCAN = null;
+    var b = $('#rcscan'); if(b){ b.innerHTML = ''; b.classList.remove('on'); }
+  }
+  function scan(){
+    if(SCAN) return stopScan();
+    var box = $('#rcscan'); if(!box) return;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return App.toast('Keine Kamera verfügbar. Nimm die Kamera-App oder gib den Code ein.', true);
+    box.classList.add('on'); box.innerHTML = '<div class="empty">Kamera startet …</div>';
+    var me = SCAN = {on:true, stream:null};
+    navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:false}).then(function(stream){
+      me.stream = stream;
+      if(!me.on){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+      return detector().then(function(det){
+        if(!me.on) return;
+        box.innerHTML = '<video playsinline muted autoplay></video><span class="rcframe"></span><small>QR-Code vom Anzeige-Handy in den Rahmen halten</small>';
+        var v = box.querySelector('video'); v.srcObject = stream;
+        try { v.play(); } catch(e){}
+        (function loop(){
+          if(!me.on) return;
+          det(v).then(function(txt){
+            if(!me.on) return;
+            var c = codeFrom(txt);
+            if(c){
+              try { if(navigator.vibrate) navigator.vibrate(40); } catch(e){}
+              stopScan();
+              var i = $('#rcin'); if(i) i.value = c;
+              return peek();
+            }
+            setTimeout(loop, 250);
+          }, function(){ setTimeout(loop, 400); });
+        })();
+      });
+    }).catch(function(e){
+      stopScan();
+      App.toast(/Permission|NotAllowed/i.test(String(e && (e.name || e.message))) ? 'Kamera nicht erlaubt. Gib den Code ein oder nimm die Kamera-App.' : App.err(e), true);
+    });
   }
   function peek(){
     var code = String(($('#rcin') || {}).value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -80,7 +162,7 @@
     var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
     if(!RC.st.ended && RC.st.p){
-      var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out;
+      var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out && !RC.st.lobby && !RC.st.rolling;
       if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} App.toast('🔔 Du bist dran!'); }
       RC.wasAct = act;
     }
@@ -150,6 +232,19 @@
     return '<div class="rcmsg"><div class="card"><h2>' + esc(t) + '</h2>' + (s ? '<p class="mut">' + esc(s) + '</p>' : '') +
       '<button type="button" class="btn" data-rcx="' + (RC.gone || (RC.st && RC.st.ended) ? 'forget' : 'leave') + '">Schließen</button></div></div>';
   }
+  /* Lobby: verbunden, warten auf den Start; danach kurz das Auswürfeln */
+  function wait(v){
+    var con = v.con || {};
+    return '<div class="rcmsg"><div class="card rcwait">' +
+      (v.rolling ? '<div class="rcdice">🎲</div><h2>Startspieler wird ausgewürfelt …</h2><p class="mut">Schau aufs Anzeige-Handy.</p>'
+        : '<div class="rcok">✓</div><h2>Verbunden als ' + esc(v.p[RC.seat].n) + '</h2><p class="mut">Raum ' + esc(RC.code) + ' · Warte, bis das Spiel startet …</p>' +
+          '<div class="lbseats">' + v.p.map(function(p, j){
+            var on = j === RC.seat || con[j];
+            return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? '📱 bereit' : 'wartet …') + '</b></div>';
+          }).join('') + '</div>' +
+          '<button type="button" class="btn sec" data-rcx="leave" style="width:100%;margin-top:12px">Verlassen</button>') +
+      '</div></div>';
+  }
   function chip(label, a, hot){
     return '<span class="rck' + (hot ? ' hot' : '') + '"><button type="button" class="h m" data-rcc="' + a + '|-1" aria-label="verringern">−</button>' +
       '<span>' + label + '</span><button type="button" class="h p" data-rcc="' + a + '|1" aria-label="erhöhen">+</button></span>';
@@ -160,6 +255,7 @@
     if(RC.st.ended) return msg('Spiel beendet', 'Das Anzeige-Gerät hat das Spiel beendet oder die Verbindung getrennt.');
     var v = view(), me = v.p[RC.seat];
     if(!me) return msg('Dieser Platz existiert nicht mehr.', '');
+    if(v.lobby || v.rolling) return wait(v);
     var nx = nextAlive(v), act = v.act === RC.seat && !v.win && !me.out && !v.paused;
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
     var stt = RC.err || !RC.online ? ['warn', '⚠ Verbindung'] : lag() > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
@@ -466,6 +562,7 @@
       return join();
     }
     if(b.getAttribute('data-rc') === 'peek') return peek();
+    if(b.getAttribute('data-rc') === 'scan') return scan();
     if(b.hasAttribute('data-rcseat')) return start(b.getAttribute('data-rccode'), +b.getAttribute('data-rcseat'), b.getAttribute('data-rcname'));
     if(!RC) return;
     var x = b.getAttribute('data-rcx');
@@ -505,13 +602,15 @@
     if(RC && e.target.closest && e.target.closest('#rmc .rcall')) dmg(null, true);
   });
 
-  /* ---------- Knopf im Tab "Neues Spiel" ---------- */
-  (App.entryTools = App.entryTools || []).push(function(){
-    var sv = saved();
-    return '<button type="button" class="btn sec" data-rcjoin="new">📱 Mit Zähler verbinden</button>' +
-      (sv && sv.code ? '<button type="button" class="btn sec" data-rcjoin="again">↩ Wieder verbinden (' + esc(sv.code) + ')</button>' : '');
-  });
-  App.refreshTab('new');
+  /* ---------- Knopf „Beitreten“ oben in der Kopfzeile ---------- */
+  (function(){
+    var r = $('header .right'); if(!r || $('#joinBtn')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'joinBtn'; b.className = 'joinbtn'; b.setAttribute('data-rcjoin', 'new');
+    b.title = 'Einem laufenden Spiel beitreten';
+    b.innerHTML = '<span>📲</span><b>Beitreten</b>';
+    r.insertBefore(b, r.firstChild);
+  })();
 
   document.addEventListener('visibilitychange', function(){
     if(RC && document.visibilityState === 'visible'){ wake(); if(!(RC.st && RC.st.ended) && !RC.gone) send(); }
