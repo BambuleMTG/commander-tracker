@@ -1,0 +1,13 @@
+{
+  "name": "commander-tracker-android",
+  "private": true,
+  "description": "Android-Hülle (Capacitor) für die Web-App auf GitHub Pages. Gebaut wird mit GitHub Actions (.github/workflows/apk.yml).",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

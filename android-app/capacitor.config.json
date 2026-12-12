@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.bambulemtg.commandertracker",
+  "appName": "Commander Tracker",
+  "webDir": "www",
+  "server": {
+    "url": "https://bambulemtg.github.io/commander-tracker/",
+    "androidScheme": "https",
+    "allowNavigation": ["bambulemtg.github.io"]
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

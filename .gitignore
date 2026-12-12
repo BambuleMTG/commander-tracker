@@ -12,3 +12,9 @@ CLAUDE.md
 *-debug.log
 .DS_Store
 node_modules/
+
+# Android: wird in GitHub Actions erzeugt
+android-app/android/
+android-app/package-lock.json
+*.jks
+*.keystore
