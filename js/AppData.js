@@ -425,13 +425,49 @@
     });
   };
 
-  /* ---------- Kommt mit den Apps-Script-Helfern (Etappe 4) ---------- */
-  function later(what){ return function(){ throw new Error(what + ' ist noch nicht eingerichtet (kommt in Etappe 4)'); }; }
-  A.describeLater = later('Die KI-Beschreibung');
-  A.regenDescription = later('Die KI-Beschreibung');
-  A.findCombos = later('Die Combo-Prüfung');
-  A.sfCollectionServer = later('Die Scryfall-Ersatzabfrage');
-  A.sfGameChangersServer = later('Die Scryfall-Ersatzabfrage');
+  /* ---------- Apps-Script-Helfer (apps-script/Helfer.gs): Gemini, Spellbook, Scryfall-Ersatz ----------
+     Text-POST ohne eigene Header, damit der Browser keine CORS-Vorabfrage schickt. */
+  App.helperUrl = 'https://script.google.com/macros/s/AKfycbw_HELFER_URL_FEHLT/exec';
+  function helper(fn, args, what){
+    var HELPER = App.helperUrl;
+    if(/HELFER_URL_FEHLT/.test(HELPER)) return Promise.reject(new Error(what + ' ist noch nicht eingerichtet (Apps-Script-Helfer fehlt)'));
+    return fetch(HELPER, {method:'POST', body:JSON.stringify({fn:fn, args:args || []})}).then(function(r){
+      if(!r.ok) throw new Error(what + ': Helfer antwortet mit Status ' + r.status);
+      return r.json();
+    }, function(){ throw new Error(what + ': Helfer nicht erreichbar. Bist du online?'); }).then(function(j){
+      if(!j || !j.ok) throw new Error((j && j.error) || (what + ': unbekannter Fehler'));
+      return j.r;
+    });
+  }
+  /* Beschreibung in die Deckliste schreiben (nur wenn die Deckliste existiert) */
+  function saveDesc(id, r){
+    return get('lists/' + id).then(function(L){
+      if(!L) throw new Error('Deckliste nicht gefunden');
+      var up = {}, b = Math.round(Number(r.bracket)) || 0;
+      up['lists/' + id + '/Desc'] = str(r.desc).slice(0, 2000);
+      up['lists/' + id + '/Src'] = r.src === 'ki' ? 'ki' : 'regel';
+      if(b >= 1 && b <= 5){ up['lists/' + id + '/Bracket'] = b; up['listmeta/' + id] = Number(L.Own) || b; }
+      return write(up);
+    }).then(function(){ return {desc:r.desc, src:r.src, bracket:r.bracket}; });
+  }
+  /* Nach dem Speichern im Hintergrund: Regel-Text steht schon drin, nur eine KI-Beschreibung ersetzt ihn */
+  A.describeLater = function(id, meta){
+    id = str(id);
+    return helper('describe', [meta, false], 'Die KI-Beschreibung').then(function(r){
+      return r && r.src === 'ki' && r.desc ? saveDesc(id, r) : r;
+    });
+  };
+  /* Knopf „Beschreibung neu erstellen“: Fehler werden angezeigt */
+  A.regenDescription = function(id, meta){
+    id = str(id);
+    return helper('describe', [meta, true], 'Die KI-Beschreibung').then(function(r){
+      if(!r || !r.desc) throw new Error('Der Helfer hat keinen Text zurückgegeben.');
+      return saveDesc(id, r);
+    });
+  };
+  A.findCombos = function(cmd, main){ return helper('combos', [cmd, main], 'Die Combo-Prüfung'); };
+  A.sfCollectionServer = function(ids){ return helper('sfCollection', [ids], 'Die Scryfall-Ersatzabfrage'); };
+  A.sfGameChangersServer = function(){ return helper('sfGameChangers', [], 'Die Scryfall-Ersatzabfrage'); };
 
   /* ---------- Backup als Datei (Admin) ---------- */
   A.exportAll = function(){

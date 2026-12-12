@@ -139,6 +139,9 @@ await no('Deckliste mit Bracket 6', () => up(who.gast(), { ['lists/' + OWN]: Obj
 await yes('Eigene Einstufung setzen', () => up(who.gast(), { ['lists/' + OWN + '/Own']: 5, ['listmeta/' + OWN]: 5 }));
 await yes('Eigene Einstufung zurücksetzen', () => up(who.gast(), { ['lists/' + OWN + '/Own']: null, ['listmeta/' + OWN]: 2 }));
 await yes('Bracket nachziehen (syncDeckMeta)', () => up(who.gast(), { ['lists/' + OWN + '/Bracket']: 4, ['listmeta/' + OWN]: 4 }));
+await yes('KI-Beschreibung speichern (Helfer)', () => { const L = Object.keys(SEED.lists)[0]; return up(who.gast(), { ['lists/' + L + '/Desc']: 'Strategie: …', ['lists/' + L + '/Src']: 'ki', ['lists/' + L + '/Bracket']: 3, ['listmeta/' + L]: 3 }); });
+await no('Beschreibung zu lang', () => { const L = Object.keys(SEED.lists)[0]; return up(who.gast(), { ['lists/' + L + '/Desc']: 'x'.repeat(2001) }); });
+await no('Beschreibung ohne Deckliste', () => { const D = Object.keys(SEED.decks).find(k => !SEED.lists[k]); return up(who.gast(), { ['lists/' + D + '/Desc']: 'x', ['lists/' + D + '/Src']: 'ki' }); });
 await no('Gast löscht Deckliste', () => up(who.gast(), { ['lists/' + OWN]: null }));
 await no('listmeta = 7', () => up(who.gast(), { ['listmeta/' + OWN]: 7 }));
 await yes('Alle importierten Decklisten sind gültig', () => up(who.admin(), Object.fromEntries(Object.keys(SEED.lists).map(id => ['lists/' + id, SEED.lists[id]]))));
