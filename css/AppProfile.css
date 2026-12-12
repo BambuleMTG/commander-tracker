@@ -1,0 +1,27 @@
+  .pfhd{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .pfav{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:700}
+  .pfav.sm{width:34px;height:34px;font-size:15px}
+  .pfn{flex:1;min-width:0} .pfn h2{margin:0} .pfn .mut{font-size:13px}
+  .pfelo{text-align:center} .pfelo b{display:block;font-size:26px;line-height:1.1} .pfelo span{font-size:11px;color:var(--mut)}
+  .pfgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+  .pfgrid div{background:var(--fill);border-radius:12px;padding:8px 6px;text-align:center}
+  .pfgrid b{display:block;font-size:18px} .pfgrid span{font-size:11px;color:var(--mut)}
+  .pfform{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px}
+  .pfdeck{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:14px;padding:8px;margin-bottom:8px}
+  .pfdeck img,.pfdeck .ph{width:64px;height:46px;border-radius:9px;object-fit:cover;flex:none;background:var(--fill)}
+  .pfdeck .t{min-width:0;flex:1} .pfdeck b,.pfdeck small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pfdeck small{font-size:12px;color:var(--mut)}
+  .pfsec{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:16px 0 6px}
+  .pfcols{display:flex;flex-direction:column;gap:6px}
+  .pfc{display:flex;align-items:center;gap:8px;font-size:13.5px} .pfc .l{width:64px} .pfc .bar{flex:1}
+  .pffact{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--line);font-size:14px}
+  .pffact .l{flex:1;color:var(--mut)} .pffact b{font-weight:600;text-align:right}
+  .pftab{width:100%} .pftab td,.pftab th{padding:7px 6px;white-space:normal}
+  .pfgame{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:.5px solid var(--line)}
+  .pfgame .pl{width:30px;text-align:center;font-size:18px} .pfgame .t{flex:1;min-width:0}
+  .pfgame b,.pfgame small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pfgame small{font-size:12px;color:var(--mut)}
+  .pfchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .pfchip{display:flex;align-items:center;gap:10px;border:0;background:var(--fill);color:var(--txt);border-radius:14px;padding:8px 10px;font:inherit;cursor:pointer;text-align:left}
+  .pfchip b,.pfchip small{display:block} .pfchip small{font-size:12px;color:var(--mut)}
+  .pfchip:active{transform:scale(.97)}
+  .plink{cursor:pointer;text-decoration:underline dotted var(--line2);text-underline-offset:3px}

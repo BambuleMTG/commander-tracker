@@ -5,7 +5,8 @@
   #life .lt{position:relative;overflow:hidden;border-radius:18px;min-width:0;min-height:0;background:#111}
   #life .lr{position:absolute;left:50%;top:50%;border-radius:18px;overflow:hidden;background:#1c1c1e center 30% / cover no-repeat}
   #life .lr::after{content:'';position:absolute;inset:0;border-radius:18px;pointer-events:none;z-index:5}
-  #life .lr.act::after{box-shadow:inset 0 0 0 4px #0a84ff}
+  #life .lr.act::after{box-shadow:inset 0 0 0 4px #0a84ff,inset 0 0 28px rgba(10,132,255,.55);animation:lfgl 2.4s ease-in-out infinite}
+  @keyframes lfgl{50%{box-shadow:inset 0 0 0 4px #5ac8fa,inset 0 0 44px rgba(10,132,255,.8)}}
   #life .lr.flash::after{animation:lffl .5s ease-in-out 3}
   @keyframes lffl{50%{box-shadow:inset 0 0 0 12px #30d158}}
   #life .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.75))}
@@ -14,18 +15,19 @@
   .lpad{position:absolute;top:0;bottom:0;width:50%;z-index:2;display:flex;align-items:center}
   .lpad.m{left:0;padding-left:14px} .lpad.p{right:0;justify-content:flex-end;padding-right:14px}
   .lpad i{font-style:normal;font-size:calc(var(--ls) * .3);opacity:.3}
-  .lpad:active{background:rgba(255,255,255,.08)}
+  .lpad:active{background:rgba(255,255,255,.16)}
+  .lpad:active i{opacity:.8}
   .ldyn{position:absolute;inset:0;z-index:3;pointer-events:none}
   .ldyn button,.ldyn .lk{pointer-events:auto}
   .lnm{position:absolute;top:8px;left:52px;right:52px;z-index:1;text-align:center;font-size:var(--fs);font-weight:600;
        text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lmain{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:2px;
          padding:calc(var(--fs) * 2.4) 8px 54px;text-align:center;overflow:hidden}
-  .lr.act .lmain{bottom:30%;padding-bottom:50px}
   .lmain > .lf{margin-top:auto} .lmain > :last-child{margin-bottom:auto}
   .lf{font-size:var(--ls);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-  .lr.hasc .lf{font-size:calc(var(--ls) * .72)} .lr.act.hasc .lf{font-size:calc(var(--ls) * .56)}
-  .ldel{font-size:var(--fs);font-weight:700;min-height:1.2em} .ldel.pos{color:#30d158} .ldel.neg{color:#ff453a}
+  .lr.hasc .lf{font-size:calc(var(--ls) * .72)}
+  .ldel{font-size:calc(var(--fs) * 1.5);font-weight:800;min-height:1.2em;text-shadow:0 1px 4px #000;animation:lfdl .2s ease-out}
+  @keyframes lfdl{from{transform:scale(1.35)}} .ldel.pos{color:#30d158} .ldel.neg{color:#ff453a}
   .lwhy{font-size:calc(var(--fs) * .85);color:#ff9f0a}
   .lcnt{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%;padding:2px}
   .lk{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:92px;height:44px;padding:0 24px;
@@ -48,10 +50,12 @@
   .lr.fit4 .lk{min-width:62px;height:34px;padding:0 16px;border-radius:10px}
   .lr.fit4 .lk .h{font-size:15px;padding:0 5px} .lr.fit4 .lmore{height:34px}
   .lb{position:absolute;bottom:8px;z-index:4;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:16px;cursor:pointer}
-  .lb.l{left:8px} .lb.r{right:8px} .lr.act .lb{bottom:calc(30% + 6px)}
-  .lband{position:absolute;left:0;right:0;bottom:0;height:30%;z-index:4;border:0;background:#0a84ff;color:#fff;display:flex;flex-direction:column;
-         align-items:center;justify-content:center;gap:2px;font:inherit;cursor:pointer;animation:lfpu 2s ease-in-out infinite}
-  .lband b{font-size:calc(var(--fs) * 1.5)} .lband small{font-size:calc(var(--fs) * .85);opacity:.92}
+  .lb.l{left:8px} .lb.r{right:8px}
+  .lband{position:absolute;left:56px;right:56px;bottom:8px;height:40px;z-index:4;border:0;border-radius:980px;background:#0a84ff;color:#fff;
+         display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:calc(var(--fs) * .95);cursor:pointer;
+         box-shadow:0 4px 14px rgba(0,0,0,.45);animation:lfpu 2s ease-in-out infinite;max-width:260px;margin:0 auto}
+  .lband b{font-weight:700;white-space:nowrap} .lband .ltm{font-variant-numeric:tabular-nums;opacity:.9}
+  .lband:active{transform:scale(.96)}
   .lband.warn{background:#ff9f0a;animation-duration:1s} .lband.late{background:#ff3b30;animation-duration:.5s}
   @keyframes lfpu{50%{filter:brightness(1.3)}}
   .lhub{position:absolute;left:50%;top:50%;z-index:6;transform:translate(-50%,-50%);display:flex;gap:4px;align-items:center;
@@ -66,3 +70,18 @@
   .lseg button.on{border-color:var(--acc);background:var(--acc-t)}
   .lchk{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--txt);font-size:15px}
   .lres{font-size:34px;font-weight:700;text-align:center;margin:8px 0 14px}
+  .lclk{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;height:38px;padding:0 8px;border-radius:19px;
+        background:#2c2c2e;color:#fff;cursor:pointer;line-height:1.05}
+  .lclk b{font-size:13px;font-variant-numeric:tabular-nums} .lclk small{font-size:10px;opacity:.7}
+  .lclk.rev{background:#5e5ce6}
+  .lmstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 12px}
+  .lmstat div{background:var(--fill);border-radius:12px;padding:8px;text-align:center}
+  .lmstat b{display:block;font-size:18px;font-variant-numeric:tabular-nums} .lmstat span{font-size:11px;color:var(--mut)}
+  .lmgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+  .lmq{border:0;background:var(--fill);color:var(--txt);border-radius:14px;padding:10px 4px;font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;
+       display:flex;flex-direction:column;align-items:center;gap:3px;min-height:64px}
+  .lmq span{font-size:20px} .lmq.on{background:var(--acc-t);color:var(--acc)} .lmq:disabled{opacity:.4}
+  .lmsec{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:14px 0 4px}
+  .lsw{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-bottom:.5px solid var(--line);background:none;
+       color:var(--txt);font:inherit;font-size:14.5px;padding:11px 2px;cursor:pointer;text-align:left}
+  .lsw b{flex:none;font-size:13px;padding:3px 10px;border-radius:980px;background:var(--fill);color:var(--mut)} .lsw b.on{background:var(--acc-t);color:var(--acc)}

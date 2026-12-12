@@ -69,7 +69,7 @@
       .sort(function(a, b){ return (str(a.g.Date) + str(a.g.CreatedAt)).localeCompare(str(b.g.Date) + str(b.g.CreatedAt)); })
       .forEach(function(x){
         var g = x.g;
-        d.games.push({GameID:x.id, Date:str(g.Date), Players:str(g.Players), Rounds:str(g.Rounds), Notes:str(g.Notes), CreatedAt:str(g.CreatedAt)});
+        d.games.push({GameID:x.id, Date:str(g.Date), Players:str(g.Players), Rounds:str(g.Rounds), Notes:str(g.Notes), CreatedAt:str(g.CreatedAt), Duration:+g.Duration || 0});
         vals(g.parts).slice().sort(function(a, b){ return (+a.Seat || 0) - (+b.Seat || 0); }).forEach(function(p){
           d.participants.push({GameID:x.id, Player:str(p.Player), DeckID:str(p.DeckID), Seat:str(p.Seat), Result:str(p.Result), Place:str(p.Place)});
         });
@@ -116,6 +116,8 @@
     var rounds = str(g.rounds).trim();
     if(rounds && !/^[1-9]\d?$/.test(rounds)) throw new Error('Runden: ganze Zahl von 1 bis 99');
     var notes = str(g.notes).trim().slice(0, 500);
+    var dur = Math.round(Number(g.duration) || 0);
+    if(dur < 0 || dur > 86400) throw new Error("Ungültige Spieldauer");
     var ps = Array.isArray(g.players) ? g.players : [];
     if(ps.length < 2 || ps.length > 8) throw new Error('Ein Spiel braucht 2 bis 8 Spieler');
 
@@ -143,6 +145,7 @@
         var rec = {Date:date, Players:n, CreatedAt:(old && old.CreatedAt) || new Date().toISOString(), parts:parts};
         if(rounds) rec.Rounds = Number(rounds);
         if(notes) rec.Notes = notes;
+        if(dur > 0) rec.Duration = dur;
         var up = {};
         up['games/' + id] = rec;
         if(!old) return up;

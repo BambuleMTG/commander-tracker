@@ -52,6 +52,7 @@
         "Players": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8" },
         "Rounds": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
         "Notes": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "Duration": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 86400" },
         "CreatedAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
         "parts": {
           "$i": {

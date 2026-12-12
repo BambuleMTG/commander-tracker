@@ -10,25 +10,25 @@
   function stats(){
     var S = App.S, D = App.D, sizes = {};
     S.games.forEach(function(g){ sizes[g.Players] = (sizes[g.Players] || 0) + 1; });
-    var sz = Object.keys(sizes).sort().map(function(k){ return k + 'er: ' + sizes[k]; }).join(' · ') || '–';
-    return '<div class="grid">' +
-      '<div class="stat"><b>' + S.games.length + '</b><span>Spiele</span></div>' +
-      '<div class="stat"><b>' + D.players.length + '</b><span>Spieler</span></div>' +
-      '<div class="stat"><b>' + D.decks.length + '</b><span>Decks</span></div>' +
-      '<div class="stat"><b>' + (S.rTot.games ? (S.rTot.sum / S.rTot.games).toFixed(1) : '–') + '</b><span>Ø Runden pro Spiel</span></div>' +
-      '<div class="stat"><b style="font-size:17px;line-height:1.6">' + sz + '</b><span>Spielgrößen</span></div></div>';
+    var top = Object.keys(sizes).sort(function(a, b){ return sizes[b] - sizes[a]; })[0];
+    return '<div class="dstats">' +
+      '<div><b>' + S.games.length + '</b><span>Spiele</span></div>' +
+      '<div><b>' + D.players.length + '</b><span>Spieler</span></div>' +
+      '<div><b>' + D.decks.length + '</b><span>Decks</span></div>' +
+      '<div><b>' + (S.rTot.games ? (S.rTot.sum / S.rTot.games).toFixed(1) : '–') + '</b><span>Ø Runden</span></div>' +
+      '<div><b>' + (top ? top + 'er' : '–') + '</b><span>Häufigste Grösse</span></div></div>';
   }
   function medal(i){ return MED[i] || '<span class="mut" style="font-size:14px">' + (i + 1) + '</span>'; }
   function table(r){
     return '<div class="card"><h2>Rangliste</h2><table><tr><th></th><th>Spieler</th><th class="n">Elo</th><th class="n">Spiele</th>' +
-      '<th class="n">Siege</th><th class="n">Siegquote</th><th class="n" title="Erwartung bei Gleichstand, z. B. 25 % im 4er">Erwartet</th>' +
-      '<th class="n">Δ</th><th class="n" title="100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert">Platz-Score</th><th>Form</th></tr>' +
+      '<th class="n">Siege</th><th class="n">Siegquote</th><th class="n x" title="Erwartung bei Gleichstand, z. B. 25 % im 4er">Erwartet</th>' +
+      '<th class="n x">Δ</th><th class="n" title="100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert">Platz-Score</th><th>Form</th></tr>' +
       (r.map(function(e, i){
         var n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
-        return '<tr><td class="rk">' + medal(i) + '</td><td>' + App.pname(n) + '</td>' +
+        return '<tr><td class="rk">' + medal(i) + '</td><td><span class="plink" data-prof="' + esc(n) + '">' + App.pname(n) + '</span></td>' +
           '<td class="n"><b style="font-size:16px">' + Math.round(v.elo) + '</b></td><td class="n">' + v.games + '</td>' +
-          '<td class="n">' + v.wins + '</td><td class="n">' + u.pct(wr) + App.bar(wr) + '</td><td class="n mut">' + u.pct(ex) + '</td>' +
-          '<td class="n ' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</td><td class="n">' + App.score(v) + '</td>' +
+          '<td class="n">' + v.wins + '</td><td class="n">' + u.pct(wr) + App.bar(wr) + '</td><td class="n mut x">' + u.pct(ex) + '</td>' +
+          '<td class="n x ' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</td><td class="n">' + App.score(v) + '</td>' +
           '<td>' + App.form(v.form) + '</td></tr>';
       }).join('') || '<tr><td colspan="10" class="empty">Noch keine Spiele eingetragen.</td></tr>') + '</table></div>';
   }
@@ -43,6 +43,7 @@
         '<div><span>Platz-Score</span><br><b>' + App.score(v) + '</b></div>' +
         '<div><span>Erwartet</span><br><b>' + u.pct(ex) + '</b></div>' +
         '<div><span>Δ zur Erwartung</span><br><b class="' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</b></div>' +
+        '<div class="full"><button type="button" class="btn sec" data-prof="' + esc(n) + '" style="width:100%">👤 Profil von ' + esc(n) + ' ansehen</button></div>' +
         '<div class="full mut" style="font-size:12px">Erwartet = Siegquote bei gleich starken Spielern (z. B. 25 % im 4er). ' +
         'Platz-Score: 100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert.</div></div></div>';
     }).join('') || '<div class="empty">Noch keine Spiele eingetragen.</div>') + '</div>';
@@ -56,7 +57,7 @@
   function render(sec){
     if(range === null) range = App.mobile() ? 20 : 0;
     var r = ranked();
-    sec.innerHTML = stats() + (App.mobile() ? list(r) : table(r)) + chartCard();
+    sec.innerHTML = '<div class="dashgrid"><div>' + (App.mobile() ? list(r) : table(r)) + '</div><div>' + chartCard() + '</div></div>' + stats();
     draw();
   }
 

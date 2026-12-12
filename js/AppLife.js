@@ -72,9 +72,8 @@
       '<button type="button" class="lb r" data-lx="pl|' + i + '" aria-label="Mehr">⋯</button>';
     if(isAct(i)){
       var st = stage();
-      h += '<button type="button" class="lband' + (st === 2 ? ' late' : st === 1 ? ' warn' : '') + '" data-lx="next">' +
-        '<b>✓ Zug beenden</b><small><span class="ltm">' + u.clock(Date.now() - G.tt) + '</span> · Runde ' + G.round +
-        ' · weiter: ' + esc(G.p[LF.nextAlive()].n) + '</small></button>';
+      h += '<button type="button" class="lband' + (st === 2 ? ' late' : st === 1 ? ' warn' : '') + '" data-lx="next" aria-label="Zug beenden, weiter: ' +
+        esc(G.p[LF.nextAlive()].n) + '"><b>✓ Zug</b><span class="ltm">' + u.clock(Date.now() - G.tt) + '</span></button>';
     }
     return h;
   }
@@ -84,7 +83,7 @@
       '<button type="button" class="btn" data-lx="resume">Weiter</button></div></div>';
     if(G.win) return '<div class="lov"><div class="lovc"><div class="big">🏆</div><b>' + esc(G.p[G.win.i].n) + ' gewinnt' +
       (G.win.auto ? '' : ' (Alternativsieg)') + '</b><div class="mut" style="font-size:13px;margin:2px 0 12px">Runde ' + G.round + ' · ' +
-      u.clock((G.pauseAt || Date.now()) - G.t0) + '</div><button type="button" class="btn" data-lx="send">Ergebnis übernehmen</button>' +
+      u.clock((G.pauseAt || Date.now()) - G.t0) + '</div><button type="button" class="btn" data-lx="send">🏁 Zur Zusammenfassung</button>' +
       '<button type="button" class="btn sec" data-lx="undo" style="margin-top:6px">↶ Rückgängig</button></div></div>';
     return '';
   }
@@ -105,6 +104,7 @@
         '<div class="ldyn">' + dyn(i) + '</div></div></div>';
     });
     h += '</div><div class="lhub" id="lhub"><button type="button" data-lx="undo" aria-label="Rückgängig">↶</button>' +
+      '<span class="lclk" data-lx="menu"><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ↺' : '') + '</small></span>' +
       '<button type="button" data-lx="menu" aria-label="Menü">⚙︎</button>' + H.hub.map(function(f){ return f() || ''; }).join('') + '</div>' +
       '<div id="lov">' + overlay() + '</div>';
     el.innerHTML = h;
@@ -122,8 +122,14 @@
       r.querySelector('.ldyn').innerHTML = dyn(i);
     });
     var o = $('#lov'); if(o) o.innerHTML = overlay();
+    clk();
     fit();
     if(!noSheet && SH && App.sheet.key() === SH.key) reopen();
+  }
+  function clk(){
+    var c = $('#life .lclk'), G = LF.G; if(!c || !G) return;
+    c.innerHTML = '<b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ↺' : '') + '</small>';
+    c.classList.toggle('rev', !!G.rev);
   }
   LF.render = render; LF.refresh = refresh;
   App.on('life', function(noSheet){ refresh(noSheet); });
@@ -229,22 +235,26 @@
   }
   function menu(){
     var G = LF.G, rem = LF.opt.rem ? LF.opt.rem + ' Min' : 'aus';
-    open('menu', null, '<h2>Lebenszähler</h2><div class="hint">Runde ' + G.round + ' · Gesamt ' + u.clock((G.pauseAt || Date.now()) - G.t0) +
-      ' · ' + G.turns.length + ' Züge erfasst</div>' + H.menu.map(function(f){ return f() || ''; }).join('') +
-      '<button type="button" class="opt" data-lx="undo"' + (LF.canUndo() ? '' : ' disabled') + '>↶ Rückgängig</button>' +
-      '<button type="button" class="opt" data-lx="next">▶ Zug weitergeben</button>' +
-      '<button type="button" class="opt" data-lx="pause">⏸ Pause (Zeit anhalten)</button>' +
-      '<button type="button" class="opt" data-lx="tools">🎲 Zufall & Startspieler</button>' +
-      '<button type="button" class="opt" data-lx="rot">🔄 Sitzplan drehen (alle einen Platz weiter)</button>' +
-      '<button type="button" class="opt" data-lx="dir">↔ Zugrichtung: ' + (G.ccw ? 'gegen den Uhrzeigersinn' : 'im Uhrzeigersinn') + '</button>' +
-      '<button type="button" class="opt" data-lx="rem">⏰ Erinnerung nach: ' + rem + '</button>' +
-      '<button type="button" class="opt" data-lx="snd">🔊 Ton bei Erinnerung: ' + (LF.opt.snd ? 'an' : 'aus') + '</button>' +
-      '<button type="button" class="opt" data-lx="cmdlife">⚔️ Commander-Schaden zieht Leben ab: ' + (G.cmdLife ? 'an' : 'aus') + '</button>' +
-      '<button type="button" class="opt add" data-lx="send">📋 Ergebnis ins Formular übernehmen</button>' +
+    function q(act, ic, l, on, dis){ return '<button type="button" class="lmq' + (on ? ' on' : '') + '" data-lx="' + act + '"' + (dis ? ' disabled' : '') + '><span>' + ic + '</span>' + l + '</button>'; }
+    function sw(act, l, v){ return '<button type="button" class="lsw" data-lx="' + act + '"><span>' + l + '</span><b' + (v === 'aus' ? '' : ' class="on"') + '>' + v + '</b></button>'; }
+    open('menu', null, '<h2 style="margin-bottom:4px">Lebenszähler</h2><div class="lmstat"><div><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><span>Gesamtzeit</span></div>' +
+      '<div><b>' + G.round + '</b><span>Runde</span></div><div><b>' + G.turns.length + '</b><span>Züge</span></div></div>' +
+      H.menu.map(function(f){ return f() || ''; }).join('') +
+      '<div class="lmgrid">' + q('undo', '↶', 'Rückgängig', false, !LF.canUndo()) + q('next', '▶', 'Zug weiter') +
+      q('revdir', G.rev ? '↺' : '↻', G.rev ? 'Richtung: umgekehrt' : 'Richtung umkehren', G.rev) + q('pause', '⏸', 'Pause') +
+      q('tools', '🎲', 'Zufall & Start') + q('rot', '🔄', 'Sitzplan drehen') + '</div>' +
+      '<div class="lmsec">Einstellungen</div>' +
+      sw('dir', 'Sitze gegen den Uhrzeigersinn', G.ccw ? 'an' : 'aus') +
+      sw('cmdlife', 'Commander-Schaden zieht Leben ab', G.cmdLife ? 'an' : 'aus') +
+      sw('rem', 'Erinnerung nach', rem) + sw('snd', 'Ton bei Erinnerung', LF.opt.snd ? 'an' : 'aus') +
+      '<div class="lmsec">Spiel</div>' +
+      '<button type="button" class="opt add" data-lx="send">🏁 Spiel beenden → Zusammenfassung</button>' +
+      '<button type="button" class="opt" data-lx="hide">⤵ Schliessen (Spiel bleibt gespeichert)</button>' +
       '<button type="button" class="opt" data-lx="reset">♻️ Neu starten (gleiche Spieler)</button>' +
-      '<button type="button" class="opt" data-lx="hide">⤵ Schließen, Spiel bleibt gespeichert</button>' +
-      '<button type="button" class="opt" data-lx="discard" style="color:var(--bad)">🗑 Spiel verwerfen</button>');
+      '<button type="button" class="opt" data-lx="discard" style="color:var(--bad)">🗑 Spiel verwerfen</button>', upright());
   }
+  /* Menü nie seitlich gedreht öffnen: sonst ist es auf dem Handy abgeschnitten */
+  function upright(){ return POPROT === 180 ? 180 : 0; }
   function confirmIn(text, act){
     open('conf', null, '<h2>' + esc(text) + '</h2><button type="button" class="opt" data-lx="' + act + '" style="color:var(--bad)">Ja</button>' +
       '<button type="button" class="opt" data-lx="menu">Abbrechen</button>', App.sheet.rot());
@@ -323,6 +333,7 @@
     if(!ON || !LF.G) return;
     var G = LF.G, tm = $('#life .ltm');
     if(tm) tm.textContent = u.clock(Date.now() - G.tt);
+    clk();
     var st = stage(), b = $('#life .lband');
     if(b){ b.classList.toggle('warn', st === 1); b.classList.toggle('late', st === 2); }
     var key = G.round + '|' + G.act + '|' + G.tt;
@@ -364,7 +375,7 @@
     el.addEventListener('pointerup', function(e){
       if(!P || e.pointerId !== P.id) return;
       stop(); var h = P; P = null;
-      if(!h.held && LF.G) LF.addLife(h.i, h.d);
+      if(!h.held && LF.G){ LF.addLife(h.i, h.d); try { if(navigator.vibrate) navigator.vibrate(8); } catch(x){} }
     });
     el.addEventListener('pointercancel', function(){ stop(); P = null; });
   })();
@@ -391,6 +402,7 @@
       case 'resume': LF.resume(); return refresh(true);
       case 'rot': G.off = (G.off + 1) % G.p.length; LF.save(); render(); return menu();
       case 'dir': G.ccw = !G.ccw; LF.save(); render(); return menu();
+      case 'revdir': LF.reverse(); App.toast(LF.G.rev ? '↺ Spielrichtung umgekehrt' : '↻ Spielrichtung wieder normal'); return menu();
       case 'rem':
         var o = [0, 2, 3, 5, 8];
         LF.opt.rem = o[(o.indexOf(LF.opt.rem) + 1) % o.length]; LF.saveOpt(); refresh(true); return menu();

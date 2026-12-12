@@ -144,19 +144,30 @@
       if(did && App.deck(did)) add(deck, did, s);
     });
     var bySize = {}, longest = null;
-    Object.keys(games).forEach(function(id){
-      var x = games[id], g = gm[id];
-      if(x.over || !x.n) return;
-      var sz = +g.Players, b = bySize[sz] = bySize[sz] || {n:0, sum:0, min:x.sum, max:x.sum, rs:0, rn:0};
-      b.n++; b.sum += x.sum; b.min = Math.min(b.min, x.sum); b.max = Math.max(b.max, x.sum);
+    var timed = 0;
+    D.games.forEach(function(g){
+      var id = g.GameID, x = games[id], s = +g.Duration || (x && !x.over && x.n ? x.sum : 0);
+      if(!s) return;
+      timed++;
+      var sz = +g.Players, b = bySize[sz] = bySize[sz] || {n:0, sum:0, min:s, max:s, rs:0, rn:0};
+      b.n++; b.sum += s; b.min = Math.min(b.min, s); b.max = Math.max(b.max, s);
       var rd = parseInt(g.Rounds, 10);
-      if(rd >= 1){ b.rs += x.sum / rd; b.rn++; }
-      if(!longest || x.sum > longest.s) longest = {s:x.sum, g:g, id:id};
+      if(rd >= 1){ b.rs += s / rd; b.rn++; }
+      if(!longest || s > longest.s) longest = {s:s, g:g, id:id};
     });
-    return {per:per, deck:deck, rec:rec, n:n, games:Object.keys(games).length, bySize:bySize, longest:longest};
+    return {per:per, deck:deck, rec:rec, n:n, games:Object.keys(games).length, timed:timed, bySize:bySize, longest:longest};
   };
 
    
+  /* Spieldauer in Sekunden: gespeichert (Duration) oder Summe der Zugzeiten */
+  App.gameDur = function(id){
+    var g = App.D.games.filter(function(x){ return x.GameID === id; })[0];
+    if(g && +g.Duration) return +g.Duration;
+    var s = 0;
+    (App.D.turns || []).forEach(function(t){ if(t[0] === id && +t[2] > 0 && +t[2] <= C.TURN_MAX) s += +t[2]; });
+    return s;
+  };
+
   App.dmgStats = function(){
     var D = App.D, gm = {}, tracked = {}, inG = {}, P = {}, pair = {}, shared = {};
     D.games.forEach(function(g){ gm[g.GameID] = g; });

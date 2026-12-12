@@ -164,10 +164,6 @@
     #sync{right:12px}
     #modal{align-items:flex-end;padding:0}
     #modalbox{margin:0;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
-    /* Sitzplatz-Zeile in "Neues Spiel" schmaler (war auf 360-px-Handys zu breit) */
-    body .seat{gap:6px}
-    body .seat .sp{width:74px}
-    body .seat .mv{width:30px;height:30px}
     body .dpick{gap:8px;padding:6px 8px}
     body .dpick img,body .dpick .ph{width:38px;height:30px}
   }

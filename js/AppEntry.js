@@ -2,7 +2,7 @@
   var u = App.u, KEY = 'ct_nf2', MED = ['🥇','🥈','🥉'], CUR = null;
 
   /* ---------- Zustand ---------- */
-  function blank(){ return {date:u.today(), seats:[], rank:[], tie:{}, rounds:'', notes:'', tried:false}; }
+  function blank(){ return {mode:'live', date:u.today(), seats:[], rank:[], tie:{}, rounds:'', notes:'', dur:0, tried:false}; }
   function empty(s){ return !s.seats.length && !String(s.notes || '').trim() && !String(s.rounds || '').trim(); }
   var NF = (function(){
     var o = App.store.json(KEY, null);
@@ -39,6 +39,7 @@
     if(miss) e.decks = 'Bitte für jeden Spieler ein Deck wählen.';
     if(st.seats.length >= 2 && st.rank.length !== st.seats.length) e.rank = 'Bitte alle Platzierungen setzen.';
     if(r && !/^[1-9]\d?$/.test(r)) e.rounds = 'Runden: ganze Zahl von 1 bis 99.';
+    if(st.dur && !(st.dur > 0 && st.dur <= 86400)) e.dur = 'Dauer: 1 bis 1440 Minuten.';
     return e;
   }
   function fdate(d){ d = String(d || ''); return d.length >= 10 ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : d; }
@@ -51,36 +52,62 @@
       (d ? '<b>' + esc(d.Name) + '</b><small>' + (d.Owner !== s.p ? 'geliehen von ' + esc(d.Owner) + ' · ' : '') + esc(App.colorName(d.Colors) || '') + '</small>'
          : '<b style="color:var(--mut);font-weight:500">Deck wählen …</b>') + '</span><span class="mut">›</span></button>';
   }
+  function live(st, o){ return !o.edit && st.mode !== 'post'; }
+  function head(nr, title, extra){
+    return '<div class="ehd"><div class="estep">' + nr + ' · ' + title + '</div>' + (extra || '') + '</div>';
+  }
+  function running(){
+    var G = App.LF && App.LF.G; if(!G) return '';
+    return '<button type="button" class="eresume" data-e="cont"><span class="big">↩</span><span class="t"><b>Laufendes Spiel fortsetzen</b><small>' +
+      esc(G.p.map(function(p){ return p.n; }).join(', ')) + ' · Runde ' + G.round + ' · ⏱ ' + u.clock((G.pauseAt || Date.now()) - G.t0) +
+      '</small></span><span class="mut">›</span></button>';
+  }
   function html(st, o){
-    var E = st.tried ? problems(st) : {}, pl = places(st), n = st.seats.length;
+    var E = st.tried ? problems(st) : {}, pl = places(st), n = st.seats.length, lv = live(st, o), nr = 0;
     var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
-    var h = o.edit
-      ? '<div class="ehead"><h2>Spiel bearbeiten</h2><button type="button" class="shx" data-e="cancel" aria-label="Abbrechen">✕</button></div>'
-      : '<div class="card"><div class="etools">' +
-        '<button type="button" class="btn sec" data-e="start"' + (n < 2 ? ' disabled' : '') + '>🎲 Startspieler</button>' +
-        '<button type="button" class="btn sec" data-e="shuf"' + (n < 2 ? ' disabled' : '') + '>🔀 Sitzplätze mischen</button>' +
-        '<button type="button" class="btn" data-e="life">❤️ Lebenszähler</button>' +
-(App.entryTools || []).map(function(f){ return f() || ''; }).join('') + '</div></div>';
+    var h = '';
+    if(o.edit) h += '<div class="ehead"><h2>Spiel bearbeiten</h2><button type="button" class="shx" data-e="cancel" aria-label="Abbrechen">✕</button></div>';
+    else {
+      h += '<div class="seg emode"><button type="button" data-e="mode" data-m="live"' + (lv ? ' class="on"' : '') + '>▶ Spiel starten</button>' +
+        '<button type="button" data-e="mode" data-m="post"' + (lv ? '' : ' class="on"') + '>✍️ Ergebnis nachtragen</button></div>';
+      h += running();
+    }
 
-    h += '<div class="card"><div class="estep">1 · Wer sitzt am Tisch?</div><div class="hint">In Sitzreihenfolge antippen. Sitz 1 beginnt.</div><div class="pchips">' +
+    h += '<div class="card">' + head(++nr, 'Wer spielt mit?') + '<div class="hint">' +
+      (lv ? 'In Sitzreihenfolge antippen (im Uhrzeigersinn). Sitz 1 beginnt.' : 'In Sitzreihenfolge antippen. Sitz 1 hat begonnen.') + '</div><div class="pchips">' +
       names.map(function(nm){
         var i = idx(st, nm);
         return '<button type="button" class="pc' + (i >= 0 ? ' on' : '') + '" data-e="tp" data-n="' + esc(nm) + '">' +
           (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + esc(nm) + '</button>';
       }).join('') + '</div>' + (E.seats ? '<div class="errtxt">' + esc(E.seats) + '</div>' : '') + '</div>';
 
-    if(n){
-      h += '<div class="card"><div class="estep">2 · Sitzplätze & Decks</div>' + st.seats.map(function(s, i){
-        return '<div class="seat"><span class="sn">' + (i + 1) + '</span><span class="sp"><span class="pdot" style="background:' + App.pcolor(s.p) + '"></span>' +
-          esc(s.p) + '</span>' + deckBtn(s, E) +
-          '<button type="button" class="mv" data-e="up" data-i="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="nach oben">↑</button>' +
-          '<button type="button" class="mv" data-e="down" data-i="' + i + '"' + (i < n - 1 ? '' : ' disabled') + ' aria-label="nach unten">↓</button></div>';
-      }).join('') + (E.decks ? '<div class="errtxt">' + esc(E.decks) + '</div>' : '') + '</div>';
-    }
+    var tools = n >= 2 ? '<span class="etl"><button type="button" class="chipbtn" data-e="start">🎲 Startspieler auslosen</button>' +
+      '<button type="button" class="chipbtn" data-e="shuf">🔀 Plätze mischen</button></span>' : '';
+    h += '<div class="card">' + head(++nr, 'Sitzplätze & Decks');
+    if(!n) h += '<div class="hint" style="margin:0">Zuerst oben die Spieler antippen.</div>';
+    else h += '<div class="hint">Am Griff ☰ ziehen, um die Reihenfolge zu ändern.</div>' + tools + '<div class="seats">' + st.seats.map(function(s, i){
+        return '<div class="seat" data-i="' + i + '"><span class="hdl" data-i="' + i + '" aria-label="Verschieben">☰</span><span class="sn">' + (i + 1) + '</span>' +
+          '<div class="sb"><div class="sp"><span class="pdot" style="background:' + App.pcolor(s.p) + '"></span>' + esc(s.p) +
+          (i === 0 ? ' <small class="mut">beginnt</small>' : '') + '</div>' + deckBtn(s, E) + '</div></div>';
+      }).join('') + '</div>' + (E.decks ? '<div class="errtxt">' + esc(E.decks) + '</div>' : '');
+    h += '</div>';
 
-    if(n >= 2){
+    if(lv){
+      var LF = App.LF, opt = (LF && LF.opt) || {life:40, cmdLife:true};
+      h += '<div class="card">' + head(++nr, 'Startleben') + '<div class="lseg">' + [20, 25, 30, 40].map(function(v){
+          return '<button type="button" data-ll="' + v + '"' + (opt.life === v ? ' class="on"' : '') + '>' + v + '</button>';
+        }).join('') + '</div>' +
+        '<label class="lchk"><input type="checkbox" id="lscmd"' + (opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
+        '<div class="hint" style="margin:6px 0 0">Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren. Sitz 1 sitzt unten bzw. links unten.</div>' +
+        ((LF && LF.hooks.setup) || []).map(function(f){ return f() || ''; }).join('') + '</div>';
+      var et = (App.entryTools || []).map(function(f){ return f() || ''; }).join('');
+      if(et) h += '<div class="card"><div class="hint">Ein anderes Handy liegt schon als Zähler auf dem Tisch?</div><div class="etools">' + et + '</div></div>';
+      h += '<div class="ebar"><button type="button" class="btn esave" data-e="go"' + (n < 2 ? ' disabled' : '') + '>▶ Lebenszähler starten</button></div>';
+    } else {
       var open = st.seats.filter(function(s){ return st.rank.indexOf(s.p) < 0; });
-      h += '<div class="card"><div class="estep">3 · Platzierung</div><div class="hint">' +
+      h += '<div class="card">' + head(++nr, 'Platzierung');
+      if(n < 2) h += '<div class="hint" style="margin:0">Sobald mindestens 2 Spieler gewählt sind.</div>';
+      else h += '<div class="hint">' +
         (st.rank.length ? (open.length ? 'Weiter: Wer wurde ' + (st.rank.length + 1) + '.?' : 'Alle Plätze gesetzt.') : 'Tippe zuerst den Sieger an, dann den Zweiten usw.') + '</div>' +
         (open.length ? '<div class="pchips" style="margin-bottom:10px">' + open.map(function(s){
           return '<button type="button" class="pc" data-e="rk" data-n="' + esc(s.p) + '">' + esc(s.p) + '</button>';
@@ -91,17 +118,33 @@
             App.pcolor(nm) + '"></span>' + esc(nm) + '</span>' +
             (i ? '<button type="button" class="tieb' + (st.tie[nm] ? ' on' : '') + '" data-e="tie" data-n="' + esc(nm) + '">= gleichauf</button>' : '') +
             '<button type="button" class="mv" data-e="unrk" data-n="' + esc(nm) + '" aria-label="entfernen">✕</button></div>';
-        }).join('') + (E.rank ? '<div class="errtxt">' + esc(E.rank) + '</div>' : '') + '</div>';
-    }
+        }).join('') + (E.rank ? '<div class="errtxt">' + esc(E.rank) + '</div>' : '');
+      h += '</div>';
 
-    h += '<div class="card"><div class="estep">4 · Details</div><div class="egrid">' +
-      '<label>Datum<input type="date" data-f="date" value="' + esc(st.date) + '"></label>' +
-      '<label>Runden (optional)<input type="number" inputmode="numeric" min="1" max="99" data-f="rounds" value="' + esc(st.rounds) + '"></label></div>' +
-      '<label style="display:block;margin-top:12px">Notizen (optional)<textarea rows="2" data-f="notes" maxlength="500">' + esc(st.notes) + '</textarea></label>' +
-      (E.date ? '<div class="errtxt">' + esc(E.date) + '</div>' : '') + (E.rounds ? '<div class="errtxt">' + esc(E.rounds) + '</div>' : '') + '</div>';
-    h += '<button type="button" class="btn esave" data-e="submit">Weiter zur Zusammenfassung</button>';
+      h += '<div class="card">' + head(++nr, 'Details') + '<div class="egrid">' +
+        '<label>Datum<input type="date" data-f="date" value="' + esc(st.date) + '"></label>' +
+        '<label>Runden (optional)<input type="number" inputmode="numeric" min="1" max="99" data-f="rounds" value="' + esc(st.rounds) + '"></label>' +
+        '<label>Dauer in Min. (optional)<input type="number" inputmode="numeric" min="1" max="1440" data-f="durm" value="' + (st.dur ? Math.max(1, Math.round(st.dur / 60)) : '') + '"></label></div>' +
+        '<label style="display:block;margin-top:12px">Notizen (optional)<textarea rows="2" data-f="notes" maxlength="500">' + esc(st.notes) + '</textarea></label>' +
+        (E.date ? '<div class="errtxt">' + esc(E.date) + '</div>' : '') + (E.rounds ? '<div class="errtxt">' + esc(E.rounds) + '</div>' : '') +
+        (E.dur ? '<div class="errtxt">' + esc(E.dur) + '</div>' : '') + '</div>';
+      h += '<div class="ebar"><button type="button" class="btn esave" data-e="submit">Weiter zur Zusammenfassung</button></div>';
+    }
     if(!o.edit && !empty(st)) h += '<div style="text-align:center;margin-top:10px"><button type="button" class="lnk" data-e="reset">Formular leeren</button></div>';
     return h;
+  }
+
+  /* ---------- Lebenszähler direkt aus dem Formular starten ---------- */
+  function startLife(st){
+    var LF = App.LF; if(!LF || !LF.show) return App.toast('Lebenszähler nicht geladen.');
+    if(st.seats.length < 2){ st.tried = true; return App.toast('Mindestens 2 Spieler antippen.'); }
+    function go(){
+      var c = $('#lscmd'); LF.opt.cmdLife = c ? c.checked : LF.opt.cmdLife; LF.saveOpt();
+      LF.newGame(st.seats.map(function(s){ return {p:s.p, d:s.d}; }), LF.opt);
+      LF.show();
+    }
+    if(LF.G) App.confirm('Es läuft noch ein Spiel (' + LF.G.p.map(function(p){ return p.n; }).join(', ') + '). Verwerfen und neu starten?', go, 'Neu starten');
+    else go();
   }
 
   /* ---------- Formular einbinden (Tab oder Bearbeiten-Dialog) ---------- */
@@ -112,22 +155,26 @@
       box.innerHTML = html(st, o);
       if(!o.edit) window.scrollTo(0, y);
       $$('[data-f]', box).forEach(function(inp){
-        inp.addEventListener('input', function(){ st[inp.getAttribute('data-f')] = inp.value; persist(st); });
+        inp.addEventListener('input', function(){
+          var k = inp.getAttribute('data-f');
+          if(k === 'durm') st.dur = inp.value === '' ? 0 : Math.round(+inp.value * 60) || -1;
+          else st[k] = inp.value;
+          persist(st);
+        });
       });
       persist(st);
     }
     box.onclick = function(e){
       var b = e.target.closest && e.target.closest('[data-e]');
       if(!b || b.disabled) return;
-      var k = b.getAttribute('data-e'), n = b.getAttribute('data-n'), i = +b.getAttribute('data-i'), a = st.seats, t;
+      var k = b.getAttribute('data-e'), n = b.getAttribute('data-n'), a = st.seats;
       if(k === 'tp'){
         var j = idx(st, n);
         if(j >= 0){ a.splice(j, 1); st.rank = st.rank.filter(function(x){ return x !== n; }); delete st.tie[n]; }
         else a.push({p:n, d:defDeck(n)});
         rr();
       }
-      else if(k === 'up' && i > 0){ t = a[i]; a[i] = a[i - 1]; a[i - 1] = t; rr(); }
-      else if(k === 'down' && i < a.length - 1){ t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; rr(); }
+      else if(k === 'mode'){ st.mode = b.getAttribute('data-m'); st.tried = false; rr(); }
       else if(k === 'deck'){ CUR = {st:st, n:n, rr:rr}; deckSheet(); }
       else if(k === 'rk'){
         if(st.rank.indexOf(n) < 0) st.rank.push(n);
@@ -138,13 +185,38 @@
       else if(k === 'unrk'){ st.rank = st.rank.filter(function(x){ return x !== n; }); delete st.tie[n]; rr(); }
       else if(k === 'tie'){ if(st.tie[n]) delete st.tie[n]; else st.tie[n] = true; rr(); }
       else if(k === 'start' || k === 'shuf') drawSeats(st, k, rr);
-      else if(k === 'life'){
-        if(typeof App.openLife === 'function') App.openLife(st, rr);
-        else App.toast('Der Lebenszähler kommt in Etappe 6. Bis dahin über die bisherige App.');
-      }
+      else if(k === 'go') startLife(st);
+      else if(k === 'cont'){ if(App.LF && App.LF.G) App.LF.show(); }
       else if(k === 'submit') submit(st, o, rr);
       else if(k === 'reset') App.confirm('Formular wirklich leeren?', function(){ resetState(st); rr(); }, 'Leeren');
       else if(k === 'cancel') App.modal.close();
+    };
+    /* Sitzplätze per Griff ziehen */
+    var DG = null;
+    box.onpointerdown = function(e){
+      var hd = e.target.closest && e.target.closest('.hdl'); if(!hd) return;
+      e.preventDefault();
+      var rows = $$('.seat', box), i = +hd.getAttribute('data-i'), r = rows[i]; if(!r) return;
+      DG = {i:i, to:i, y:e.clientY, id:e.pointerId, rows:rows, h:r.getBoundingClientRect().height,
+        mids:rows.map(function(x){ var q = x.getBoundingClientRect(); return q.top + q.height / 2; })};
+      r.classList.add('drag');
+      try { hd.setPointerCapture(e.pointerId); } catch(x){}
+    };
+    box.onpointermove = function(e){
+      if(!DG || e.pointerId !== DG.id) return;
+      var dy = e.clientY - DG.y, y = DG.mids[DG.i] + dy, to = 0;
+      DG.mids.forEach(function(m, k){ if(k !== DG.i && y > m) to++; });
+      DG.to = to;
+      DG.rows.forEach(function(x, k){
+        var t = k === DG.i ? dy : (DG.i < k && k <= to) ? -DG.h : (to <= k && k < DG.i) ? DG.h : 0;
+        x.style.transform = t ? 'translateY(' + t + 'px)' : '';
+      });
+    };
+    box.onpointerup = box.onpointercancel = function(e){
+      if(!DG || e.pointerId !== DG.id) return;
+      var d = DG; DG = null;
+      if(d.to !== d.i){ var s = st.seats.splice(d.i, 1)[0]; st.seats.splice(d.to, 0, s); try { if(navigator.vibrate) navigator.vibrate(15); } catch(x){} }
+      rr();
     };
     rr();
     return rr;
@@ -219,26 +291,52 @@
   function submit(st, o, rr){
     st.tried = true;
     var E = problems(st);
-    if(Object.keys(E).length){ rr(); App.toast(E.date || E.seats || E.decks || E.rank || E.rounds); return; }
+    if(Object.keys(E).length){ rr(); App.toast(E.date || E.seats || E.decks || E.rank || E.rounds || E.dur); return; }
     var pl = places(st), n1 = 0;
     Object.keys(pl).forEach(function(k){ if(pl[k] === 1) n1++; });
     CUR = {st:st, o:o, rr:rr};
-    App.sheet.open('<h2>Zusammenfassung</h2><div class="hint">' + esc(fdate(st.date)) + ' · ' + st.seats.length + ' Spieler' +
-      (String(st.rounds || '').trim() ? ' · ' + esc(st.rounds) + ' Runden' : '') + '</div>' +
+    var hl = o.edit ? null : highlights(st), rd = String(st.rounds || '').trim();
+    App.sheet.open('<h2>🏁 Zusammenfassung</h2><div class="sumhead">' +
+      '<div><b>' + esc(fdate(st.date)) + '</b><span>Datum</span></div>' +
+      '<div><b>' + st.seats.length + '</b><span>Spieler</span></div>' +
+      '<div><b>' + (rd ? esc(rd) : '–') + '</b><span>Runden</span></div>' +
+      '<div><b>' + (st.dur > 0 ? App.gdur(st.dur) : '–') + '</b><span>Dauer</span></div></div>' +
       st.rank.map(function(nm){
-        var si = idx(st, nm), d = App.deck(st.seats[si].d), p = pl[nm];
+        var si = idx(st, nm), d = App.deck(st.seats[si].d), p = pl[nm], x = hl && hl.per[nm];
         return '<div class="sumrow"><b style="width:34px;font-size:18px">' + (MED[p - 1] || p + '.') + '</b><span style="flex:1">' + App.pname(nm) +
-          '<div class="mut" style="font-size:12.5px">' + esc(d ? d.Name : '') + ' · Sitz ' + (si + 1) + '</div></span>' +
+          '<div class="mut" style="font-size:12.5px">' + esc(d ? d.Name : '') + ' · Sitz ' + (si + 1) +
+          (x && x.n ? ' · Ø Zug ' + App.dur(x.s / x.n) : '') + '</div></span>' +
           (p === 1 && n1 > 1 ? '<span class="mut">Unentschieden</span>' : '') + '</div>';
       }).join('') +
+      (hl && hl.lines.length ? '<div class="sumhl">' + hl.lines.join('') + '</div>' : '') +
       (String(st.notes || '').trim() ? '<div class="hint" style="margin-top:10px">📝 ' + esc(st.notes) + '</div>' : '') +
-      '<button type="button" class="btn esave" data-es="save" style="margin-top:14px">' + (o.edit ? 'Änderungen speichern' : 'Jetzt speichern') + '</button>', {key:'esum'});
+      '<button type="button" class="btn esave" data-es="save" style="margin-top:14px">' + (o.edit ? 'Änderungen speichern' : '💾 Speichern') + '</button>' +
+      '<button type="button" class="btn sec" data-shx="1" style="width:100%;margin-top:8px">✏️ Noch etwas ändern</button>', {key:'esum'});
+  }
+  /* Höhepunkte aus den Lebenszähler-Daten (Zugzeiten, Schaden), falls vorhanden */
+  function highlights(st){
+    var pd = App.store.json('ct_pend2', null), per = {}, lines = [];
+    if(!pd || Date.now() - pd.ts > 86400000) return {per:per, lines:lines};
+    var long = null, dealt = {}, kills = [];
+    (pd.t || []).forEach(function(x){
+      var q = per[x.p] = per[x.p] || {n:0, s:0}; q.n++; q.s += x.s;
+      if(!long || x.s > long.s) long = x;
+    });
+    (pd.d || []).forEach(function(x){
+      if(x.k === 'kill') kills.push(x);
+      else if(x.k !== 'poi') dealt[x.f] = (dealt[x.f] || 0) + x.n;
+    });
+    var top = Object.keys(dealt).sort(function(a, b){ return dealt[b] - dealt[a]; })[0];
+    if(long) lines.push('<div>🐢 Längster Zug: <b>' + esc(long.p) + '</b> mit ' + App.dur(long.s) + ' (Runde ' + long.r + ')</div>');
+    if(top) lines.push('<div>💥 Meister Schaden: <b>' + esc(top) + '</b> (' + dealt[top] + ')</div>');
+    kills.forEach(function(k){ lines.push('<div>☠ <b>' + esc(k.f) + '</b> hat ' + esc(k.t) + ' rausgenommen</div>'); });
+    return {per:per, lines:lines};
   }
   function doSave(){
     var c = CUR, st = c.st, o = c.o, pl = places(st), n1 = 0;
     Object.keys(pl).forEach(function(k){ if(pl[k] === 1) n1++; });
     if(!st.id) st.id = u.newId();   /* bleibt gleich, damit doppeltes Speichern erkannt wird */
-    var g = {id:st.id, date:st.date, rounds:String(st.rounds || '').trim(), notes:String(st.notes || '').trim(),
+    var g = {id:st.id, date:st.date, rounds:String(st.rounds || '').trim(), notes:String(st.notes || '').trim(), duration:st.dur > 0 ? Math.round(st.dur) : 0,
       players:st.seats.map(function(s, i){
         var p = pl[s.p];
         return {player:s.p, deckId:s.d, seat:i + 1, place:p, result:p === 1 ? (n1 > 1 ? 'draw' : 'win') : 'loss'};
@@ -276,7 +374,7 @@
     var ps = App.D.participants.filter(function(p){ return p.GameID === id; }).sort(function(a, b){ return a.Seat - b.Seat; });
     var gp = App.gamePlaces(ps);
     var order = ps.map(function(p, i){ return {p:p.Player, pl:gp.places[i]}; }).sort(function(a, b){ return a.pl - b.pl; });
-    var st = {id:id, edit:true, tried:false, date:String(g.Date || '').slice(0, 10), rounds:String(g.Rounds || ''), notes:String(g.Notes || ''),
+    var st = {id:id, edit:true, mode:'post', dur:+g.Duration || 0, tried:false, date:String(g.Date || '').slice(0, 10), rounds:String(g.Rounds || ''), notes:String(g.Notes || ''),
       seats:ps.map(function(p){ return {p:p.Player, d:p.DeckID}; }), rank:order.map(function(x){ return x.p; }), tie:{}};
     order.forEach(function(x, i){ if(i && x.pl === order[i - 1].pl) st.tie[x.p] = true; });
     var box = App.modal.open('<div id="egbox"></div>');

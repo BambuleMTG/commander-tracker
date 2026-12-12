@@ -137,7 +137,7 @@
     }
   }
   function view(){ var v = JSON.parse(JSON.stringify(RC.st)); if(v.p) RC.pend.forEach(function(a){ local(v, a); }); return v; }
-  function nextAlive(v){ var n = v.p.length; for(var k = 1; k <= n; k++){ var j = (v.act + k) % n; if(!v.p[j].out) return j; } return v.act; }
+  function nextAlive(v){ var n = v.p.length; for(var k = 1; k <= n; k++){ var j = ((v.act + (v.rev ? -k : k)) % n + n) % n; if(!v.p[j].out) return j; } return v.act; }
   function elapsed(v){ return v.el + (v.paused ? 0 : Date.now() - RC.recvAt); }
   function stage(v){
     if(v.paused || !LF.opt.rem) return 0;
@@ -164,7 +164,7 @@
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
     var stt = RC.err || !RC.online ? ['warn', '⚠ Verbindung'] : lag() > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
 
-    var h = '<div class="rcw"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b></span>' +
+    var h = '<div class="rcw"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b>' + (v.rev ? ' ↺' : '') + (v.tot !== undefined ? ' · ⏱ <b class="rctot"></b>' : '') + '</span>' +
       (!act && !v.win && v.p[v.act] ? '<span>▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
       '<span class="' + stt[0] + '">' + stt[1] + '</span><button type="button" class="x" data-rcx="leave" aria-label="Schließen">✕</button></div>';
 
@@ -248,7 +248,9 @@
     if(!RC || !RC.st || RC.st.ended || !RC.st.p) return;
     var v = RC.st, t = u.clock(elapsed(v));
     $$('#rmc .rctm').forEach(function(e){ e.textContent = t; });
-    var b = $('#rmc .rcband:not(.sec)');
+    var tv = v.tot !== undefined ? u.clock(v.tot + (v.paused ? 0 : Date.now() - RC.recvAt)) : '';
+    $$('#rmc .rctot').forEach(function(e){ e.textContent = tv; });
+    var b =$('#rmc .rcband:not(.sec)');
     if(b){ var s = stage(v); b.classList.toggle('warn', s === 1); b.classList.toggle('late', s === 2); }
   }
   window.addEventListener('resize', function(){ if(RC) fit(); });

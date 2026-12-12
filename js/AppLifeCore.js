@@ -18,6 +18,7 @@
     if(!G.elim) G.elim = [];
     if(G.off === undefined) G.off = 0;
     if(G.ccw === undefined) G.ccw = false;
+    if(G.rev === undefined) G.rev = false;
     if(G.first === undefined) G.first = 0;
     if(G.cmdLife === undefined) G.cmdLife = true;
     G.p.forEach(function(p){
@@ -42,7 +43,7 @@
     var keep = (LF.G && LF.G.p.length === seats.length) ? {off:LF.G.off || 0, ccw:!!LF.G.ccw} : {off:0, ccw:false};
     var now = Date.now();
     LF.G = {start:o.life, cmdLife:o.cmdLife !== false, round:1, act:0, first:0, t0:now, tt:now,
-      elim:[], win:null, mon:null, ini:null, off:keep.off, ccw:keep.ccw, pauseAt:null, pauseAuto:false, turns:[], dmg:[],
+      elim:[], win:null, mon:null, ini:null, off:keep.off, ccw:keep.ccw, rev:false, pauseAt:null, pauseAuto:false, turns:[], dmg:[],
       p:seats.map(function(s){
         return {n:s.p, deck:s.d || '', life:o.life, poi:0, tax:0, en:0, exp:0, rad:0, cmd:{}, vis:{}, out:null, why:''};
       })};
@@ -68,9 +69,11 @@
 
    
   LF.alive = function(){ var a = []; LF.G.p.forEach(function(p, i){ if(!p.out) a.push(i); }); return a; };
+  /* Spielrichtung: G.rev = umgekehrt (z. B. durch eine Karte) */
+  function step(G, k){ var n = G.p.length; return ((G.act + (G.rev ? -k : k)) % n + n) % n; }
   LF.nextAlive = function(){
     var G = LF.G, n = G.p.length;
-    for(var k = 1; k <= n; k++){ var j = (G.act + k) % n; if(!G.p[j].out) return j; }
+    for(var k = 1; k <= n; k++){ var j = step(G, k); if(!G.p[j].out) return j; }
     return G.act;
   };
   LF.sources = function(j){
@@ -93,7 +96,7 @@
   function advance(){
     var G = LF.G, n = G.p.length, wrapped = false;
     for(var k = 1; k <= n; k++){
-      var j = (G.act + k) % n;
+      var j = step(G, k);
       if(j === G.first) wrapped = true;
       if(!G.p[j].out){ G.act = j; break; }
     }
@@ -209,6 +212,7 @@
     G.win = (G.win && G.win.i === i && !G.win.auto) ? null : {i:i, auto:false};
     if(!G.win) LF.check(); else { LF.save(); changed(); }
   };
+  LF.reverse = function(){ var G = LF.G; if(!G) return; LF.snap(); G.rev = !G.rev; LF.save(); changed(); };
   LF.toggle = function(k, i){ LF.snap(); LF.G[k] = LF.G[k] === i ? null : i; LF.save(); changed(); };
 
    
@@ -241,7 +245,9 @@
       return {p:p.n, d:(id && App.deck(id)) ? id : ''};
     });
     st.rank = LF.order().map(function(i){ return G.p[i].n; }).filter(App.playerExists);
-    st.tie = {}; st.rounds = String(G.round); st.tried = false;
+    st.tie = {}; st.rounds = String(G.round); st.tried = false; st.mode = 'post';
+    st.dur = Math.max(1, Math.round(((G.pauseAt || Date.now()) - G.t0) / 1000));
+    st.date = App.u.today();
     LF.discard();
     App.emit('lifeEnded');
     if(LF.close) LF.close();

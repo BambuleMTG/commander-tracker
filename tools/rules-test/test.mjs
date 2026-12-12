@@ -55,6 +55,9 @@ await no('Nicht-Admin trägt sich selbst als Admin ein', () => up(who.user(), { 
 
 console.log('\nSpiele');
 await yes('Gast speichert neues Spiel', () => up(who.gast(), { 'games/neu12345': game({ Rounds: 9, Notes: 'Test' }) }));
+await yes('Spiel mit Spieldauer', () => up(who.gast(), { 'games/dur12345': game({ Duration: 3725 }) }));
+await no('Spieldauer zu lang', () => up(who.gast(), { 'games/dur23456': game({ Duration: 90000 }) }));
+await no('Spieldauer als Text', () => up(who.gast(), { 'games/dur34567': game({ Duration: '10' }) }));
 await no('Gast überschreibt bestehendes Spiel', () => up(who.gast(), { ['games/' + GID]: game() }));
 await no('Gast löscht Spiel', () => up(who.gast(), { ['games/' + GID]: null }));
 await no('Nicht-Admin löscht Spiel', () => up(who.user(), { ['games/' + GID]: null }));

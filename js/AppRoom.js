@@ -23,7 +23,7 @@
       acks[i] = {};
       Object.keys(RM.acks[i]).forEach(function(d){ acks[i][d] = RM.acks[i][d].s; });
     });
-    return {v:RM.v, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt,
+    return {v:RM.v, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
       cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con,
       p:G.p.map(function(p, i){
         var d = App.deck(p.deck);

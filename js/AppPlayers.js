@@ -23,7 +23,7 @@
       '<th class="n">Spiele</th><th class="n">Siege</th><th class="n">Siegquote</th><th class="n">Platz-Score</th><th class="n">Elo</th></tr>' +
       (names.map(function(n){
         var v = S.P[n] || App.mk(), dc = D.decks.filter(function(d){ return d.Owner === n; }).length;
-        return '<tr><td>' + App.pname(n) + '</td><td class="n">' + dc + '</td><td class="n">' + v.games + '</td><td class="n">' + v.wins + '</td>' +
+        return '<tr><td><span class="plink" data-prof="' + esc(n) + '">' + App.pname(n) + '</span></td><td class="n">' + dc + '</td><td class="n">' + v.games + '</td><td class="n">' + v.wins + '</td>' +
           '<td class="n">' + (v.games ? u.pct(v.wins / v.games) : '–') + '</td><td class="n">' + App.score(v) + '</td>' +
           '<td class="n">' + (v.games ? '<b>' + Math.round(v.elo) + '</b>' : '–') + '</td></tr>';
       }).join('') || '<tr><td colspan="7" class="empty">Noch keine Spieler angelegt.</td></tr>') + '</table></div>';
@@ -59,8 +59,7 @@
         return '<tr><td>' + s + ' Spieler</td><td class="n">' + b.n + '</td><td class="n"><b>' + App.gdur(b.sum / b.n) + '</b></td>' +
           '<td class="n">' + (b.rn ? App.dur(b.rs / b.rn) : '–') + '</td><td class="n">' + App.gdur(b.min) + '</td><td class="n">' + App.gdur(b.max) + '</td></tr>';
       }).join('') + '</table>' : '<div class="empty">Noch keine auswertbaren Spiele.</div>';
-    h += '<div class="hint" style="margin:10px 0 0">Dauer = Summe der erfassten Züge (ohne Pausen). Spiele mit einem Zug über ' +
-      Math.round(C.TURN_MAX / 60) + ' Minuten werden nicht mitgezählt.</div></div>';
+    h += '<div class="hint" style="margin:10px 0 0">Dauer = gemessene Spielzeit im Lebenszähler (ohne Pausen); bei älteren Spielen die Summe der erfassten Züge.</div></div>';
 
     var ids = Object.keys(td.deck).sort(function(a, b){ return td.deck[b].sum / td.deck[b].n - td.deck[a].sum / td.deck[a].n; });
     h += '<div class="card"><h2>🃏 Zugzeit pro Deck</h2><div class="hint">Welches Deck spielt sich am langsamsten?</div>' +

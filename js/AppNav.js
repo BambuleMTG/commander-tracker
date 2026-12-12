@@ -1,6 +1,6 @@
 (function(){
   var DEF = [
-    {id:'dash',    icon:'🏆', short:'Rangliste', title:'Leaderboard',     stage:2},
+    {id:'dash',    icon:'🏆', short:'Rangliste', title:'Rangliste',       stage:2},
     {id:'new',     icon:'➕', short:'Spiel',     title:'Neues Spiel',     stage:5},
     {id:'decks',   icon:'🃏', short:'Decks',     title:'Decks',           stage:3},
     {id:'players', icon:'👥', short:'Spieler',   title:'Spieler & Stats', stage:2},

@@ -15,25 +15,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Commander">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="css/AppStyle.css?v=8">
-<link rel="stylesheet" href="css/AppStats.css?v=8">
-<link rel="stylesheet" href="css/AppDash.css?v=8">
-<link rel="stylesheet" href="css/AppAdmin.css?v=8">
-<link rel="stylesheet" href="css/AppDecks.css?v=8">
-<link rel="stylesheet" href="css/AppVotes.css?v=8">
-<link rel="stylesheet" href="css/AppListView.css?v=8">
-<link rel="stylesheet" href="css/AppEntry.css?v=8">
-<link rel="stylesheet" href="css/AppHist.css?v=8">
-<link rel="stylesheet" href="css/AppLife.css?v=8">
-<link rel="stylesheet" href="css/AppDamage.css?v=8">
-<link rel="stylesheet" href="css/AppRoom.css?v=8">
-<link rel="stylesheet" href="css/AppRoomClient.css?v=8">
+<link rel="stylesheet" href="css/AppStyle.css?v=9">
+<link rel="stylesheet" href="css/AppStats.css?v=9">
+<link rel="stylesheet" href="css/AppDash.css?v=9">
+<link rel="stylesheet" href="css/AppAdmin.css?v=9">
+<link rel="stylesheet" href="css/AppDecks.css?v=9">
+<link rel="stylesheet" href="css/AppVotes.css?v=9">
+<link rel="stylesheet" href="css/AppListView.css?v=9">
+<link rel="stylesheet" href="css/AppEntry.css?v=9">
+<link rel="stylesheet" href="css/AppHist.css?v=9">
+<link rel="stylesheet" href="css/AppLife.css?v=9">
+<link rel="stylesheet" href="css/AppDamage.css?v=9">
+<link rel="stylesheet" href="css/AppRoom.css?v=9">
+<link rel="stylesheet" href="css/AppRoomClient.css?v=9">
+<link rel="stylesheet" href="css/AppProfile.css?v=9">
 </head>
 <body>
 <div id="load"><div><div class="spin"></div><div id="loadtxt">Lade Daten …</div></div></div>
 <header>
   <div class="hin">
-    <div class="brand"><span class="logo">⚔️</span><span>Commander Tracker</span><span class="v2tag">Beta</span></div>
+    <div class="brand"><span class="logo">⚔️</span><span>Commander Tracker</span></div>
     <nav id="nav" class="seg"></nav>
     <div class="right">
       <button type="button" class="iconbtn" id="refreshBtn" title="Aktuellen Stand laden">↻</button>
@@ -54,27 +55,28 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="js/AppStyle.js?v=8"></script>
-<script src="js/AppCore.js?v=8"></script>
-<script src="js/AppData.js?v=8"></script>
-<script src="js/AppNav.js?v=8"></script>
-<script src="js/AppStats.js?v=8"></script>
-<script src="js/AppDash.js?v=8"></script>
-<script src="js/AppPlayers.js?v=8"></script>
-<script src="js/AppAdmin.js?v=8"></script>
-<script src="js/AppDecks.js?v=8"></script>
-<script src="js/AppVotes.js?v=8"></script>
-<script src="js/AppListCore.js?v=8"></script>
-<script src="js/AppListView.js?v=8"></script>
-<script src="js/AppListImport.js?v=8"></script>
-<script src="js/AppEntry.js?v=8"></script>
-<script src="js/AppHist.js?v=8"></script>
-<script src="js/AppLifeCore.js?v=8"></script>
-<script src="js/AppLife.js?v=8"></script>
-<script src="js/AppDamage.js?v=8"></script>
-<script src="js/AppRoom.js?v=8"></script>
-<script src="js/AppRoomClient.js?v=8"></script>
-<script src="js/AppInstall.js?v=8"></script>
+<script src="js/AppStyle.js?v=9"></script>
+<script src="js/AppCore.js?v=9"></script>
+<script src="js/AppData.js?v=9"></script>
+<script src="js/AppNav.js?v=9"></script>
+<script src="js/AppStats.js?v=9"></script>
+<script src="js/AppDash.js?v=9"></script>
+<script src="js/AppPlayers.js?v=9"></script>
+<script src="js/AppAdmin.js?v=9"></script>
+<script src="js/AppDecks.js?v=9"></script>
+<script src="js/AppVotes.js?v=9"></script>
+<script src="js/AppListCore.js?v=9"></script>
+<script src="js/AppListView.js?v=9"></script>
+<script src="js/AppListImport.js?v=9"></script>
+<script src="js/AppEntry.js?v=9"></script>
+<script src="js/AppHist.js?v=9"></script>
+<script src="js/AppLifeCore.js?v=9"></script>
+<script src="js/AppLife.js?v=9"></script>
+<script src="js/AppDamage.js?v=9"></script>
+<script src="js/AppRoom.js?v=9"></script>
+<script src="js/AppRoomClient.js?v=9"></script>
+<script src="js/AppInstall.js?v=9"></script>
+<script src="js/AppProfile.js?v=9"></script>
 <script>App.start();
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
