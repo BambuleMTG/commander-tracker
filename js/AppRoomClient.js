@@ -5,6 +5,47 @@
   var RC = null, RD = null, RDL = null, RS = null, IV = null, WL = null;
   var PT = {}, CANCEL = [], STUCK = 0, BOOTED = false, TTL = 6 * 3600000;
   var el = document.createElement('div'); el.id = 'rmc'; document.body.appendChild(el);
+  var FX = document.createElement('div'); FX.id = 'rcfx'; document.body.appendChild(FX);
+  var FXT = null;
+  function vibr(p){ try { if(navigator.vibrate) navigator.vibrate(p); } catch(e){} }
+  function fxHide(){ clearTimeout(FXT); FX.className = ''; FX.innerHTML = ''; }
+  /* Ausscheiden / Sieg erkennen: nur bei einer Änderung, nicht beim ersten Stand nach dem Verbinden */
+  function fxCheck(){
+    var s = RC.st; if(!s || !s.p || s.lobby || s.ended) return;
+    var me = s.p[RC.seat]; if(!me) return;
+    var out = !!me.out, win = s.win ? s.win.i : -1;
+    if(!RC.fx){ RC.fx = {out:out, win:win}; return; }
+    if(out && !RC.fx.out && win < 0) fxShow('ko');
+    if(win >= 0 && win !== RC.fx.win) fxShow(win === RC.seat ? 'win' : 'lose');
+    if(win < 0 && RC.fx.win >= 0) fxHide();
+    RC.fx = {out:out, win:win};
+  }
+  function fxShow(k){
+    var s = RC.st, me = s.p[RC.seat];
+    clearTimeout(FXT);
+    if(k === 'ko'){
+      vibr([300, 100, 300]);
+      FX.className = 'on ko';
+      FX.innerHTML = '<div class="fxko"><div class="fxsk">☠</div><b>Ausgeschieden</b><span>' + esc(me.why || '') + '</span></div>';
+      FXT = setTimeout(fxHide, 2800);
+      return;
+    }
+    var w = s.p[s.win.i];
+    if(k === 'win'){
+      var kills = s.p.filter(function(q){ return q.k === w.n; }).length;
+      vibr([100, 60, 100, 60, 300]);
+      FX.className = 'on';
+      FX.innerHTML = App.champHtml({n:w.n, deck:w.deck, art:w.art, alt:!s.win.auto, round:s.round, time:u.clock(s.tot || 0), kills:kills,
+        btns:'<button type="button" class="btn" data-rcfx="close">Schliessen</button>'});
+      App.confetti(FX.querySelector('.chcf'), [App.pcolor(w.n), '#00e0ff', '#ff3bd4', '#ffffff'], 5000);
+      return;
+    }
+    vibr(200);
+    FX.className = 'on lose';
+    FX.innerHTML = '<div class="fxlose"><div>🏆</div><b>' + esc(w.n) + ' gewinnt</b></div>';
+    FXT = setTimeout(fxHide, 3200);
+  }
+  FX.addEventListener('click', function(e){ if(e.target.closest('[data-rcfx]') || FX.classList.contains('lose')) fxHide(); });
 
   function saved(){ return App.store.json('ct_rc', null); }
   function setSaved(o){ App.store.setJson('ct_rc', o); }
@@ -188,7 +229,7 @@
     unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
-    RC = null; RD = null; RS = null;
+    RC = null; RD = null; RS = null; fxHide();
     if(App.sheet.isOpen()) App.sheet.close();
     el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
     if(WL){ try { WL.release(); } catch(e){} WL = null; }
@@ -206,6 +247,7 @@
       try { RC.st = JSON.parse(r.j); } catch(e){ return; }
       RC.v = r.v; RC.recvAt = Date.now();
     }
+    fxCheck();
     var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
     if(!RC.st.ended && RC.st.p){

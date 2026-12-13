@@ -74,3 +74,15 @@
   @keyframes rcspin{to{transform:rotate(360deg)}}
   .rcphoto{display:block;width:100%;margin-top:8px;text-align:center;cursor:pointer;box-sizing:border-box}
   .rcphoto.rcbig{padding:15px;font-size:17px;background:var(--acc);color:var(--on,#000);border-color:var(--acc)}
+
+  /* Ausscheiden / Sieg auf dem eigenen Handy */
+  #rcfx{display:none;position:fixed;inset:0;z-index:400}
+  #rcfx.on{display:block}
+  #rcfx.ko,#rcfx.lose{display:flex;align-items:center;justify-content:center;background:rgba(6,8,12,.82)}
+  .fxko{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:24px;animation:lfko 1.25s cubic-bezier(.4,0,.2,1) both}
+  .fxsk{font-size:88px;filter:drop-shadow(0 0 18px #ff3bd4)}
+  .fxko b{font-family:var(--fd,inherit);font-size:40px;letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 0 16px #ff3bd4}
+  .fxko span{color:#aab;font-size:15px;max-width:280px}
+  .fxlose{display:flex;flex-direction:column;align-items:center;gap:6px;animation:chin .4s both}
+  .fxlose div{font-size:64px} .fxlose b{font-family:var(--fd,inherit);font-size:30px;color:var(--acc,#00e0ff);text-transform:uppercase;letter-spacing:.08em}
+  @media (prefers-reduced-motion:reduce){ .fxko,.fxlose{animation:none} }

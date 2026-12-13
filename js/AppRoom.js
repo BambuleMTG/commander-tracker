@@ -49,7 +49,7 @@
         var d = App.deck(p.deck);
         return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', life:p.life,
           poi:p.poi || 0, tax:p.tax || 0, en:p.en || 0, exp:p.exp || 0, rad:p.rad || 0, cmd:p.cmd || {},
-          out:p.out || null, why:p.why || '', src:LF.sources(i)};
+          out:p.out || null, why:p.why || '', k:p.killer || '', src:LF.sources(i)};
       })};
   }
   function sig(v){ var c = Object.assign({}, v); delete c.el; delete c.v; return JSON.stringify(c); }

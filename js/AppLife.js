@@ -77,14 +77,53 @@
     }
     return h;
   }
+  /* ---------- Champion-Bildschirm und Ausscheiden ---------- */
+  var CH = {key:'', html:'', fresh:false}, LOVH = null, OUTS = null;
+  function champ(){
+    var G = LF.G, i = G.win.i, p = G.p[i], d = App.deck(p.deck), art = d && d.Commander ? App.artUrl(d.Commander) : '';
+    var kills = G.p.filter(function(q){ return q.killer === p.n; }).length;
+    var t = $('#life .lt[data-i="' + i + '"]'), rot = t && +t.getAttribute('data-rot') === 180 ? 180 : 0;
+    return App.champHtml({n:p.n, deck:d ? d.Name : '', art:art, alt:!G.win.auto, round:G.round, time:u.clock((G.pauseAt || Date.now()) - G.t0), kills:kills, rot:rot,
+      btns:'<button type="button" class="btn" data-lx="send">🏁 Zur Zusammenfassung</button><button type="button" class="btn sec" data-lx="undo">↶ Rückgängig</button>'});
+  }
+  /* Overlay nur neu schreiben, wenn sich etwas geändert hat */
+  function paintLov(){
+    var o = $('#lov'); if(!o || !LF.G) return;
+    var h = overlay();
+    if(h !== LOVH){ o.innerHTML = h; LOVH = h; }
+    if(CH.fresh && LF.G.win){
+      CH.fresh = false;
+      var p = LF.G.p[LF.G.win.i];
+      vib([100, 60, 100, 60, 300]);
+      App.confetti(o.querySelector('.chcf'), [App.pcolor(p.n), '#00e0ff', '#ff3bd4', '#ffffff'], 5000);
+    }
+  }
+  /* Neu ausgeschiedene Spieler: Glitch-Abschaltung (nicht beim Öffnen/Neuladen) */
+  function fx(){
+    var G = LF.G; if(!G) return;
+    var first = OUTS === null; if(first) OUTS = {};
+    G.p.forEach(function(p, i){
+      if(p.out && !OUTS[i]){ OUTS[i] = true; if(!first) ko(i); }
+      else if(!p.out && OUTS[i]) delete OUTS[i];
+    });
+  }
+  function ko(i){
+    var t = $('#life .lt[data-i="' + i + '"]'); if(!t) return;
+    t.classList.remove('ko'); void t.offsetWidth; t.classList.add('ko');
+    vib([80, 40, 220]);
+    setTimeout(function(){ var x = $('#life .lt[data-i="' + i + '"]'); if(x) x.classList.remove('ko'); }, 1300);
+  }
+
   function overlay(){
     var G = LF.G;
     if(G.pauseAt && !G.pauseAuto) return '<div class="lov"><div class="lovc"><div class="big">⏸</div><b>Pausiert</b>' +
       '<button type="button" class="btn" data-lx="resume">Weiter</button></div></div>';
-    if(G.win) return '<div class="lov"><div class="lovc"><div class="big">🏆</div><b>' + esc(G.p[G.win.i].n) + ' gewinnt' +
-      (G.win.auto ? '' : ' (Alternativsieg)') + '</b><div class="mut" style="font-size:13px;margin:2px 0 12px">Runde ' + G.round + ' · ' +
-      u.clock((G.pauseAt || Date.now()) - G.t0) + '</div><button type="button" class="btn" data-lx="send">🏁 Zur Zusammenfassung</button>' +
-      '<button type="button" class="btn sec" data-lx="undo" style="margin-top:6px">↶ Rückgängig</button></div></div>';
+    if(G.win){
+      var key = G.win.i + '|' + (G.win.auto ? 1 : 0);
+      if(CH.key !== key) CH = {key:key, html:champ(), fresh:true};
+      return CH.html;
+    }
+    CH = {key:'', html:'', fresh:false};
     return '';
   }
 
@@ -106,9 +145,9 @@
     h += '</div><div class="lhub" id="lhub"><button type="button" data-lx="undo" aria-label="Rückgängig">↶</button>' +
       '<span class="lclk" data-lx="menu"><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ↺' : '') + '</small></span>' +
       '<button type="button" data-lx="menu" aria-label="Menü">⚙︎</button>' + H.hub.map(function(f){ return f() || ''; }).join('') + '</div>' +
-      '<div id="lov">' + overlay() + '</div>';
-    el.innerHTML = h;
-    size(); hub(); fit();
+      '<div id="lov"></div>';
+    el.innerHTML = h; LOVH = null;
+    size(); hub(); fit(); paintLov(); fx();
   }
   function refresh(noSheet){
     if(!ON) return;
@@ -121,9 +160,9 @@
       r.className = cls(i);
       r.querySelector('.ldyn').innerHTML = dyn(i);
     });
-    var o = $('#lov'); if(o) o.innerHTML = overlay();
+    paintLov();
     clk();
-    fit();
+    fit(); fx();
     if(!noSheet && SH && App.sheet.key() === SH.key) reopen();
   }
   function clk(){
@@ -295,6 +334,7 @@
 
   function show(){
     if(!LF.G) return;
+    OUTS = null; CH = {key:'', html:'', fresh:false};   /* beim Öffnen keine Animationen für alten Stand */
     if(LF.G.lobby){ App.show('new'); return; }   /* Lobby läuft im Tab „Spiel“ */
     if(LF.G.pauseAt && LF.G.pauseAuto) LF.resume();
     ON = true;
@@ -506,4 +546,40 @@
     if(BACK) return; BACK = true;
     if(!ON && LF.G && App.store.get('ct_lon')) setTimeout(function(){ if(!ON && LF.G) show(); }, 300);
   });
+
+  App.champHtml = function(o){
+    return '<div class="champ" style="--pc:' + App.pcolor(o.n) + '"><div class="chbg"' +
+      (o.art ? ' style="background-image:url(\'' + esc(o.art).replace(/'/g, '%27') + '\')"' : '') + '></div><div class="chsh"></div><canvas class="chcf"></canvas>' +
+      '<div class="chc" style="transform:rotate(' + (o.rot || 0) + 'deg)"><div class="chtag">Sieg</div>' + App.avatar(o.n, 'lg') +
+      '<div class="chname">' + esc(o.n) + '</div>' + (o.deck ? '<div class="chdeck">' + esc(o.deck) + (o.alt ? ' · Alternativsieg' : '') + '</div>' : (o.alt ? '<div class="chdeck">Alternativsieg</div>' : '')) +
+      '<div class="chst"><div><b>' + o.round + '</b><span>Runden</span></div><div><b>' + o.time + '</b><span>Spielzeit</span></div><div><b>' + o.kills + '</b><span>Kills</span></div></div>' +
+      (o.btns || '') + '</div></div>';
+  };
+  /* Konfetti auf einer Leinwand; respektiert „Bewegung reduzieren“ */
+  App.confetti = function(cv, colors, ms){
+    if(!cv || !cv.getContext) return;
+    try { if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch(e){}
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+    if(!W || !H) return;
+    cv.width = W * dpr; cv.height = H * dpr;
+    var x = cv.getContext('2d'); x.scale(dpr, dpr);
+    var P = [], end = Date.now() + (ms || 4000), N = Math.max(60, Math.min(170, Math.round(W * H / 4500))), k = 0;
+    function add(n){
+      for(var i = 0; i < n; i++, k++) P.push({x:Math.random() * W, y:-20 - Math.random() * H * 0.6, vx:(Math.random() - .5) * 2.6, vy:1.6 + Math.random() * 3,
+        r:Math.random() * 6.28, vr:(Math.random() - .5) * .3, s:5 + Math.random() * 8, c:colors[k % colors.length]});
+    }
+    add(N);
+    (function frame(){
+      if(!cv.isConnected) return;
+      x.clearRect(0, 0, W, H);
+      var now = Date.now();
+      if(now < end) add(2);
+      P.forEach(function(p){
+        p.x += p.vx; p.y += p.vy; p.vy += .025; p.r += p.vr;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore();
+      });
+      P = P.filter(function(p){ return p.y < H + 30; });
+      if(P.length || now < end) requestAnimationFrame(frame); else x.clearRect(0, 0, W, H);
+    })();
+  };
 })();

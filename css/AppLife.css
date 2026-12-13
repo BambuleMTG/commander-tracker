@@ -91,3 +91,40 @@
   #life .lt.roll .lr{box-shadow:inset 0 0 0 5px var(--acc2,#ff3bd4),inset 0 0 60px rgba(255,59,212,.55);filter:brightness(1.25)}
   #life.rolled .lt.roll .lr{animation:lfwin .35s ease-in-out 3}
   @keyframes lfwin{50%{box-shadow:inset 0 0 0 9px var(--acc,#00e0ff),inset 0 0 90px rgba(0,224,255,.8);filter:brightness(1.45)}}
+
+  /* Ausscheiden: Glitch, dann Abschalten wie ein Röhrenbildschirm */
+  #life .lt.ko{animation:lfko 1.25s cubic-bezier(.4,0,.2,1) both;z-index:3}
+  @keyframes lfko{
+    0%{transform:none;filter:none;opacity:1}
+    6%{transform:translate(-6px,2px) skewX(6deg);filter:drop-shadow(-5px 0 #ff3bd4) drop-shadow(5px 0 #00e0ff) brightness(1.4)}
+    12%{transform:translate(5px,-3px) skewX(-8deg);filter:drop-shadow(6px 0 #ff3bd4) drop-shadow(-6px 0 #00e0ff) hue-rotate(60deg)}
+    18%{transform:translate(-3px,0);filter:drop-shadow(-3px 0 #ff3bd4) drop-shadow(3px 0 #00e0ff) brightness(.6)}
+    24%{transform:translate(4px,1px) skewX(4deg);filter:drop-shadow(4px 0 #ff3bd4) drop-shadow(-4px 0 #00e0ff) brightness(1.8)}
+    32%{transform:none;filter:brightness(1.2)}
+    48%{transform:scale(1,.015);filter:brightness(4)}
+    58%{transform:scale(.02,.015);filter:brightness(6)}
+    64%{transform:scale(0,0);opacity:1}
+    72%{transform:scale(.7);opacity:0}
+    100%{transform:none;opacity:1;filter:none}
+  }
+
+  /* Sieg: Champion-Bildschirm */
+  .champ{position:absolute;inset:0;z-index:7;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:chin .5s .6s both;background:#06080c}
+  @keyframes chin{from{opacity:0}to{opacity:1}}
+  .chbg{position:absolute;inset:-6%;background:#06080c center/cover no-repeat;animation:chzoom 16s ease-out both;filter:saturate(1.2)}
+  @keyframes chzoom{from{transform:scale(1)}to{transform:scale(1.2)}}
+  .chsh{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(6,8,12,.2),rgba(6,8,12,.88) 72%);box-shadow:inset 0 0 0 4px var(--pc),inset 0 0 90px var(--pc)}
+  .chcf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .chc{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 26px;max-width:92%;text-align:center}
+  .chtag{font-family:var(--fd,inherit);font-weight:700;font-size:clamp(56px,17vmin,130px);line-height:.9;letter-spacing:.14em;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 18px var(--acc,#00e0ff),0 0 42px var(--acc,#00e0ff);animation:chpulse 1.8s ease-in-out infinite;margin-bottom:6px}
+  @keyframes chpulse{50%{text-shadow:0 0 24px var(--acc2,#ff3bd4),0 0 60px var(--acc2,#ff3bd4)}}
+  .chc .pfav{box-shadow:0 0 0 3px var(--pc),0 0 26px var(--pc)}
+  .chname{font-family:var(--fd,inherit);font-weight:700;font-size:32px;color:#fff;letter-spacing:.04em;text-shadow:0 2px 8px #000}
+  .chdeck{color:#dfefff;opacity:.85;font-size:14px;margin-top:-6px;text-shadow:0 1px 4px #000}
+  .chst{display:flex;gap:10px;margin:8px 0 10px}
+  .chst div{background:rgba(6,8,12,.7);border:1px solid rgba(0,224,255,.35);border-radius:12px;padding:8px 12px;min-width:72px}
+  .chst b{display:block;font-family:var(--fd,inherit);font-size:22px;color:var(--acc,#00e0ff)}
+  .chst span{font-size:10.5px;color:#aab;text-transform:uppercase;letter-spacing:.08em}
+  .chc .btn{width:100%;max-width:300px;margin-top:2px}
+  @media (prefers-reduced-motion:reduce){ #life .lt.ko,.chbg,.chtag,.champ{animation:none} }
