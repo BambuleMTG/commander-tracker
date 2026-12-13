@@ -63,11 +63,11 @@
   function dyn(i){
     var G = LF.G, p = G.p[i], dl = LF.LD[i];
     var h = '<div class="lnm"><span class="pdot" style="background:' + App.pcolor(p.n) + '"></span>' + esc(p.n) +
-      (G.mon === i ? ' 👑' : '') + (G.ini === i ? ' 🗺️' : '') + (G.win && G.win.i === i ? ' 🏆' : '') +
+      (G.mon === i ? ' 👑' : '') + (G.ini === i ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + (G.win && G.win.i === i ? ' 🏆' : '') +
       H.badge.map(function(f){ return f(i) || ''; }).join('') + '</div>' +
       '<div class="lmain"><div class="lf">' + p.life + '</div>' +
       '<div class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '') + dl.v : '') + '</div>' +
-      counters(i) + (p.out ? '<div class="lwhy">☠ ' + esc(p.why) + '</div>' : '') + '</div>' +
+      counters(i) + (p.out ? '<div class="lwhy">☠ ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">🛡️ Kann nicht verlieren</div>' : '') + '</div>' +
       '<button type="button" class="lb l" data-lx="cmd|' + i + '" aria-label="Commander-Schaden">⚔️</button>' +
       '<button type="button" class="lb r" data-lx="pl|' + i + '" aria-label="Mehr">⋯</button>';
     if(isAct(i)){
@@ -257,6 +257,8 @@
       '<button type="button" class="opt' + (G.mon === i ? ' sel' : '') + '" data-lx="mon|' + i + '">👑 Monarch' + (G.mon === i ? ' ✓' : '') + '</button>' +
       '<button type="button" class="opt' + (G.ini === i ? ' sel' : '') + '" data-lx="ini|' + i + '">🗺️ Initiative' + (G.ini === i ? ' ✓' : '') + '</button>' +
       '<button type="button" class="opt" data-lx="act|' + i + '">▶ Ist jetzt am Zug</button>' +
+      '<button type="button" class="opt' + (p.safe ? ' sel' : '') + '" data-lx="safe|' + i + '">🛡️ Kann nicht verlieren' + (p.safe ? ' ✓' : '') +
+        '<div class="mut" style="font-size:12px;font-weight:400">z. B. Platinum Angel, Phyrexian Unlife: Leben darf unter 0, kein Ausscheiden</div></button>' +
       '<button type="button" class="opt" data-lx="out|' + i + '">' +
         (p.out === 'manual' ? '↩ Wieder ins Spiel' : p.out ? '☠ Ausgeschieden: ' + esc(p.why) : '🏳️ Aufgegeben / ausgeschieden') + '</button>' +
       '<button type="button" class="opt" data-lx="win|' + i + '">🏆 ' + (mine ? 'Sieg zurücknehmen' : 'Hat gewonnen (z. B. Alternativsieg)') + '</button>');
@@ -502,6 +504,10 @@
       case 'dodiscard': App.sheet.close(); LF.discard(); App.emit('lifeEnded'); return close();
       case 'hide': return close();
       case 'mon': case 'ini': return LF.toggle(x, n);
+      case 'safe':
+        LF.toggleSafe(n);
+        if(LF.G.p[n].out) App.toast(LF.G.p[n].n + ' ist ausgeschieden (' + LF.G.p[n].why + ').');
+        return playerSheet(n);
       case 'act': if(!LF.setAct(n)) return App.toast(G.p[n].n + ' ist ausgeschieden.'); return App.sheet.close();
       case 'out':
         if(!LF.concede(n)) App.toast(G.p[n].n + ' ist ausgeschieden (' + G.p[n].why + '). Zum Korrigieren den Wert ändern oder ↶ nutzen.');

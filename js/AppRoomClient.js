@@ -290,6 +290,7 @@
   function local(v, a){
     var me = v.p[RC.seat]; if(!me) return;
     if(a.t === 'life') me.life += a.d;
+    else if(a.t === 'safe') me.safe = !me.safe;
     else if(a.t === 'cnt') me[a.k] = Math.max(0, (me[a.k] || 0) + a.d);
     else if(a.t === 'cmd'){
       var q = v.p[a.j], src = q && (q.src || [])[a.s || 0]; if(!src) return;
@@ -364,7 +365,7 @@
         var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" : '';
         return '<div class="rco' + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '"><div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
-          App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' 👑' : '') + (v.ini === j ? ' 🗺️' : '') + ((v.con || {})[j] ? ' 📱' : '') + '</div>' +
+          App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' 👑' : '') + (v.ini === j ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + ((v.con || {})[j] ? ' 📱' : '') + '</div>' +
           '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">🧪 ' + p.poi + '</span>' : '') +
           (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">⚔️ ' + mx + '</span>' : '') + (p.out ? '<span>☠</span>' : '') + '</div></div></div>';
       }).join('') + '</div>';
@@ -400,7 +401,7 @@
     var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" : '';
     h += '<div class="rcme' + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '"><div class="sh"></div>' +
       '<div class="rcpad m" data-rcl="-1"><i>−</i></div><div class="rcpad p" data-rcl="1"><i>+</i></div>' +
-      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' 👑' : '') + (v.ini === RC.seat ? ' 🗺️' : '') + '</div>' +
+      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' 👑' : '') + (v.ini === RC.seat ? ' 🗺️' : '') + (me.safe ? ' 🛡️' : '') + '</div>' +
       '<div class="lf">' + me.life + '</div>' +
       (me.out ? '<div class="why">☠ ' + esc(me.why) + '</div>' : (cnt ? '' : '<div class="dk">' + esc(me.deck) + '</div>')) +
       (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
@@ -554,6 +555,8 @@
       '<div style="height:10px"></div>' +
       (me.out || v.win ? '' : '<button type="button" class="opt add" data-rcx="dmg">💥 Schaden austeilen</button>') +
       '<button type="button" class="opt" data-rcx="cmd">⚔️ Commander-Schaden erhalten</button>' +
+      (me.out ? '' : '<button type="button" class="opt' + (me.safe ? ' sel' : '') + '" data-rcx="safe">🛡️ Kann nicht verlieren' + (me.safe ? ' ✓' : '') +
+        '<div class="mut" style="font-size:12px;font-weight:400">z. B. Platinum Angel: Leben darf unter 0</div></button>') +
       (me.out === 'auto' ? '' : '<button type="button" class="opt" data-rcx="out">' + (me.out ? '↩ Wieder ins Spiel' : '🏳️ Aufgegeben / ausgeschieden') + '</button>') +
       '<button type="button" class="opt" data-rcx="forget">🔌 Verbindung trennen</button>', {key:'rc-menu', onClose:function(){ RS = null; }});
   }
@@ -660,6 +663,7 @@
       if(x === 'forget') return leave(true);
       if(x === 'next') return act({t:'next'});
       if(x === 'out'){ App.sheet.close(); return act({t:'out'}); }
+      if(x === 'safe'){ App.sheet.close(); return act({t:'safe'}); }
       if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();
       if(x === 'cmd') return cmdSheet();

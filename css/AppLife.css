@@ -128,3 +128,5 @@
   .chst span{font-size:10.5px;color:#aab;text-transform:uppercase;letter-spacing:.08em}
   .chc .btn{width:100%;max-width:300px;margin-top:2px}
   @media (prefers-reduced-motion:reduce){ #life .lt.ko,.chbg,.chtag,.champ{animation:none} }
+
+  #life .lwhy.lsafe{color:var(--acc,#00e0ff)}

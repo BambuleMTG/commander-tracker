@@ -104,6 +104,7 @@
     BT[i] = setTimeout(function(){ delete LF.LD[i]; changed(true); }, 1700);
   }
   function reason(p){
+    if(p.safe) return '';   /* „Kann nicht verlieren“ (z. B. Platinum Angel): kein automatisches Ausscheiden */
     if(p.life <= 0) return 'Leben auf 0';
     if(p.poi >= 10) return '10 Giftmarken';
     for(var k in p.cmd){ if(p.cmd[k] >= 21) return '21 Commander-Schaden von ' + k; }
@@ -229,6 +230,8 @@
     if(!G.win) LF.check(); else { LF.save(); changed(); }
   };
   LF.reverse = function(){ var G = LF.G; if(!G) return; LF.snap(); G.rev = !G.rev; LF.save(); changed(); };
+  /* Schutz an/aus; beim Ausschalten wird sofort geprüft (Leben ≤ 0 → scheidet aus) */
+  LF.toggleSafe = function(i){ var p = LF.G.p[i]; if(!p) return; LF.snap(); p.safe = !p.safe; if(!p.safe) delete p.safe; LF.check(); };
   LF.toggle = function(k, i){ LF.snap(); LF.G[k] = LF.G[k] === i ? null : i; LF.save(); changed(); };
 
    

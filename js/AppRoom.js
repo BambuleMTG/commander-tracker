@@ -49,7 +49,7 @@
         var d = App.deck(p.deck);
         return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', life:p.life,
           poi:p.poi || 0, tax:p.tax || 0, en:p.en || 0, exp:p.exp || 0, rad:p.rad || 0, cmd:p.cmd || {},
-          out:p.out || null, why:p.why || '', k:p.killer || '', src:LF.sources(i)};
+          out:p.out || null, why:p.why || '', k:p.killer || '', safe:!!p.safe, src:LF.sources(i)};
       })};
   }
   function sig(v){ var c = Object.assign({}, v); delete c.el; delete c.v; return JSON.stringify(c); }
@@ -141,6 +141,7 @@
     else if(a.t === 'dmg') LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll});
     else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())) LF.next(); }
     else if(a.t === 'out') LF.concede(i);
+    else if(a.t === 'safe') LF.toggleSafe(i);
   }
 
    
