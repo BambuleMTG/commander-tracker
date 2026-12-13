@@ -66,3 +66,18 @@
   /* Historie: Spiel antippbar */
   .hg[data-gd]{cursor:pointer}
   .hgo{margin-left:auto;font-size:12px;color:var(--acc);white-space:nowrap;align-self:center}
+
+  /* Direktvergleich: Seite A = Cyan, Seite B = Magenta (wie der Balken), Namen zentriert in Rajdhani */
+  .cmphead select{font-family:var(--fd);font-weight:700;font-size:20px;letter-spacing:.04em;text-align:center;text-align-last:center;
+    padding:6px 30px;min-width:130px;background-position:right 10px center}
+  .cmphead .ca select{color:var(--acc);border-color:rgba(0,224,255,.45)}
+  .cmphead .cb select{color:var(--acc2);border-color:rgba(255,59,212,.45)}
+  .cmphead .ca .pfav{box-shadow:0 0 0 3px var(--acc),0 0 18px rgba(0,224,255,.5)}
+  .cmphead .cb .pfav{box-shadow:0 0 0 3px var(--acc2),0 0 18px rgba(255,59,212,.5)}
+  .duel > b.da{color:var(--acc)} .duel > b.db{color:var(--acc2)}
+  .duel > b.lose{opacity:.45}
+  /* Wer haut wen: Bilder mittig in den Spalten, Namen unter dem Bild zentriert */
+  .mx th .pfav{margin:0 auto}
+  .mx th:first-child{text-align:center}
+  .mxr{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .mx .mxn{margin-left:0;font-family:var(--fd);font-size:12px;letter-spacing:.05em;text-transform:uppercase}

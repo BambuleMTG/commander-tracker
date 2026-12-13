@@ -52,7 +52,7 @@
     return '<div class="mxwrap"><table class="mx"><tr><th class="mxc">von ↓<br>an →</th>' + names.map(function(n){
         return '<th title="' + esc(n) + '">' + App.avatar(n, 'sm') + '</th>';
       }).join('') + '</tr>' + names.map(function(a){
-        return '<tr><th>' + App.avatar(a, 'sm') + '<span class="mxn">' + esc(a) + '</span></th>' + names.map(function(b){
+        return '<tr><th><div class="mxr">' + App.avatar(a, 'sm') + '<span class="mxn">' + esc(a) + '</span></div></th>' + names.map(function(b){
           if(a === b) return '<td class="self"></td>';
           var c = vals[a + '|' + b];
           if(!c || (!c.v && !c.k)) return '<td class="mut">·</td>';
@@ -271,11 +271,11 @@
     function opt(id, cur){ return '<select id="' + id + '">' + act.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
     function duel(label, a, b, fa, fb){
       var t = a + b, wa = t ? a / t : .5;
-      return '<div class="duel"><b class="' + (a > b ? 'win' : '') + '">' + (fa || a) + '</b><div class="dmid"><span>' + label + '</span><div class="dbar"><i style="width:' +
-        Math.round(wa * 100) + '%"></i></div></div><b class="' + (b > a ? 'win' : '') + '">' + (fb || b) + '</b></div>';
+      return '<div class="duel"><b class="da' + (a > b ? ' win' : a < b ? ' lose' : '') + '">' + (fa || a) + '</b><div class="dmid"><span>' + label + '</span><div class="dbar"><i style="width:' +
+        Math.round(wa * 100) + '%"></i></div></div><b class="db' + (b > a ? ' win' : b < a ? ' lose' : '') + '">' + (fb || b) + '</b></div>';
     }
     var pa = S.P[A], pb = S.P[B];
-    return '<div class="card"><h2>⚔️ Direktvergleich</h2><div class="cmphead"><div>' + App.avatar(A, 'lg') + opt('cmpa', A) + '</div><span class="vs">VS</span><div>' +
+    return '<div class="card"><h2>⚔️ Direktvergleich</h2><div class="cmphead"><div class="ca">' + App.avatar(A, 'lg') + opt('cmpa', A) + '</div><span class="vs">VS</span><div class="cb">' +
       App.avatar(B, 'lg') + opt('cmpb', B) + '</div></div>' +
       (r.g ? '<div class="hint" style="text-align:center">' + r.g + ' gemeinsame Spiele</div>' +
         duel('Vor dem anderen', r.a, r.b) + duel('Siege', r.wa, r.wb) +
