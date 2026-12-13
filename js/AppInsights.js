@@ -268,7 +268,8 @@
       if(x[1] === A && x[2] === B){ if(x[3] === 'kill') r.ka += n; else if(hdmg(x[3])) r.da += n; }
       if(x[1] === B && x[2] === A){ if(x[3] === 'kill') r.kb += n; else if(hdmg(x[3])) r.db += n; }
     });
-    function opt(id, cur){ return '<select id="' + id + '">' + act.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+    /* Sichtbar ist ein zentrierter Knopf; die echte Auswahl liegt unsichtbar darüber (Browser zentrieren <select>-Text nicht zuverlässig) */
+    function opt(id, cur){ return '<label class="cmpsel"><span>' + esc(cur) + '</span><select id="' + id + '" aria-label="Spieler wählen">' + act.map(function(n){ return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></label>'; }
     function duel(label, a, b, fa, fb){
       var t = a + b, wa = t ? a / t : .5;
       return '<div class="duel"><b class="da' + (a > b ? ' win' : a < b ? ' lose' : '') + '">' + (fa || a) + '</b><div class="dmid"><span>' + label + '</span><div class="dbar"><i style="width:' +
