@@ -55,7 +55,9 @@
   function sig(v){ var c = Object.assign({}, v); delete c.el; delete c.v; return JSON.stringify(c); }
 
    
+  var APPLYING = false;   /* während Handy-Aktionen angewendet werden: erst senden, wenn auch die Quittung steht */
   function push(){
+    if(APPLYING) return;
     if(!RM) return;
     if(PUSH.busy){ PUSH.again = true; return; }
     if(!RM.names && LF.G) RM.names = names();
@@ -107,6 +109,7 @@
   function process(){
     if(!RM || !LF.G) return false;
     var applied = false, con = {}, now = R.now(), q = LIS.q || {};
+    APPLYING = true;
     Object.keys(q).forEach(function(k){
       var i = +k, o = q[k], list = [];
       if(!o || !LF.G || !LF.G.p[i]) return;
@@ -123,6 +126,7 @@
       var ks = Object.keys(ak);
       if(ks.length > 3){ ks.sort(function(x, y){ return ak[x].t - ak[y].t; }); delete ak[ks[0]]; }
     });
+    APPLYING = false;
     var changed = JSON.stringify(con) !== JSON.stringify(RM.con);
     RM.con = con;
     if(applied) save();
