@@ -375,28 +375,63 @@
     CUR = {st:st, o:o, rr:rr};
     var hl = o.edit ? null : highlights(st), rd = String(st.rounds || '').trim();
     if(st.first && idx(st, st.first) < 0) st.first = '';
-    App.sheet.open('<h2>🏁 Zusammenfassung</h2><div class="sumhead">' +
+    var elo = eloPreview(st, pl, n1);
+    var winners = st.rank.filter(function(nm){ return pl[nm] === 1; });
+    /* Sieger-Karte: Commander-Bild, Neon-Rahmen in Spielerfarbe */
+    var w0 = winners[0], wd = w0 ? App.deck(st.seats[idx(st, w0)].d) : null;
+    var art = wd && wd.Commander ? App.artUrl(wd.Commander) : '';
+    var h = '<h2>🏁 Spielende</h2><div class="sm"><div class="smhero" style="--pc:' + App.pcolor(w0 || '') + '">' +
+      (art ? '<div class="smart" style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"></div>' : '') + '<div class="smsh"></div>' +
+      '<div class="smin"><div class="smtag">' + (winners.length > 1 ? 'Unentschieden' : 'Sieger') + '</div>' +
+      '<div class="smwin">' + winners.map(function(nm){ return '<span>' + App.avatar(nm, 'md') + '<b>' + esc(nm) + '</b></span>'; }).join('') + '</div>' +
+      (winners.length === 1 && wd ? '<div class="smdeck">' + esc(wd.Name) + '</div>' : '') +
+      (elo && winners.length === 1 && elo[w0] ? '<div class="smelo">' + sgn(elo[w0]) + ' Elo</div>' : '') + '</div></div>';
+    /* Eckdaten */
+    h += '<div class="smstats">' +
       '<div><b>' + esc(fdate(st.date)) + '</b><span>Datum</span></div>' +
-      '<div><b>' + st.seats.length + '</b><span>Spieler</span></div>' +
       '<div><b>' + (rd ? esc(rd) : '–') + '</b><span>Runden</span></div>' +
-      '<div><b>' + (st.dur > 0 ? App.gdur(st.dur) : '–') + '</b><span>Dauer</span></div></div>' +
-      st.rank.map(function(nm){
-        var si = idx(st, nm), d = App.deck(st.seats[si].d), p = pl[nm], x = hl && hl.per[nm];
-        return '<div class="sumrow"><b style="width:34px;font-size:18px">' + (MED[p - 1] || p + '.') + '</b><span style="flex:1">' + App.pname(nm) +
-          '<div class="mut" style="font-size:12.5px">' + esc(d ? d.Name : '') + ' · Sitz ' + (si + 1) +
-          (x && x.n ? ' · Ø Zug ' + App.dur(x.s / x.n) : '') + '</div></span>' +
-          (p === 1 && n1 > 1 ? '<span class="mut">Unentschieden</span>' : '') + '</div>';
-      }).join('') +
-      (st.first ? '<div class="hint" style="margin-top:8px">🎲 Begonnen hat <b>' + esc(st.first) + '</b></div>' : '') +
-      (hl && hl.lines.length ? '<div class="sumhl">' + hl.lines.join('') + '</div>' : '') +
-      (String(st.notes || '').trim() ? '<div class="hint" style="margin-top:10px">📝 ' + esc(st.notes) + '</div>' : '') +
-      '<button type="button" class="btn esave" data-es="save" style="margin-top:14px">' + (o.edit ? 'Änderungen speichern' : '💾 Speichern') + '</button>' +
-      '<button type="button" class="btn sec" data-shx="1" style="width:100%;margin-top:8px">✏️ Noch etwas ändern</button>', {key:'esum'});
+      '<div><b>' + (st.dur > 0 ? App.gdur(st.dur) : '–') + '</b><span>Dauer</span></div>' +
+      '<div><b>' + (st.first ? esc(st.first) : '–') + '</b><span>Begonnen</span></div></div>';
+    /* Platzierungen */
+    h += '<div class="smlist">' + st.rank.map(function(nm){
+      var si = idx(st, nm), d = App.deck(st.seats[si].d), p = pl[nm], x = hl && hl.per[nm], e = elo && typeof elo[nm] === 'number' ? Math.round(elo[nm]) : null;
+      return '<div class="smrow p' + Math.min(p, 4) + '" style="--pc:' + App.pcolor(nm) + '"><div class="smpl">' + p + '</div>' + App.avatar(nm, 'sm') +
+        '<div class="smnm"><b>' + esc(nm) + '</b><span>' + esc(d ? d.Name : '') + '</span>' +
+        '<small>Sitz ' + (si + 1) + (x && x.n ? ' · Ø Zug ' + App.dur(x.s / x.n) : '') + '</small></div>' +
+        (e !== null && e !== undefined ? '<div class="smd ' + (e > 0 ? 'up' : e < 0 ? 'dn' : '') + '">' + sgn(e) + '<small>Elo</small></div>' : '') + '</div>';
+    }).join('') + '</div>';
+    /* Höhepunkte */
+    if(hl && hl.cards.length) h += '<div class="smsec">Höhepunkte</div><div class="smhl">' + hl.cards.join('') + '</div>';
+    if(String(st.notes || '').trim()) h += '<div class="smnote">📝 ' + esc(st.notes) + '</div>';
+    h += '<div class="smbtn"><button type="button" class="btn esave" data-es="save">' + (o.edit ? 'Änderungen speichern' : '💾 Spiel speichern') + '</button>' +
+      '<button type="button" class="btn sec" data-shx="1">✏️ Noch etwas ändern</button></div></div>';
+    App.sheet.open(h, {key:'esum'});
+  }
+  function sgn(v){ v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v); }
+  /* Elo-Änderung vorab: Statistik mit diesem Spiel zusätzlich rechnen */
+  function eloPreview(st, pl, n1){
+    try {
+      if(!App.computeStats || !App.D) return null;
+      var gid = st.id || '__preview', D = {};
+      Object.keys(App.D).forEach(function(k){ D[k] = App.D[k]; });
+      D.games = App.D.games.filter(function(g){ return g.GameID !== gid; }).concat([{GameID:gid, Date:st.date, Players:String(st.seats.length), Rounds:String(st.rounds || ''), Notes:'', CreatedAt:new Date().toISOString(), Duration:0, First:0}]);
+      D.participants = App.D.participants.filter(function(p){ return p.GameID !== gid; }).concat(st.seats.map(function(s, i){
+        var p = pl[s.p];
+        return {GameID:gid, Player:s.p, DeckID:s.d, Seat:String(i + 1), Result:p === 1 ? (n1 > 1 ? 'draw' : 'win') : 'loss', Place:String(p)};
+      }));
+      var S = App.computeStats(D), out = {};
+      st.seats.forEach(function(s){
+        var P = S.P[s.p], hh = P && P.hist ? P.hist.filter(function(x){ return x.gid === gid; })[0] : null;
+        out[s.p] = hh && typeof hh.d === 'number' ? hh.d : null;
+      });
+      return out;
+    } catch(e){ return null; }
   }
   /* Höhepunkte aus den Lebenszähler-Daten (Zugzeiten, Schaden), falls vorhanden */
   function highlights(st){
-    var pd = App.store.json('ct_pend2', null), per = {}, lines = [];
-    if(!pd || Date.now() - pd.ts > 86400000) return {per:per, lines:lines};
+    var pd = App.store.json('ct_pend2', null), per = {}, lines = [], cards = [];
+    function card(ic, label, val, sub){ cards.push('<div class="smc"><span class="smci">' + ic + '</span><span class="smcl">' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'); }
+    if(!pd || Date.now() - pd.ts > 86400000) return {per:per, lines:lines, cards:cards};
     var long = null, dealt = {}, kills = [];
     (pd.t || []).forEach(function(x){
       var q = per[x.p] = per[x.p] || {n:0, s:0}; q.n++; q.s += x.s;
@@ -410,7 +445,15 @@
     if(long) lines.push('<div>🐢 Längster Zug: <b>' + esc(long.p) + '</b> mit ' + App.dur(long.s) + ' (Runde ' + long.r + ')</div>');
     if(top) lines.push('<div>💥 Meister Schaden: <b>' + esc(top) + '</b> (' + dealt[top] + ')</div>');
     kills.forEach(function(k){ lines.push('<div>☠ <b>' + esc(k.f) + '</b> hat ' + esc(k.t) + ' rausgenommen</div>'); });
-    return {per:per, lines:lines};
+    if(top) card('💥', 'Meister Schaden', esc(top), dealt[top] + ' Schaden');
+    if(long) card('🐢', 'Längster Zug', esc(long.p), App.dur(long.s) + ' · Runde ' + long.r);
+    var fast = null;
+    Object.keys(per).forEach(function(n){ var q = per[n]; if(q.n && (!fast || q.s / q.n < fast.v)) fast = {n:n, v:q.s / q.n}; });
+    if(fast && Object.keys(per).length > 1) card('⚡', 'Schnellster Spieler', esc(fast.n), 'Ø ' + App.dur(fast.v) + ' pro Zug');
+    var kc = {};
+    kills.forEach(function(k){ (kc[k.f] = kc[k.f] || []).push(k.t); });
+    Object.keys(kc).forEach(function(n){ card('☠', kc[n].length > 1 ? 'Killer' : 'Kill', esc(n), 'hat ' + esc(kc[n].join(', ')) + ' rausgenommen'); });
+    return {per:per, lines:lines, cards:cards};
   }
   function doSave(){
     var c = CUR, st = c.st, o = c.o, pl = places(st), n1 = 0;
