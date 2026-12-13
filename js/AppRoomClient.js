@@ -421,11 +421,35 @@
       o.style.setProperty('--ol', Math.round(Math.max(20, Math.min(o.clientHeight * .36, o.clientWidth * .3))) + 'px');
     });
   }
+  /* Nur Geändertes im DOM anpassen (kein Neuaufbau): sonst flackern Commander-Bilder und Animationen starten neu */
+  function morph(a, b){
+    var ac = a.childNodes, bc = b.childNodes, i;
+    for(i = 0; i < bc.length; i++){
+      var na = ac[i], nb = bc[i];
+      if(!na){ a.appendChild(nb.cloneNode(true)); continue; }
+      if(na.nodeType !== nb.nodeType || na.nodeName !== nb.nodeName){ a.replaceChild(nb.cloneNode(true), na); continue; }
+      if(na.nodeType !== 1){ if(na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; continue; }
+      var j, at;
+      for(j = na.attributes.length - 1; j >= 0; j--){ at = na.attributes[j].name; if(!nb.hasAttribute(at)) na.removeAttribute(at); }
+      for(j = 0; j < nb.attributes.length; j++){
+        at = nb.attributes[j];
+        if(at.name === 'style'){   /* fit() ergänzt eigene Werte: nur neu setzen, wenn sich der Stil aus html() geändert hat */
+          if(na._st !== at.value){ na.setAttribute('style', at.value); na._st = at.value; }
+          continue;
+        }
+        if(na.getAttribute(at.name) !== at.value) na.setAttribute(at.name, at.value);
+      }
+      morph(na, nb);
+    }
+    while(ac.length > bc.length) a.removeChild(a.lastChild);
+  }
   function paint(){
     if(!RC || RC.drag || RC.hold) return;
     var h = html();
     if(h !== RC.html){
-      el.innerHTML = h; RC.html = h; fit();
+      if(RC.html && el.firstChild){ var tpl = document.createElement('div'); tpl.innerHTML = h; morph(el, tpl); }
+      else el.innerHTML = h;
+      RC.html = h; fit();
       if(RS && App.sheet.key() === 'rc-' + RS) (RS === 'menu' ? menu : cmdSheet)();
     }
     time();
