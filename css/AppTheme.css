@@ -57,3 +57,6 @@
   .joinbtn span{font-size:16px}
   .lbcode b,.ws{font-family:var(--fd)}
   @media (max-width:420px){ header .brand > span:last-child{display:none} }
+  /* Kopfzeile: Installieren (Download-Symbol), damit es sich von „Beitreten“ unterscheidet */
+  .instbtn{display:inline-grid;place-items:center;color:var(--acc)}
+  .instbtn svg{display:block}
