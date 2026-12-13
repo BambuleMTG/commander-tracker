@@ -71,12 +71,20 @@
     var code = RM.code;
     (payload ? R.push(code, payload, v) : R.beat(code)).then(function(){
       PUSH.busy = false;
-      if(end){ if(RM && RM.code === code){ RM = null; save(); listen(); } return; }
-      if(PUSH.again){ PUSH.again = false; push(); }
+      if(end && RM && RM.code === code){ RM = null; save(); listen(); }
+      /* auch nach dem Beenden eines alten Raums: ausstehenden Stand des neuen Raums senden */
+      if(PUSH.again || (RM && RM.code !== code)){ PUSH.again = false; push(); }
     }, function(e){
       PUSH.busy = false; PUSH.sig = '';
-      if(/Berechtigung/.test(App.err(e)) && RM && RM.code === code){   /* Raum abgelaufen und aufgeräumt */
-        RM = null; save(); listen(); LF.refresh(true); App.toast('Die Handy-Verbindung ist abgelaufen. Bei Bedarf neu verbinden.', true); return;
+      if(/Berechtigung/.test(App.err(e))){
+        if(RM && RM.code === code){   /* Raum abgelaufen und aufgeräumt */
+          var again = !RM.stop && !end && LF.G;
+          RM = null; save(); listen(); App.emit('roomCon'); LF.refresh(true);
+          if(again){ ensure(); App.toast('Der Raum war abgelaufen. Es gibt einen neuen Code, bitte neu beitreten.', true); }
+          return;
+        }
+        if(RM && RM.code !== code) return push();   /* Fehler betraf den alten Raum */
+        return;
       }
       setTimeout(push, 2000);
     });
@@ -171,6 +179,8 @@
   });
 
   App.on('life', function(){ if(RM) push(); });
+  /* Herzschlag unabhängig von Änderungen (z. B. in der Lobby, wo lange nichts passiert) */
+  setInterval(function(){ if(active() && LF.G) push(); }, BEAT / 2);
   App.on('lifeTurn', function(){ if(RM) push(); });
   App.on('lifeEnded', function(){ if(RM){ RM.stop = true; save(); push(); } });
   document.addEventListener('visibilitychange', function(){ if(RM && document.visibilityState === 'visible'){ push(); listen(); } });
