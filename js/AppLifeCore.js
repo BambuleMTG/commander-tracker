@@ -20,6 +20,7 @@
     if(G.ccw === undefined) G.ccw = false;
     if(G.rev === undefined) G.rev = false;
     if(G.first === undefined) G.first = 0;
+    if(!G.log) G.log = [];   /* Lebensverlauf: [Runde, Leben Sitz 1, Sitz 2, …] am Ende jeder Runde */
     if(G.cmdLife === undefined) G.cmdLife = true;
     G.p.forEach(function(p){
       if(!p.vis) p.vis = {};
@@ -115,7 +116,7 @@
       if(j === G.first) wrapped = true;
       if(!G.p[j].out){ G.act = j; break; }
     }
-    if(wrapped) G.round++;
+    if(wrapped){ (G.log = G.log || []).push([G.round].concat(G.p.map(function(p){ return p.life; }))); G.round++; }
     G.tt = Date.now();
   }
 
@@ -248,7 +249,9 @@
     G.dmg.forEach(function(e){ var k = e.f + '|' + e.t + '|' + e.k; agg[k] = (agg[k] || 0) + e.n; });
     Object.keys(agg).forEach(function(k){ if(agg[k] > 0){ var x = k.split('|'); rows.push({f:x[0], t:x[1], k:x[2], n:agg[k]}); } });
     G.p.forEach(function(q){ if(q.out && q.killer && q.killer !== q.n) rows.push({f:q.killer, t:q.n, k:'kill', n:1}); });
-    return {ts:Date.now(), t:t, d:rows};
+    var lr = [[0].concat(G.p.map(function(){ return G.start; }))].concat(G.log || []);
+    lr.push([G.round].concat(G.p.map(function(q){ return q.life; })));
+    return {ts:Date.now(), t:t, d:rows, l:{p:G.p.map(function(q){ return q.n; }).join('|'), r:lr}};
   }
   LF.toForm = function(){
     var G = LF.G; if(!G || !App.entry) return;
@@ -261,6 +264,7 @@
     });
     st.rank = LF.order().map(function(i){ return G.p[i].n; }).filter(App.playerExists);
     st.tie = {}; st.rounds = String(G.round); st.tried = false; st.mode = 'post';
+    st.first = G.p[G.first] && App.playerExists(G.p[G.first].n) ? G.p[G.first].n : '';
     st.dur = Math.max(1, Math.round(((G.pauseAt || Date.now()) - G.t0) / 1000));
     st.date = App.u.today();
     LF.discard();
@@ -285,5 +289,7 @@
     if(d.length) App.call('saveDamage', [g.id, d], 60000).then(function(l){
       if(Array.isArray(l)){ App.D.damage = l; App.invalidate(['players']); }
     }, function(e){ App.toast('Schadensdaten nicht gespeichert: ' + App.err(e), true); });
+    if(pd.l && Array.isArray(pd.l.r) && pd.l.r.length > 1) App.call('saveLifelog', [g.id, pd.l], 60000)
+      .catch(function(e){ App.toast('Lebensverlauf nicht gespeichert: ' + App.err(e), true); });
   });
 })();

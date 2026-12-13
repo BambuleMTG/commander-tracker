@@ -2,7 +2,7 @@
   var u = App.u, KEY = 'ct_nf2', MED = ['🥇','🥈','🥉'], CUR = null;
 
   /* ---------- Zustand ---------- */
-  function blank(){ return {mode:'live', step:1, date:u.today(), seats:[], rank:[], tie:{}, rounds:'', notes:'', dur:0, tried:false}; }
+  function blank(){ return {mode:'live', step:1, date:u.today(), seats:[], rank:[], tie:{}, rounds:'', notes:'', dur:0, first:'', tried:false}; }
   function empty(s){ return !s.seats.length && !String(s.notes || '').trim() && !String(s.rounds || '').trim(); }
   var NF = (function(){
     var o = App.store.json(KEY, null);
@@ -180,7 +180,10 @@
       h += '<div class="card">' + head(++nr, 'Details') + '<div class="egrid">' +
         '<label>Datum<input type="date" data-f="date" value="' + esc(st.date) + '"></label>' +
         '<label>Runden (optional)<input type="number" inputmode="numeric" min="1" max="99" data-f="rounds" value="' + esc(st.rounds) + '"></label>' +
-        '<label>Dauer in Min. (optional)<input type="number" inputmode="numeric" min="1" max="1440" data-f="durm" value="' + (st.dur ? Math.max(1, Math.round(st.dur / 60)) : '') + '"></label></div>' +
+        '<label>Dauer in Min. (optional)<input type="number" inputmode="numeric" min="1" max="1440" data-f="durm" value="' + (st.dur ? Math.max(1, Math.round(st.dur / 60)) : '') + '"></label>' +
+        '<label>Wer hat begonnen? (optional)<select data-f="first"><option value="">–</option>' + st.seats.map(function(s){
+          return '<option' + (st.first === s.p ? ' selected' : '') + '>' + esc(s.p) + '</option>';
+        }).join('') + '</select></label></div>' +
         '<label style="display:block;margin-top:12px">Notizen (optional)<textarea rows="2" data-f="notes" maxlength="500">' + esc(st.notes) + '</textarea></label>' +
         (E.date ? '<div class="errtxt">' + esc(E.date) + '</div>' : '') + (E.rounds ? '<div class="errtxt">' + esc(E.rounds) + '</div>' : '') +
         (E.dur ? '<div class="errtxt">' + esc(E.dur) + '</div>' : '') + '</div>';
@@ -371,6 +374,7 @@
     Object.keys(pl).forEach(function(k){ if(pl[k] === 1) n1++; });
     CUR = {st:st, o:o, rr:rr};
     var hl = o.edit ? null : highlights(st), rd = String(st.rounds || '').trim();
+    if(st.first && idx(st, st.first) < 0) st.first = '';
     App.sheet.open('<h2>🏁 Zusammenfassung</h2><div class="sumhead">' +
       '<div><b>' + esc(fdate(st.date)) + '</b><span>Datum</span></div>' +
       '<div><b>' + st.seats.length + '</b><span>Spieler</span></div>' +
@@ -383,6 +387,7 @@
           (x && x.n ? ' · Ø Zug ' + App.dur(x.s / x.n) : '') + '</div></span>' +
           (p === 1 && n1 > 1 ? '<span class="mut">Unentschieden</span>' : '') + '</div>';
       }).join('') +
+      (st.first ? '<div class="hint" style="margin-top:8px">🎲 Begonnen hat <b>' + esc(st.first) + '</b></div>' : '') +
       (hl && hl.lines.length ? '<div class="sumhl">' + hl.lines.join('') + '</div>' : '') +
       (String(st.notes || '').trim() ? '<div class="hint" style="margin-top:10px">📝 ' + esc(st.notes) + '</div>' : '') +
       '<button type="button" class="btn esave" data-es="save" style="margin-top:14px">' + (o.edit ? 'Änderungen speichern' : '💾 Speichern') + '</button>' +
@@ -412,6 +417,7 @@
     Object.keys(pl).forEach(function(k){ if(pl[k] === 1) n1++; });
     if(!st.id) st.id = u.newId();   /* bleibt gleich, damit doppeltes Speichern erkannt wird */
     var g = {id:st.id, date:st.date, rounds:String(st.rounds || '').trim(), notes:String(st.notes || '').trim(), duration:st.dur > 0 ? Math.round(st.dur) : 0,
+      first:st.first && idx(st, st.first) >= 0 ? idx(st, st.first) + 1 : 0,
       players:st.seats.map(function(s, i){
         var p = pl[s.p];
         return {player:s.p, deckId:s.d, seat:i + 1, place:p, result:p === 1 ? (n1 > 1 ? 'draw' : 'win') : 'loss'};
@@ -449,7 +455,7 @@
     var ps = App.D.participants.filter(function(p){ return p.GameID === id; }).sort(function(a, b){ return a.Seat - b.Seat; });
     var gp = App.gamePlaces(ps);
     var order = ps.map(function(p, i){ return {p:p.Player, pl:gp.places[i]}; }).sort(function(a, b){ return a.pl - b.pl; });
-    var st = {id:id, edit:true, mode:'post', dur:+g.Duration || 0, tried:false, date:String(g.Date || '').slice(0, 10), rounds:String(g.Rounds || ''), notes:String(g.Notes || ''),
+    var st = {id:id, edit:true, mode:'post', dur:+g.Duration || 0, tried:false, first:(+g.First && ps[+g.First - 1]) ? ps[+g.First - 1].Player : '', date:String(g.Date || '').slice(0, 10), rounds:String(g.Rounds || ''), notes:String(g.Notes || ''),
       seats:ps.map(function(p){ return {p:p.Player, d:p.DeckID}; }), rank:order.map(function(x){ return x.p; }), tie:{}};
     order.forEach(function(x, i){ if(i && x.pl === order[i - 1].pl) st.tie[x.p] = true; });
     var box = App.modal.open('<div id="egbox"></div>');

@@ -70,7 +70,7 @@
       .sort(function(a, b){ return (str(a.g.Date) + str(a.g.CreatedAt)).localeCompare(str(b.g.Date) + str(b.g.CreatedAt)); })
       .forEach(function(x){
         var g = x.g;
-        d.games.push({GameID:x.id, Date:str(g.Date), Players:str(g.Players), Rounds:str(g.Rounds), Notes:str(g.Notes), CreatedAt:str(g.CreatedAt), Duration:+g.Duration || 0});
+        d.games.push({GameID:x.id, Date:str(g.Date), Players:str(g.Players), Rounds:str(g.Rounds), Notes:str(g.Notes), CreatedAt:str(g.CreatedAt), Duration:+g.Duration || 0, First:+g.First || 0});
         vals(g.parts).slice().sort(function(a, b){ return (+a.Seat || 0) - (+b.Seat || 0); }).forEach(function(p){
           d.participants.push({GameID:x.id, Player:str(p.Player), DeckID:str(p.DeckID), Seat:str(p.Seat), Result:str(p.Result), Place:str(p.Place)});
         });
@@ -122,6 +122,8 @@
     if(dur < 0 || dur > 86400) throw new Error("Ungültige Spieldauer");
     var ps = Array.isArray(g.players) ? g.players : [];
     if(ps.length < 2 || ps.length > 8) throw new Error('Ein Spiel braucht 2 bis 8 Spieler');
+    var first = Math.round(Number(g.first) || 0);
+    if(first < 0 || first > ps.length) throw new Error('Ungültiger Startspieler');
 
     return getAll(['players', 'decks']).then(function(R){
       var names = {}, n = ps.length, known = playerList(R.players).map(function(p){ return p.Name; });
@@ -148,6 +150,7 @@
         if(rounds) rec.Rounds = Number(rounds);
         if(notes) rec.Notes = notes;
         if(dur > 0) rec.Duration = dur;
+        if(first > 0) rec.First = first;
         var up = {};
         up['games/' + id] = rec;
         if(!old) return up;
@@ -173,8 +176,32 @@
     needAdmin();
     id = str(id);
     var up = {};
-    up['games/' + id] = null; up['turns/' + id] = null; up['damage/' + id] = null;
+    up['games/' + id] = null; up['turns/' + id] = null; up['damage/' + id] = null; up['lifelog/' + id] = null;
     return write(up).then(A.getStartData);
+  };
+
+  /* Lebensverlauf: {p:"Name|Name|…" (Sitzreihenfolge), r:[[Runde, Leben…], …]} → lifelog/{GameID} (nur einmal pro Spiel, wird erst in der Spielansicht geladen) */
+  A.saveLifelog = function(gameId, l){
+    gameId = str(gameId);
+    if(!ID_RE.test(gameId)) throw new Error('Ungültige Spiel-ID');
+    var p = str(l && l.p).slice(0, 500), n = p.split('|').length;
+    var r = (l && Array.isArray(l.r) ? l.r : []).slice(0, 120).map(function(x){
+      return (Array.isArray(x) ? x : []).slice(0, n + 1).map(function(v){ return Math.max(-9999, Math.min(9999, Math.round(Number(v)) || 0)); });
+    }).filter(function(x){ return x.length === n + 1; });
+    if(r.length < 2) return Promise.resolve(null);
+    return get('lifelog/' + gameId).then(function(have){
+      if(have) return null;
+      var up = {}; up['lifelog/' + gameId] = {p:p, r:r};
+      return write(up);
+    });
+  };
+  A.getLifelog = function(gameId){
+    gameId = str(gameId);
+    if(!ID_RE.test(gameId)) return Promise.resolve(null);
+    return get('lifelog/' + gameId).then(function(v){
+      if(!v || !v.r) return null;
+      return {p:str(v.p).split('|'), r:vals(v.r).map(function(x){ return vals(x).map(Number); })};
+    });
   };
 
   /* Zugzeiten: [{p, r, s}] → turns/{GameID} = [[Spieler, Runde, Sekunden], ...] (nur einmal pro Spiel) */

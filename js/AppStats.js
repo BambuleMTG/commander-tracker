@@ -70,8 +70,9 @@
     return {places:pl, known:known};
   };
 
-  function compute(){
-    var D = App.D;
+  /* D = App.D oder eine gefilterte Kopie (Zeitfilter im Tab „Spieler & Stats“) */
+  function compute(D){
+    D = D || App.D;
     var games = D.games.slice().sort(function(a, b){ return (a.Date + a.CreatedAt).localeCompare(b.Date + b.CreatedAt); });
     var byGame = {};
     D.participants.forEach(function(p){ (byGame[p.GameID] = byGame[p.GameID] || []).push(p); });
@@ -105,7 +106,7 @@
             var pc = x.places[n] = x.places[n] || {};
             pc[pl[i]] = (pc[pl[i]] || 0) + 1;
           }
-          x.elo += d[i]; x.hist.push({gi:gi, elo:x.elo});
+          x.elo += d[i]; x.hist.push({gi:gi, elo:x.elo, d:d[i], gid:g.GameID});
         });
       }
       upd(P, ps.map(function(p){ return p.Player; }));
@@ -121,6 +122,7 @@
     return {P:P, K:K, seats:seats, games:games, byGame:byGame, rounds:rounds, rTot:rTot,
             lastDeck:lastDeck, lastIdx:lastIdx, deckLast:deckLast, lastGame:lastGame};
   }
+  App.computeStats = compute;
   App.recompute = function(){ App.S = compute(); App.invalidate(); };
   App.on('data', function(){ App.S = compute(); });
 

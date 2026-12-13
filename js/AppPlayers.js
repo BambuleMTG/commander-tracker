@@ -3,7 +3,24 @@
 
    
   var CARDS = [];
-  App.pcard = function(order, html, bind){ CARDS.push({o:order, html:html, bind:bind}); App.refreshTab('players'); };
+  /* Unterbereiche: p = Spieler, v = Vergleich, m = Meta, r = Rekorde (bestehende Karten nach Reihenfolge zugeordnet) */
+  var GROUPS = [['p', 'Spieler'], ['v', 'Vergleich'], ['m', 'Meta'], ['r', 'Rekorde']], GRP = 'p';
+  var OLD = {5:'p', 10:'p', 40:'p', 60:'p', 30:'v', 20:'m', 50:'m', 70:'m'};
+  App.pcard = function(order, html, bind, grp){ CARDS.push({o:order, html:html, bind:bind, g:grp || OLD[order] || 'p'}); App.refreshTab('players'); };
+  function stnav(){
+    var P = App.period;
+    return '<div class="stnav"><div class="seg stseg">' + GROUPS.map(function(x){
+        return '<button type="button" data-stg="' + x[0] + '"' + (x[0] === GRP ? ' class="on"' : '') + '>' + x[1] + '</button>';
+      }).join('') + '</div>' +
+      (P ? '<select id="stper" aria-label="Zeitraum">' + P.list.map(function(x){
+        return '<option value="' + x[0] + '"' + (x[0] === P.cur() ? ' selected' : '') + '>' + x[1] + '</option>';
+      }).join('') + '</select>' : '') + '</div>' +
+      (P && P.cur() !== 'all' ? '<div class="stinfo">⏳ ' + esc(P.label()) + ' · ' + App.S.games.length + ' Spiele · Elo und Werte nur aus diesem Zeitraum</div>' : '');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#t-players [data-stg]');
+    if(b){ GRP = b.getAttribute('data-stg'); App.refreshTab('players'); window.scrollTo(0, 0); }
+  });
 
   function sizes(){
     var a = [];
@@ -145,11 +162,16 @@
 
    
   App.tab('players', {render:function(sec){
-    var list = CARDS.slice().sort(function(a, b){ return a.o - b.o; });
-    sec.innerHTML = list.map(function(c){
-      try { return c.html() || ''; }
-      catch(e){ if(window.console) console.error(e); return '<div class="card errtxt">Anzeigefehler: ' + esc(App.err(e)) + '</div>'; }
-    }).join('');
-    list.forEach(function(c){ if(c.bind) try { c.bind(sec); } catch(e){} });
+    var list = CARDS.filter(function(c){ return c.g === GRP; }).sort(function(a, b){ return a.o - b.o; });
+    function paint(){
+      sec.innerHTML = stnav() + list.map(function(c){
+        try { return c.html() || ''; }
+        catch(e){ if(window.console) console.error(e); return '<div class="card errtxt">Anzeigefehler: ' + esc(App.err(e)) + '</div>'; }
+      }).join('');
+      list.forEach(function(c){ if(c.bind) try { c.bind(sec); } catch(e){} });
+    }
+    if(App.withPeriod) App.withPeriod(paint); else paint();
+    var s = $('#stper', sec);
+    if(s) s.onchange = function(){ App.period.set(s.value); App.refreshTab('players'); };
   }});
 })();

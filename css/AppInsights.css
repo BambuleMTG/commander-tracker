@@ -1,0 +1,68 @@
+  /* Tab „Spieler & Stats“: Unterbereiche + Zeitfilter */
+  .stnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .stseg{flex:1 1 auto;display:flex;min-width:0}
+  .stseg button{flex:1;padding:8px 6px;white-space:nowrap}
+  #stper{flex:0 0 auto;max-width:100%}
+  .stinfo{margin:-4px 0 12px;font-size:12.5px;color:var(--acc)}
+  @media (max-width:560px){ #stper{flex:1 1 100%} }
+
+  /* Liniendiagramm */
+  .lchart svg{width:100%;height:auto;display:block}
+  .lchart text{fill:var(--mut);font-size:15px}
+  .lchart .gl{stroke:var(--line);stroke-width:1}
+  .lchart .bl{stroke:var(--line2);stroke-width:1.5;stroke-dasharray:6 6}
+  .lcleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12.5px;color:var(--mut)}
+  .lcleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+  /* Spiel-Detail */
+  .gdrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .gdrow:last-child{border-bottom:0}
+  .gdrow .pl{width:30px;text-align:center;font-size:18px;flex:none}
+  .gdrow .nm{flex:1;min-width:0;cursor:pointer}
+  .gdrow .nm b{display:block} .gdrow .nm small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gdrow .de{font-weight:700;font-size:14px;white-space:nowrap}
+  .gdrow.link,.rec.link{cursor:pointer}
+  .rbars{display:flex;align-items:flex-end;gap:3px;height:110px;padding-bottom:30px}
+  .rb{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+  .rb i{display:block;width:100%;max-width:30px;border-radius:6px 6px 2px 2px;background:linear-gradient(var(--acc),rgba(0,224,255,.35))}
+  .rb span{position:absolute;bottom:-18px;font-size:11px;color:var(--mut)}
+  .rb small{position:absolute;bottom:-30px;font-size:9.5px;color:var(--mut);white-space:nowrap}
+
+  /* Farbtabelle von → an */
+  .mxwrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+  table.mx{border-collapse:separate;border-spacing:3px;width:auto;min-width:100%}
+  .mx th,.mx td{padding:4px;text-align:center;border:0;font-size:13px}
+  .mx th:first-child{text-align:left;white-space:nowrap}
+  .mx .mxn{margin-left:6px;font-weight:600;vertical-align:middle}
+  .mx th.mxc{font-size:10.5px;color:var(--mut);font-weight:600}
+  .mx td{border-radius:8px;background:var(--fill);min-width:38px;height:38px}
+  .mx td b{display:block;font-size:14px} .mx td small{display:block;font-size:10.5px;opacity:.85}
+  .mx td.self{background:transparent;border:1px dashed var(--line)}
+  @media (max-width:560px){ .mx .mxn{display:none} }
+
+  /* Direktvergleich */
+  .cmphead{display:flex;align-items:center;justify-content:space-around;gap:10px;margin:4px 0 8px}
+  .cmphead > div{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;flex:1}
+  .cmphead select{max-width:100%;text-align:center}
+  .cmphead .vs{font-family:var(--fd);font-weight:700;font-size:22px;color:var(--acc2);letter-spacing:.1em}
+  .duel{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .duel:last-child{border-bottom:0}
+  .duel > b{width:64px;text-align:center;font-family:var(--fd);font-size:19px;color:var(--mut)}
+  .duel > b.win{color:var(--acc)}
+  .dmid{flex:1;min-width:0;text-align:center}
+  .dmid span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  .dbar{height:6px;border-radius:3px;background:var(--acc2);overflow:hidden;margin-top:5px}
+  .dbar i{display:block;height:100%;background:var(--acc)}
+
+  /* Rekorde */
+  .recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+  .rec{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--fill);border:1px solid var(--line)}
+  .rec .ric{font-size:26px;flex:none}
+  .rec .rt{flex:1;min-width:0}
+  .rec .rt small{display:block;font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+  .rec .rt b{display:block;font-family:var(--fd);font-size:22px;color:var(--acc);line-height:1.15}
+  .rec .rt span{display:block;font-size:12.5px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Historie: Spiel antippbar */
+  .hg[data-gd]{cursor:pointer}
+  .hgo{margin-left:auto;font-size:12px;color:var(--acc);white-space:nowrap;align-self:center}

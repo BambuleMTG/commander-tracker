@@ -15,8 +15,8 @@
     var ps = (App.S.byGame[g.GameID] || []).slice().sort(function(a, b){ return a.Seat - b.Seat; }), gp = App.gamePlaces(ps);
     var rows = ps.map(function(p, i){ return {p:p, pl:gp.places[i]}; }).sort(function(a, b){ return a.pl - b.pl || a.p.Seat - b.p.Seat; });
     var draw = rows.some(function(r){ return r.p.Result === 'draw'; }), dur = App.gameDur(g.GameID);
-    return '<div class="hg"><div class="hgh"><div class="ht">' + esc(fdate(g.Date)) + '<small>' + ps.length + ' Spieler' +
-      (g.Rounds ? ' · ' + esc(g.Rounds) + ' Runden' : '') + (dur ? ' · ⏱ ' + App.gdur(dur) : '') + (draw ? ' · Unentschieden' : '') + '</small></div>' +
+    return '<div class="hg" data-gd="' + esc(g.GameID) + '"><div class="hgh"><div class="ht">' + esc(fdate(g.Date)) + '<small>' + ps.length + ' Spieler' +
+      (g.Rounds ? ' · ' + esc(g.Rounds) + ' Runden' : '') + (dur ? ' · ⏱ ' + App.gdur(dur) : '') + (draw ? ' · Unentschieden' : '') + '</small></div><span class="hgo">Details ›</span>' +
       (App.isAdmin ? '<button type="button" class="ico" data-h="edit" data-id="' + esc(g.GameID) + '" title="Bearbeiten">✏️</button>' +
         '<button type="button" class="ico" data-h="del" data-id="' + esc(g.GameID) + '" title="Löschen">🗑</button>' : '') + '</div>' +
       rows.map(function(r){

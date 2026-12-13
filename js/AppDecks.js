@@ -139,7 +139,7 @@
         var img = d.Commander ? '<img class="art" alt="" loading="lazy" src="' + esc(App.artUrl(d.Commander)) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="art"></span>';
         var meta = [App.dots(d.Colors) + (cn ? esc(cn) : ''), cmd ? esc(cmd) : ''].filter(function(x){ return x; }).join(' · ');
         return '<tr><td class="mut">' + (i + 1) + '</td>' +
-          '<td><div class="deckcell">' + img + '<div class="dn"><b>' + esc(d.Name) + '</b>' + App.bk(App.bracketOf(d.DeckID)) +
+          '<td><div class="deckcell">' + img + '<div class="dn"><b class="plink" data-dk="card" data-id="' + esc(d.DeckID) + '">' + esc(d.Name) + '</b>' + App.bk(App.bracketOf(d.DeckID)) +
             (meta ? '<div class="meta">' + meta + '</div>' : '') + hitHtml(r) +
             '<button type="button" class="lnk" data-dk="list" data-id="' + esc(d.DeckID) + '">' +
             (App.hasList(d.DeckID) ? '📖 Deckliste ansehen' : '⬆︎ Deckliste hochladen') + '</button></div></div></td>' +
@@ -284,6 +284,7 @@
       row('Spiele / Siege', v.games + ' / ' + v.wins) + row('Siegquote', v.games ? u.pct(wr) : '–') +
       row('Δ erwartet', v.games ? '<span class="' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</span>' : '–') +
       row('Platz-Score', App.score(v)) + row('Ø Runden (Siege)', v.winRN ? (v.winRSum / v.winRN).toFixed(1) : '–') +
+      (App.deckExtra ? App.deckExtra(id) : '') +
       '<div style="height:14px"></div>' +
       '<button type="button" class="opt add" data-dk="list" data-id="' + esc(id) + '">' + (App.hasList(id) ? '📖 Deckliste ansehen' : '⬆︎ Deckliste hochladen') + '</button>' +
       (App.openVote ? '<button type="button" class="opt" data-vopen="' + esc(id) + '">👍 Bewerten · wer hat wie abgestimmt?</button>' : '') +
