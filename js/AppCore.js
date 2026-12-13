@@ -222,8 +222,18 @@ App.sheet = (function(){
       box.scrollTop = y;
       return box;
     },
-    close:function(){
+    /* close(true) = ohne Rückfrage. opt.guard() kann das Schliessen verhindern (Rückgabe false) */
+    close:function(force){
       if(!open) return;
+      if(force !== true && o.guard){
+        var stay = false;
+        try { stay = o.guard() === false; } catch(e){}
+        if(stay){
+          /* Zurück-Taste hat den Eintrag schon verbraucht: danach (nicht mitten im popstate) neu anlegen */
+          setTimeout(function(){ if(open && App.layers.top() !== 'sheet') App.layers.push('sheet', function(){ api.close(); }); }, 0);
+          return;
+        }
+      }
       open = false;
       $('#sheet').classList.remove('on');
       $('#sheetbox').innerHTML = '';

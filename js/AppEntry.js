@@ -404,9 +404,22 @@
     if(hl && hl.cards.length) h += '<div class="smsec">Höhepunkte</div><div class="smhl">' + hl.cards.join('') + '</div>';
     if(String(st.notes || '').trim()) h += '<div class="smnote">📝 ' + esc(st.notes) + '</div>';
     h += '<div class="smbtn"><button type="button" class="btn esave" data-es="save">' + (o.edit ? 'Änderungen speichern' : '💾 Spiel speichern') + '</button>' +
-      '<button type="button" class="btn sec" data-shx="1">✏️ Noch etwas ändern</button></div></div>';
-    App.sheet.open(h, {key:'esum'});
+      '<button type="button" class="btn sec" data-es="edit">✏️ Noch etwas ändern</button></div></div>';
+    App.sheet.open(h, {key:'esum', guard:function(){ unsavedAsk(); return false; }});
   }
+  /* Rückfrage beim Schliessen der Zusammenfassung ohne Speichern */
+  function unsavedAsk(){
+    var c = CUR; if(!c) return;
+    var ed = c.o && c.o.edit;
+    App.sheet.open('<div class="smask"><div class="smaski">⚠️</div><h2>' + (ed ? 'Änderungen nicht gespeichert' : 'Spiel nicht gespeichert') + '</h2>' +
+      '<p class="mut">' + (ed ? 'Die Änderungen an diesem Spiel sind noch nicht gespeichert.' : 'Das Spiel ist noch nicht gespeichert und erscheint so nicht in der Rangliste und Historie.') +
+      ' Möchtest du wirklich schliessen, ohne zu speichern?</p>' +
+      '<div class="smbtn"><button type="button" class="btn esave" data-es="save">💾 Jetzt speichern</button>' +
+      '<button type="button" class="btn sec" data-es="back">‹ Zurück zur Zusammenfassung</button>' +
+      '<button type="button" class="btn sec smno" data-es="nosave">Ohne Speichern schliessen</button></div></div>',
+      {key:'esumq', guard:function(){ reopen(); return false; }});
+  }
+  function reopen(){ if(CUR) submit(CUR.st, CUR.o, CUR.rr); }
   function sgn(v){ v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v); }
   /* Elo-Änderung vorab: Statistik mit diesem Spiel zusätzlich rechnen */
   function eloPreview(st, pl, n1){
@@ -465,7 +478,7 @@
         var p = pl[s.p];
         return {player:s.p, deckId:s.d, seat:i + 1, place:p, result:p === 1 ? (n1 > 1 ? 'draw' : 'win') : 'loss'};
       })};
-    App.sheet.close();
+    App.sheet.close(true);
     App.save('saveGameV2', [App.PIN || '', g, !!o.edit], 'Speichere Spiel …').then(function(d){
       if(!d) return;
       App.toast(o.edit ? 'Spiel geändert ✓' : 'Spiel gespeichert ✓');
@@ -490,6 +503,11 @@
     else if(k === 'create') createDeck();
     else if(k === 'again') drawSeats(CUR.st, CUR.kind, CUR.rr);
     else if(k === 'save') doSave();
+    else if(k === 'edit' || k === 'nosave'){
+      App.sheet.close(true);
+      if(k === 'nosave') App.toast(CUR.o && CUR.o.edit ? 'Nicht gespeichert.' : 'Nicht gespeichert. Die Angaben bleiben im Tab „Spiel“, du kannst später noch speichern.');
+    }
+    else if(k === 'back') reopen();
   });
 
   /* ---------- Spiel bearbeiten (Admin) ---------- */
