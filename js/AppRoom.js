@@ -43,7 +43,7 @@
       acks[i] = {};
       Object.keys(RM.acks[i]).forEach(function(d){ acks[i][d] = RM.acks[i][d].s; });
     });
-    return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
+    return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, pb:G.pb || '', un:G.p.map(function(p, i){ return LF.undoCount(i); }), el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
       cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con,
       ia:(G.ia || []).slice(-40).map(function(e){ return [e.f, e.t, e.k, e.id]; }),
       p:G.p.map(function(p, i){
@@ -140,16 +140,21 @@
   }
   function apply(i, a, dev){
     var G = LF.G, d = Math.max(-999, Math.min(999, Math.round(+a.d) || 0));
-    if(a.t === 'life'){ if(d) LF.addLife(i, d); }
-    else if(a.t === 'cnt'){ if(d && ['poi', 'tax', 'en', 'exp', 'rad'].indexOf(a.k) >= 0) LF.addCnt(i, a.k, d); }
-    else if(a.t === 'cmd'){ var j = +a.j; if(d && G.p[j] && j !== i) LF.addCmd(i, j, +a.s || 0, d); }
-    else if(a.t === 'dmg') LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll});
-    else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())) LF.next(); }
-    else if(a.t === 'out') LF.concede(i);
-    else if(a.t === 'safe') LF.toggleSafe(i);
-    else if(a.t === 'ctr'){ if(G.p[+a.to]) LF.interact(i, +a.to, 'ctr', dev + ':' + a.id); }   /* Handy i countert a.to */
-    else if(a.t === 'grl'){ if(G.p[+a.to]) LF.interact(+a.to, i, 'grl', dev + ':' + a.id); }   /* a.to hat Handy i etwas angetan */
+    /* LF.track merkt sich jede Aktion pro Sitz, damit ↶ auf dem Handy genau diese rückgängig macht */
+    function ia(e){ if(e) LF.track(i, e.merged ? {t:'iam', id:e.id, was:e.was} : {t:'ia', id:e.id}); }
+    if(a.t === 'life'){ if(d){ LF.addLife(i, d); LF.track(i, {t:'life', d:d}); } }
+    else if(a.t === 'cnt'){ if(d && ['poi', 'tax', 'en', 'exp', 'rad'].indexOf(a.k) >= 0){ LF.addCnt(i, a.k, d); LF.track(i, {t:'cnt', k:a.k, d:d}); } }
+    else if(a.t === 'cmd'){ var j = +a.j, s = +a.s || 0; if(d && G.p[j] && j !== i){ LF.addCmd(i, j, s, d); LF.track(i, {t:'cmd', j:j, s:s, d:d}); } }
+    else if(a.t === 'dmg') LF.track(i, LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll}) || null);
+    else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())){ var pre = LF.turnState(); LF.next(); LF.track(i, {t:'next', pre:pre, post:LF.G.act}); } }
+    else if(a.t === 'out'){ if(LF.concede(i)) LF.track(i, {t:'out'}); }
+    else if(a.t === 'safe'){ LF.toggleSafe(i); LF.track(i, {t:'safe'}); }
+    else if(a.t === 'ctr'){ if(G.p[+a.to]) ia(LF.interact(i, +a.to, 'ctr', dev + ':' + a.id)); }   /* Handy i countert a.to */
+    else if(a.t === 'grl'){ if(G.p[+a.to]) ia(LF.interact(+a.to, i, 'grl', dev + ':' + a.id)); }   /* a.to hat Handy i etwas angetan */
     else if(a.t === 'unia') LF.unInteract(dev + ':' + a.k);
+    else if(a.t === 'undo') LF.undoBy(i);
+    else if(a.t === 'pause') LF.pauseBy(G.p[i].n);
+    else if(a.t === 'resume') LF.resumeBy();
   }
 
    

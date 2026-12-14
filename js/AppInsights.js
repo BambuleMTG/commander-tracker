@@ -423,6 +423,12 @@
     });
     function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b ? {v:o[b], id:b.split('|')[0], p:b.split('|').slice(1).join('|')} : null; }
     var bd = best(dg); if(bd) add('💥', 'Meister Schaden in einem Spiel', bd.v, bd.p, bd.id);
+    /* Salz (grl): From hat To etwas angetan → To ist salzig */
+    var sz = {}, ms = {};
+    (D.damage || []).forEach(function(r){ if(r[3] === 'grl'){ var n = +r[4] || 0; sz[r[2]] = (sz[r[2]] || 0) + n; ms[r[1]] = (ms[r[1]] || 0) + n; } });
+    function top(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b ? {n:b, v:o[b]} : null; }
+    var s1 = top(sz); if(s1) add('🧂', 'Salzigster Spieler', s1.v + '× salzig', s1.n);
+    var s2 = top(ms); if(s2) add('🎯', 'Macht am meisten salzig', s2.v + '× Salz verursacht', s2.n);
     var bk = best(kg); if(bk && bk.v > 1) add('☠️', 'Meiste Kills in einem Spiel', bk.v, bk.p, bk.id);
 
     var up = null, dn = null;

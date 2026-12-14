@@ -136,9 +136,10 @@
     var same = G.ia.filter(function(e){ return e.f === f && e.t === t && e.k === other && !e.merged && now - e.ts < IA_SAME; })[0];
     if(same){
       LF.snap(); same.merged = true;
+      var was = same.k;
       if(k === 'ctr') same.k = 'ctr';
       LF.save(); changed();
-      return null;
+      return {merged:true, id:same.id, was:was};
     }
     LF.snap();
     var e = {f:f, t:t, k:k, r:G.round, id:id || ('c' + now.toString(36)), ts:now};
@@ -152,7 +153,8 @@
     G.ia = G.ia.filter(function(e){ return e.id !== id; });
     if(G.ia.length !== n){ LF.snap(); LF.save(); changed(); }
   };
-  LF.grudges = function(i){ return (LF.G && LF.G.ia || []).filter(function(e){ return e.k === 'grl' && e.f === i; }).length; };
+  /* Salz: wie salzig ist Spieler i (Einträge, in denen i das Opfer ist) */
+  LF.grudges = function(i){ return (LF.G && LF.G.ia || []).filter(function(e){ return e.k === 'grl' && e.t === i; }).length; };
   /* i ist ausgeschieden: war der Killer salzig wegen i? → Rache ist süss */
   function revenge(i){
     var G = LF.G, p = G.p[i], ki = -1;
@@ -212,6 +214,7 @@
     var n = Math.max(1, Math.min(999, Math.round(+a.n) || 1)), k = String(a.k || 'dmg');
     var si = k.indexOf('cmd') === 0 ? +k.slice(3) : -1, src = si >= 0 ? LF.sources(from)[si] : null;
     LF.snap();
+    var x = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     tg.forEach(function(j){
       var p = G.p[j];
       if(k === 'poi'){ p.poi += n; p.vis.poi = 1; }
@@ -220,20 +223,75 @@
         p.vis['c:' + src] = from + '|' + si;
         if(G.cmdLife){ p.life -= n; bump(j, -n); }
       } else { p.life -= n; bump(j, -n); }
-      G.dmg.push({f:att.n, t:p.n, n:n, k:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', r:G.round});
+      G.dmg.push({f:att.n, t:p.n, n:n, k:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', r:G.round, x:x});
       p.lastBy = att.n;
     });
     if(a.ll){ att.life += n * tg.length; bump(from, n * tg.length); }
     LF.check();
+    return {t:'dmg', x:x, tg:tg, n:n, kk:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', src:src || '', cl:!!G.cmdLife, ll:!!a.ll};
+  };
+  function unDeal(i, op){
+    var G = LF.G, att = G.p[i];
+    LF.snap();
+    op.tg.forEach(function(j){
+      var p = G.p[j]; if(!p) return;
+      if(op.kk === 'poi') p.poi = Math.max(0, (p.poi || 0) - op.n);
+      else if(op.kk === 'cmd'){ p.cmd[op.src] = Math.max(0, (p.cmd[op.src] || 0) - op.n); if(!p.cmd[op.src]) delete p.cmd[op.src]; if(op.cl){ p.life += op.n; bump(j, op.n); } }
+      else { p.life += op.n; bump(j, op.n); }
+    });
+    if(op.ll && att){ att.life -= op.n * op.tg.length; bump(i, -op.n * op.tg.length); }
+    G.dmg = G.dmg.filter(function(e){ return e.x !== op.x; });
+    LF.check();
+  }
+
+  /* ---------- Rückgängig pro Spieler (Handy ↶): nur die eigenen Aktionen, Schritt für Schritt ---------- */
+  LF.track = function(i, op){
+    var G = LF.G; if(!G || !op) return;
+    var ub = G.ub = G.ub || {}, L = ub[i] = ub[i] || [], last = L[L.length - 1], now = Date.now();
+    op.ts = now;
+    var same = last && now - last.ts < 2000 && (op.t === 'life' || op.t === 'cnt' || op.t === 'cmd') &&
+      last.t === op.t && last.k === op.k && last.j === op.j && last.s === op.s;
+    if(same){ last.d += op.d; last.ts = now; if(!last.d) L.pop(); }   /* schnelle Tipps = ein Schritt */
+    else L.push(op);
+    if(L.length > 30) L.shift();
+    LF.save();
+  };
+  LF.undoCount = function(i){ var G = LF.G; return G && G.ub && G.ub[i] ? G.ub[i].length : 0; };
+  LF.turnState = function(){ var G = LF.G; return {act:G.act, tt:G.tt, round:G.round, tl:G.turns.length, ll:(G.log || []).length}; };
+  LF.undoBy = function(i){
+    var G = LF.G, L = G && G.ub && G.ub[i]; if(!L || !L.length) return false;
+    var op = L.pop();
+    if(op.t === 'life') LF.addLife(i, -op.d);
+    else if(op.t === 'cnt') LF.addCnt(i, op.k, -op.d);
+    else if(op.t === 'cmd') LF.addCmd(i, op.j, op.s, -op.d);
+    else if(op.t === 'dmg') unDeal(i, op);
+    else if(op.t === 'ia') LF.unInteract(op.id);
+    else if(op.t === 'iam'){
+      var e = G.ia.filter(function(x){ return x.id === op.id; })[0];
+      if(e){ LF.snap(); e.merged = false; e.k = op.was; LF.save(); changed(); }
+    }
+    else if(op.t === 'out') LF.concede(i);
+    else if(op.t === 'safe') LF.toggleSafe(i);
+    else if(op.t === 'next'){
+      var pr = op.pre;
+      if(G.act === op.post && !G.win){   /* nur solange niemand weitergeschaltet hat */
+        LF.snap();
+        G.act = pr.act; G.tt = pr.tt; G.round = pr.round; G.turns.length = pr.tl; if(G.log) G.log.length = pr.ll;
+        LF.save(); changed(); App.emit('lifeTurn');
+      } else { LF.save(); changed(); }
+    }
     return true;
   };
 
    
-  LF.pause = function(auto){ var G = LF.G; if(!G || G.pauseAt) return; G.pauseAt = Date.now(); G.pauseAuto = !!auto; LF.save(); };
+  LF.pause = function(auto){ var G = LF.G; if(!G || G.pauseAt) return; G.pauseAt = Date.now(); G.pauseAuto = !!auto; delete G.pb; LF.save(); };
+  /* Pause von einem Handy: alle sehen, wer pausiert hat */
+  LF.pauseBy = function(n){ var G = LF.G; if(!G || G.pauseAt || G.win || G.lobby) return; LF.pause(false); G.pb = String(n || ''); LF.save(); changed(); };
+  LF.resumeBy = function(){ var G = LF.G; if(!G || !G.pauseAt) return; LF.resume(); changed(); };
   LF.resume = function(){
     var G = LF.G; if(!G || !G.pauseAt) return;
     var d = Date.now() - G.pauseAt;
-    G.tt += d; G.t0 += d; G.pauseAt = null; G.pauseAuto = false;
+    G.tt += d; G.t0 += d; G.pauseAt = null; G.pauseAuto = false; delete G.pb;
     LF.save();
   };
   LF.next = function(){

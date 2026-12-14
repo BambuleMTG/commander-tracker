@@ -21,47 +21,37 @@
     RC.fx = {out:out, win:win};
   }
   /* ---------- Interaktionen: NEIN!, RACHE, Rache ist süss ---------- */
-  var IAT = null, IAEL = document.createElement('div'); IAEL.id = 'rcia'; document.body.appendChild(IAEL);
   var STEL = document.createElement('div'); STEL.id = 'rcstamps'; document.body.appendChild(STEL);
-  function grl(v, j){ return (v.ia || []).filter(function(e){ return e[2] === 'grl' && e[0] === j; }).length; }
-  function iaToast(html, id){
-    clearTimeout(IAT);
-    IAEL.innerHTML = '<span>' + html + '</span>' + (id ? '<button type="button" data-rcia="' + esc(id) + '">↶ Rückgängig</button>' : '');
-    IAEL.className = 'on';
-    IAT = setTimeout(function(){ IAEL.className = ''; }, 4500);
-  }
+  /* Salz: wie salzig ist Spieler j (j ist das Opfer) */
+  function grl(v, j){ return (v.ia || []).filter(function(e){ return e[2] === 'grl' && e[1] === j; }).length; }
   function nein(){
     var v = view();
     if(v.act === RC.seat || !v.p[v.act] || v.p[v.act].out) return pickStart('ctr');   /* im eigenen Zug: Ziel wählen */
-    sendIa('ctr', v.act, true);
+    sendIa('ctr', v.act);
   }
-  /* Ziel senden; fix = noch 4 s per Antippen eines anderen Gegners korrigierbar */
-  function sendIa(k, to, fix){
-    var v = view(), id = RC.seq + 1;
-    act({t:k, to:to});
-    RC.fix = fix ? {k:k, id:id, until:Date.now() + 4000} : null;
-    iaToast(k === 'ctr' ? '🚫 Du hast <b>' + esc(v.p[to].n) + '</b> gecountert' : '🧂 Salz auf <b>' + esc(v.p[to].n) + '</b> gestreut', String(id));
-    vibr(40);
+  function sendIa(k, to){ act({t:k, to:to}); vibr(40); }
+  /* Antippen der eigenen 🧂-Anzeige: wegen wem bin ich salzig? */
+  function saltSheet(){
+    var v = view(), c = {};
+    (v.ia || []).forEach(function(e){ if(e[2] === 'grl' && e[1] === RC.seat && v.p[e[0]]) c[e[0]] = (c[e[0]] || 0) + 1; });
+    var ks = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; });
+    App.sheet.open('<h2>🧂 Du bist salzig wegen …</h2>' + (ks.length ? ks.map(function(j){
+      return '<div class="rcsl"><span class="pdot" style="background:' + App.pcolor(v.p[j].n) + '"></span><b>' + esc(v.p[j].n) + '</b><span>🧂 ' + c[j] + '</span></div>';
+    }).join('') : '<div class="empty">Noch nichts.</div>') + '<div class="hint">Nimmst du einen davon raus: ⚔️ Rache ist süss!</div>', {key:'rc-salt'});
   }
   function pickStart(k){
-    RC.pick = k; RC.fix = null; RC.html = ''; paint();
+    RC.pick = k; RC.html = ''; paint();
     clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, 8000);
   }
   function pickEnd(){ if(!RC) return; clearTimeout(RC.pickT); RC.pick = null; RC.html = ''; paint(); }
-  /* Antippen eines Gegners: im Auswahl-Modus = Ziel; kurz nach NEIN! = Ziel korrigieren */
+  /* Antippen eines Gegners im Auswahl-Modus = Ziel */
   document.addEventListener('click', function(e){
-    if(!RC || !e.target.closest) return;
-    var u2 = e.target.closest('#rcia [data-rcia]');
-    if(u2){ act({t:'unia', k:u2.getAttribute('data-rcia')}); RC.fix = null; IAEL.className = ''; return; }
+    if(!RC || !RC.pick || !e.target.closest) return;
     var o = e.target.closest('#rmc .rco[data-oi]:not(.rcall)'); if(!o) return;
     var j = +o.getAttribute('data-oi'), v = view();
     if(!v.p[j] || v.p[j].out) return;
-    if(RC.pick){ var k = RC.pick; pickEnd(); return sendIa(k, j, false); }
-    if(RC.fix && Date.now() < RC.fix.until){
-      act({t:'unia', k:String(RC.fix.id)});
-      var k2 = RC.fix.k; RC.fix = null;
-      sendIa(k2, j, false);
-    }
+    e.stopPropagation();
+    var k = RC.pick; pickEnd(); sendIa(k, j);
   }, true);
   function iaCheck(){
     var s = RC.st; if(!s || !s.p || s.lobby) return;
@@ -70,25 +60,25 @@
     list.forEach(function(e){
       if(RC.iaSeen[e[3]]) return;
       RC.iaSeen[e[3]] = true;
-      if(!first){ if(e[2] === 'rev') setTimeout(function(){ iaStamp(e, s); }, 1300); else iaStamp(e, s); }
+      if(!first){ if(e[2] === 'rev') setTimeout(function(){ iaDuel(e, s); }, 1300); else iaStamp(e, s); }
     });
     if(!App.store.get('ct_iaintro')) setTimeout(iaIntro, 600);
   }
   function iaStamp(e, s){
-    var on = e[2] === 'grl' ? e[0] : e[1];
+    var on = e[1];   /* Stempel immer auf dem Getroffenen */
     var tile = on === RC.seat ? $('#rmc .rcme') : $('#rmc .rco[data-oi="' + on + '"]');
-    var info = App.LF && App.LF.stampHtml ? App.LF.stampHtml({f:e[0], t:e[1], k:e[2]}, s.p.map(function(p){ return p.n; })) : null;
+    var info = App.LF && App.LF.stampHtml ? App.LF.stampHtml({f:e[0], t:e[1], k:e[2]}, s.p) : null;
     if(!tile || !info) return;
-    var r = tile.getBoundingClientRect(), d = App.LF.makeStamp(info, r.width, 30, 'rcstamp');
-    d.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    var r = tile.getBoundingClientRect(), d = App.LF.makeStamp(info, r.width, on === RC.seat ? 46 : 30, 'rcstamp', r.height);
+    d.style.left = r.left + 'px'; d.style.top = r.top + 'px'; d.style.width = r.width + 'px'; d.style.height = r.height + 'px';   /* nicht cssText: sonst gehen --fs/--pt verloren */
     STEL.appendChild(d);
-    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e[2] === 'rev' || e[2] === 'grl' ? 2600 : 1800);
-    if(e[2] === 'rev' && e[0] === RC.seat){
-      vibr([100, 60, 100, 60, 300]);
-      FX.className = 'on lose';
-      FX.innerHTML = '<div class="fxlose"><div>⚔️</div><b>Rache ist süss!</b></div>';
-      FXT = setTimeout(fxHide, 2600);
-    }
+    if(on === RC.seat) vibr([60, 40, 60]);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e[2] === 'grl' ? 2600 : 1900);
+  }
+  function iaDuel(e, s){
+    var a = s.p[e[0]], b = s.p[e[1]]; if(!a || !b) return;
+    if(e[0] === RC.seat) vibr([100, 60, 100, 60, 300]);
+    App.LF.showDuel(a, b);
   }
   /* Kurzanleitung beim ersten Mal */
   function iaIntro(){
@@ -97,7 +87,7 @@
     App.sheet.open('<div class="rcintro"><h2>Zwei neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">🚫 NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
       '<div class="rcir"><div class="rcik rcrg">😡 RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
-      '<div class="hint">Nimmst du später jemanden raus, auf den du salzig bist: ⚔️ Rache ist süss!</div>' +
+      '<div class="hint">Nimmst du später jemanden raus, wegen dem du salzig bist: ⚔️ Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
   }
 
@@ -310,7 +300,7 @@
     unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
-    RC = null; RD = null; RS = null; fxHide(); IAEL.className = ''; STEL.innerHTML = '';
+    RC = null; RD = null; RS = null; fxHide();STEL.innerHTML = '';
     if(App.sheet.isOpen()) App.sheet.close();
     el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
     if(WL){ try { WL.release(); } catch(e){} WL = null; }
@@ -371,6 +361,9 @@
   function local(v, a){
     var me = v.p[RC.seat]; if(!me) return;
     if(a.t === 'life') me.life += a.d;
+    else if(a.t === 'pause'){ if(!v.win){ v.paused = true; v.pb = me.n; } }
+    else if(a.t === 'resume') v.paused = false;
+    else if(a.t === 'undo'){ if(v.un) v.un[RC.seat] = Math.max(0, (v.un[RC.seat] || 0) - 1); }
     else if(a.t === 'safe') me.safe = !me.safe;
     else if(a.t === 'cnt') me[a.k] = Math.max(0, (me[a.k] || 0) + a.d);
     else if(a.t === 'cmd'){
@@ -431,10 +424,16 @@
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
     var stt = RC.err || !RC.online ? ['warn', '⚠ Verbindung'] : lag() > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
 
-    var h = '<div class="rcw' + (RC.pick ? ' rcpick' : '') + '"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b>' + (v.rev ? ' ↺' : '') + (v.tot !== undefined ? ' · ⏱ <b class="rctot"></b>' : '') + '</span>' +
-      (!act && !v.win && v.p[v.act] ? '<span>▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
-      '<span class="' + stt[0] + '">' + stt[1] + '</span><button type="button" class="x" data-rcx="leave" aria-label="Schließen">✕</button></div>';
+    var un = (v.un || [])[RC.seat] || 0;
+    var h = '<div class="rcw' + (RC.pick ? ' rcpick' : '') + '"><div class="rchd"><span>R <b>' + v.round + '</b>' + (v.rev ? ' ↺' : '') + (v.tot !== undefined ? ' · ⏱ <b class="rctot"></b>' : '') + '</span>' +
+      (!act && !v.win && v.p[v.act] ? '<span class="rcon">▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
+      '<span class="' + stt[0] + '">' + stt[1] + '</span><span class="rchb">' +
+      '<button type="button" class="x hb" data-rcx="undo" aria-label="Meine letzte Aktion rückgängig"' + (un ? '' : ' disabled') + '>↶</button>' +
+      '<button type="button" class="x hb" data-rcx="pause" aria-label="Pause"' + (v.win || v.paused ? ' disabled' : '') + '>⏸</button>' +
+      '<button type="button" class="x" data-rcx="leave" aria-label="Schließen">✕</button></span></div>';
 
+    if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">⏸</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
+      '<button type="button" class="btn" data-rcx="resume">▶ Weiter</button></div>';
     if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? '😡 Wer war\'s?' : '🚫 Wen counterst du?') + '</span>' +
       '<button type="button" data-rcx="pickx">Abbrechen</button></div>';
     /* Gegner ohne Luecken verteilen */
@@ -485,7 +484,8 @@
     var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" : '';
     h += '<div class="rcme' + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '"><div class="sh"></div>' +
       '<div class="rcpad m" data-rcl="-1"><i>−</i></div><div class="rcpad p" data-rcl="1"><i>+</i></div>' +
-      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' 👑' : '') + (v.ini === RC.seat ? ' 🗺️' : '') + (me.safe ? ' 🛡️' : '') + '</div>' +
+      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' 👑' : '') + (v.ini === RC.seat ? ' 🗺️' : '') + (me.safe ? ' 🛡️' : '') +
+      (grl(v, RC.seat) ? ' <button type="button" class="rcgrl me" data-rcx="salt">🧂 ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +
       '<div class="lf">' + me.life + '</div>' +
       (me.out ? '<div class="why">☠ ' + esc(me.why) + '</div>' : (cnt ? '' : '<div class="dk">' + esc(me.deck) + '</div>')) +
       (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
@@ -778,6 +778,10 @@
       if(x === 'next') return act({t:'next'});
       if(x === 'out'){ App.sheet.close(); return act({t:'out'}); }
       if(x === 'safe'){ App.sheet.close(); return act({t:'safe'}); }
+      if(x === 'undo'){ vibr(20); return act({t:'undo'}); }
+      if(x === 'pause') return act({t:'pause'});
+      if(x === 'resume') return act({t:'resume'});
+      if(x === 'salt') return saltSheet();
       if(x === 'ctr') return nein();
       if(x === 'grl') return pickStart('grl');
       if(x === 'pickx') return pickEnd();

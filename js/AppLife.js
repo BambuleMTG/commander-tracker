@@ -115,44 +115,83 @@
     (G.ia || []).forEach(function(e){
       if(IAS[e.id]) return;
       IAS[e.id] = true;
-      if(!first){ if(e.k === 'rev') setTimeout(function(){ stamp(e); }, 1300); else stamp(e); }   /* Rache erst nach der Ausscheide-Animation */
+      if(!first){ if(e.k === 'rev') setTimeout(function(){ duel(e); }, 1300); else stamp(e); }   /* Rache erst nach der Ausscheide-Animation */
     });
   }
   /* Stempel auf der Kachel: einzeilig, mittig, dreht sich mit der Kachel */
   /* Schrift so wählen, dass der Stempel einzeilig in die Kachel passt (w = ungedrehte Breite) */
-  LF.fitStamp = function(d, w, max){
-    var B = d.querySelector('b'), S = d.querySelector('small'), big = B.textContent.length, sm = S.textContent.length;
-    B.style.fontSize = Math.round(Math.max(13, Math.min(max, (w - 34) / (big * 0.66)))) + 'px';
-    S.style.fontSize = Math.round(Math.max(10, Math.min(14, (w - 30) / (sm * 0.52)))) + 'px';
-    d.querySelector('.sw').style.setProperty('--fs', B.style.fontSize);
+  /* w, h = ungedrehte Grösse der Kachel. Breit und niedrig: Porträt neben dem Schriftzug, sonst darüber */
+  LF.fitStamp = function(d, w, max, h){
+    var B = d.querySelector('b'), big = B.textContent.length, pt, fs, cw = d.classList.contains('rg') ? 0.95 : 0.7;   /* SALZ hat weite Buchstabenabstände */
+    h = h || w * 2;
+    if(w > h * 1.3){
+      d.classList.add('row');
+      pt = Math.max(34, Math.min(110, h * 0.5));
+      fs = Math.min(max, h * 0.28, (w - pt - 80) / (big * cw));
+    } else {
+      pt = Math.max(34, Math.min(max * 1.9, w * 0.42, h * 0.3));
+      fs = Math.min(max, (w - 40) / (big * cw), h * 0.16);
+    }
+    B.style.fontSize = Math.round(Math.max(13, fs)) + 'px';
+    d.style.setProperty('--fs', B.style.fontSize);
+    d.style.setProperty('--pt', Math.round(pt) + 'px');
   };
-  LF.stampHtml = function(e, names){
-    var a = names[e.f], b = names[e.t];
-    if(e.k === 'ctr') return {cls:'no', big:'🚫 NEIN!', small:a + ' countert ' + b};
-    if(e.k === 'grl') return {cls:'rg', big:'SALZ', small:b + ' ist salzig wegen ' + a};
-    return {cls:'rv', big:'⚔️ RACHE!', small:a + ' rächt sich an ' + b};
+  /* ps = Spieler [{n, art}]. Stempel liegt immer auf dem Getroffenen (e.t), das Porträt zeigt den Verursacher (e.f) */
+  LF.stampHtml = function(e, ps){
+    var a = ps[e.f] || {}, base = {n:a.n || '', art:a.art || '', col:App.pcolor(a.n || '')};
+    if(e.k === 'ctr') return Object.assign(base, {cls:'no', big:'🚫 NEIN!'});
+    if(e.k === 'grl') return Object.assign(base, {cls:'rg', big:'SALZ'});
+    return Object.assign(base, {cls:'rv', big:'⚔️ RACHE!'});
   };
-  function stamp(e){
-    var G = LF.G, on = e.k === 'grl' ? e.f : e.t;
-    var t = $('#life .lt[data-i="' + on + '"] .lr'); if(!t) return;
-    var d = LF.makeStamp(LF.stampHtml(e, G.p.map(function(p){ return p.n; })), t.offsetWidth, 52, 'lstamp');
-    t.appendChild(d);
-    vib(e.k === 'rev' ? [80, 50, 80, 50, 200] : [60, 40, 60]);
-    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e.k === 'rev' ? 2600 : e.k === 'grl' ? 2600 : 1800);
+  function players(){
+    return LF.G.p.map(function(p){ var d = App.deck(p.deck); return {n:p.n, art:d && d.Commander ? App.artUrl(d.Commander) : ''}; });
   }
-  /* Stempel-Element (Anzeige-Gerät und Handys). Bei Salz: Salzstreuer, der über dem Schriftzug streut */
-  LF.makeStamp = function(s, w, max, cls){
+  function stamp(e){
+    var t = $('#life .lt[data-i="' + e.t + '"] .lr'); if(!t) return;
+    var d = LF.makeStamp(LF.stampHtml(e, players()), t.offsetWidth, 52, 'lstamp', t.offsetHeight);
+    t.appendChild(d);
+    vib([60, 40, 60]);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e.k === 'grl' ? 2600 : 1900);
+  }
+  function duel(e){
+    var ps = players(); if(!ps[e.f] || !ps[e.t]) return;
+    vib([80, 50, 80, 50, 200]);
+    LF.showDuel(ps[e.f], ps[e.t]);
+  }
+  /* Stempel-Element (Anzeige-Gerät und Handys): rundes Commander-Porträt + Schriftzug.
+     NEIN!: Porträt knallt auf die Kachel. SALZ: Salzstreuer kommt aus dem Porträt und streut aufs Wort. */
+  LF.makeStamp = function(s, w, max, cls, h){
     var d = document.createElement('div');
     d.className = cls + ' ' + s.cls;
     var salt = '';
     if(s.cls === 'rg'){
       salt = '<i class="shk">🧂</i>';
-      for(var g = 0; g < 18; g++) salt += '<span class="grn" style="left:' + (30 + Math.round(Math.random() * 40)) + '%;animation-delay:' + (0.4 + g * 0.06).toFixed(2) + 's"></span>';
+      for(var g = 0; g < 18; g++) salt += '<span class="grn" style="left:' + (30 + Math.round(Math.random() * 40)) + '%;animation-delay:' + (0.55 + g * 0.06).toFixed(2) + 's"></span>';
     }
-    d.innerHTML = '<div class="sw">' + salt + '<b></b></div><small></small>';
-    d.querySelector('b').textContent = s.big; d.querySelector('small').textContent = s.small;
-    LF.fitStamp(d, w, max);
+    var bg = s.art ? "background-image:url('" + s.art.replace(/'/g, '%27') + "');" : '';
+    d.innerHTML = '<div class="spt" style="' + esc(bg + 'border-color:' + s.col + ';color:' + s.col) + '">' + (s.art ? '' : '<span>' + esc((s.n || '?').charAt(0)) + '</span>') + '</div>' +
+      '<div class="sw">' + salt + '<b></b></div>';
+    d.querySelector('b').textContent = s.big;
+    LF.fitStamp(d, w, max, h);
     return d;
+  };
+  /* Rache ist süss: Duell-Einblendung mit beiden Commandern (a rächt sich an b) */
+  LF.duelHtml = function(a, b){
+    function half(p, c){
+      var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "')" : '';
+      return '<div class="dh ' + c + '" style="' + esc(bg) + '"><span style="color:' + App.pcolor(p.n) + '">' + esc(p.n) + '</span></div>';
+    }
+    return '<div class="dwrap">' + half(a, 'a') + half(b, 'b') + '<div class="dx">⚔️</div>' +
+      '<div class="dt"><b>RACHE IST SÜSS</b><small>' + esc(a.n) + ' rächt sich an ' + esc(b.n) + '</small></div></div>';
+  };
+  LF.showDuel = function(a, b){
+    var o = document.createElement('div');
+    o.className = 'duel';
+    o.innerHTML = LF.duelHtml(a, b);
+    document.body.appendChild(o);
+    function rm(){ if(o.parentNode) o.parentNode.removeChild(o); }
+    o.addEventListener('click', rm);
+    setTimeout(rm, 3000);
   };
   function ko(i){
     var t = $('#life .lt[data-i="' + i + '"]'); if(!t) return;
@@ -163,7 +202,7 @@
 
   function overlay(){
     var G = LF.G;
-    if(G.pauseAt && !G.pauseAuto) return '<div class="lov"><div class="lovc"><div class="big">⏸</div><b>Pausiert</b>' +
+    if(G.pauseAt && !G.pauseAuto) return '<div class="lov"><div class="lovc"><div class="big">⏸</div><b>Pausiert</b>' + (G.pb ? '<span class="lpb">von ' + esc(G.pb) + '</span>' : '') +
       '<button type="button" class="btn" data-lx="resume">Weiter</button></div></div>';
     if(G.win){
       var key = G.win.i + '|' + (G.win.auto ? 1 : 0);

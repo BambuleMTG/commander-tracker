@@ -151,24 +151,8 @@
 
   /* Salz: Salzstreuer über dem Schriftzug (Anzeige-Gerät .lstamp und Handy .rcstamp) */
   .lstamp.rg,.rcstamp.rg{animation-duration:2.6s}
-  .salt{position:relative;height:1.25em;width:100%;line-height:1;margin-bottom:-.15em;pointer-events:none}
-  .salt i{position:absolute;left:50%;top:0;font-style:normal;transform-origin:50% 40%;animation:saltshake 1.9s ease-in-out both;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
-  .salt span{position:absolute;top:.95em;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.9);opacity:0;
-    animation:saltfall .9s ease-in both}
-  @keyframes saltshake{
-    0%{transform:translate(-50%,-30%) rotate(0deg);opacity:0}
-    12%{transform:translate(-50%,0) rotate(150deg);opacity:1}
-    22%{transform:translate(-62%,0) rotate(165deg)} 32%{transform:translate(-38%,0) rotate(140deg)}
-    42%{transform:translate(-62%,0) rotate(165deg)} 52%{transform:translate(-38%,0) rotate(140deg)}
-    62%{transform:translate(-62%,0) rotate(165deg)} 72%{transform:translate(-50%,0) rotate(150deg)}
-    88%{transform:translate(-50%,-10%) rotate(20deg);opacity:1}
-    100%{transform:translate(-50%,-10%) rotate(0deg);opacity:1}}
-  @keyframes saltfall{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(1.6em)}}
-  .lstamp.rg b,.rcstamp.rg b{letter-spacing:.18em}
-  @media (prefers-reduced-motion:reduce){ .salt i,.salt span{animation:none} .salt span{display:none} }
 
   /* Salz v2: Streuer hängt direkt über dem Wort, Körner rieseln aufs Wort */
-  .salt{display:none}
   .lstamp .sw,.rcstamp .sw{position:relative;display:inline-block}
   .lstamp.rg .sw,.rcstamp.rg .sw{transform:rotate(-8deg);margin-top:calc(var(--fs) * .9)}
   .lstamp.rg b,.rcstamp.rg b{transform:none}
@@ -187,3 +171,42 @@
     100%{transform:translate(-50%,-15%) rotate(0deg);opacity:1}}
   @media (prefers-reduced-motion:reduce){ .sw .shk,.sw .grn{animation:none} .sw .grn{display:none} }
   #life .lstamp.rg b{transform:none}
+
+  /* Stempel mit Commander-Porträt (Anzeige-Gerät .lstamp, Handy .rcstamp) */
+  #life .lstamp small,.rcstamp small{display:none}
+  .lstamp .spt,.rcstamp .spt{width:var(--pt);height:var(--pt);flex:none;border-radius:50%;border:3px solid;background:#1b2230 center/cover no-repeat;
+    box-shadow:0 0 18px currentColor,0 6px 18px rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;position:relative;z-index:3}
+  .lstamp .spt span,.rcstamp .spt span{font-family:var(--fd,inherit);font-weight:700;font-size:calc(var(--pt) * .45);color:#fff}
+  .lstamp.no .spt,.rcstamp.no .spt{animation:sptslam .55s cubic-bezier(.3,1.5,.5,1) both}
+  .lstamp.no .sw,.rcstamp.no .sw{animation:swin .3s .35s ease-out both}
+  @keyframes sptslam{0%{transform:scale(2.6) translateY(-40%);opacity:0}55%{transform:scale(.88);opacity:1}100%{transform:scale(1)}}
+  @keyframes swin{0%{transform:scale(1.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  .lstamp.rg .spt,.rcstamp.rg .spt{animation:sptin .35s ease-out both}
+  @keyframes sptin{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+  .lstamp.rg .sw,.rcstamp.rg .sw{margin-top:calc(var(--fs) * .55)}
+  .lstamp .shk,.rcstamp .shk{animation-delay:.25s}
+  #life .lpb{color:#9fb0c3;font-size:15px;margin:-4px 0 6px}
+
+  /* Duell-Einblendung: Rache ist süss */
+  .duel{position:fixed;inset:0;z-index:10050;background:rgba(6,8,12,.82);display:flex;align-items:center;justify-content:center;animation:duelfade 3s ease both;cursor:pointer}
+  .duel .dwrap{position:relative;width:min(94vw,720px);height:min(62vh,420px)}
+  .duel .dh{position:absolute;top:0;bottom:0;width:62%;background:#1b2230 center/cover no-repeat;display:flex;align-items:flex-end;padding:14px 18px;
+    box-shadow:0 0 30px rgba(0,0,0,.8)}
+  .duel .dh span{font-family:var(--fd,inherit);font-weight:700;font-size:clamp(20px,5vmin,34px);letter-spacing:.06em;text-shadow:0 2px 8px #000,0 0 14px currentColor}
+  .duel .dh.a{left:0;clip-path:polygon(0 0,100% 0,62% 100%,0 100%);border-left:4px solid #ffd23b;animation:dina .45s cubic-bezier(.2,1.3,.5,1) both}
+  .duel .dh.b{right:0;clip-path:polygon(38% 0,100% 0,100% 100%,0 100%);justify-content:flex-end;
+    animation:dinb .45s cubic-bezier(.2,1.3,.5,1) both,dlose .6s 1.1s ease forwards}
+  .duel .dx{position:absolute;left:50%;top:50%;font-size:clamp(54px,14vmin,96px);transform:translate(-50%,-50%);filter:drop-shadow(0 0 18px #ffd23b);
+    animation:dclash .5s .4s cubic-bezier(.3,1.8,.5,1) both}
+  .duel .dt{position:absolute;left:0;right:0;bottom:-74px;text-align:center;animation:swin .4s .7s ease-out both}
+  .duel .dt b{display:block;font-family:var(--fd,inherit);font-weight:700;font-size:clamp(26px,7vmin,48px);letter-spacing:.12em;color:#ffd23b;text-shadow:0 0 22px rgba(255,210,59,.6)}
+  .duel .dt small{color:#e8eef6;font-size:15px}
+  @keyframes dina{0%{transform:translateX(-110%)}100%{transform:none}}
+  @keyframes dinb{0%{transform:translateX(110%)}100%{transform:none}}
+  @keyframes dlose{to{filter:grayscale(1) brightness(.45)}}
+  @keyframes dclash{0%{transform:translate(-50%,-50%) scale(0) rotate(-90deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
+  @keyframes duelfade{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){ .spt,.sw,.duel,.duel *{animation:none!important} }
+  #life .lstamp.row,.rcstamp.row{flex-direction:row;gap:16px}
+  .lstamp.row.rg .sw,.rcstamp.row.rg .sw{margin-top:0;margin-left:calc(var(--fs) * .5)}
+  .row .sw .shk{left:calc(var(--fs) * -.35);bottom:55%}
