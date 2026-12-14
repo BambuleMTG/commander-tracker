@@ -132,3 +132,6 @@
   .smask .smbtn{width:100%}
   .smno{color:var(--bad,#ff5a7a)}
   .smask .btn.sec.smno{color:#ff5a7a}
+
+  /* klebende Knopfleiste: Zurück-Knopf deckend, sonst schimmert die Liste durch */
+  .ebar.two > .sec{background:#151c26;border:1px solid #2a3846}

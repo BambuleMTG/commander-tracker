@@ -75,7 +75,7 @@
       (d.Commander ? ' · ' + esc(App.cmdShort(d.Commander)) : '') + '</div></div><div class="form">';
     if(LV.cards) h += seg('img', 'txt', VIEW, 'Bilder', 'Liste') + seg('type', 'cmc', GRP, 'Typ', 'Manawert');
     h += '<button type="button" class="btn sec" data-lv="repl">Ersetzen</button>' +
-      '<button type="button" class="shx" data-lv="close" aria-label="Schließen">✕</button></div></div>';
+      '<button type="button" class="shx" data-lv="close" aria-label="Schliessen">✕</button></div></div>';
     h += msg ? '<div style="padding-top:20px">' + msg + '</div>' : body();
     var y = lv.scrollTop;
     lv.innerHTML = h + '</div>';

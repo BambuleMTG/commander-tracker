@@ -19,7 +19,7 @@
     $('#ilpick', box).onclick = function(){ $('#ilfile', box).click(); };
     $('#ilfile', box).onchange = function(){
       var f = this.files && this.files[0]; if(!f) return;
-      if(f.size > 200000) return App.toast('Die Datei ist zu groß.');
+      if(f.size > 200000) return App.toast('Die Datei ist zu gross.');
       var r = new FileReader();
       r.onload = function(){ ta.value = String(r.result || ''); };
       r.readAsText(f);

@@ -28,7 +28,7 @@
     return a.sort(function(x, y){ return x - y; });
   }
   function sel(id, list, cur){
-    return '<label>Spielgröße <select id="' + id + '" style="margin-left:6px">' +
+    return '<label>Spielgrösse <select id="' + id + '" style="margin-left:6px">' +
       list.map(function(s){ return '<option' + (s == cur ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>';
   }
 
@@ -70,7 +70,7 @@
       h += '<div class="hint">🏔️ Längstes Spiel: <b>' + App.gdur(td.longest.s) + '</b> am ' + esc(u.shortDate(td.longest.g.Date)) +
         ' · ' + esc(td.longest.g.Players) + ' Spieler' + (w ? ' · Sieger: <b>' + esc(w.Player) + '</b>' : '') + '</div>';
     }
-    h += sz.length ? '<table><tr><th>Spielgröße</th><th class="n">Spiele</th><th class="n">Ø Dauer</th><th class="n">Ø pro Runde</th>' +
+    h += sz.length ? '<table><tr><th>Spielgrösse</th><th class="n">Spiele</th><th class="n">Ø Dauer</th><th class="n">Ø pro Runde</th>' +
       '<th class="n">Kürzestes</th><th class="n">Längstes</th></tr>' + sz.map(function(s){
         var b = td.bySize[s];
         return '<tr><td>' + s + ' Spieler</td><td class="n">' + b.n + '</td><td class="n"><b>' + App.gdur(b.sum / b.n) + '</b></td>' +
@@ -95,7 +95,7 @@
     var s = App.dmgStats(), h = '<div class="card"><h2>😈 Erzfeinde & Schaden</h2>';
     if(!s.games) return h + '<div class="empty">Noch keine Schadensdaten. Im Lebenszähler eine Linie von deiner Kachel zum Gegner ziehen, ' +
       'am Ende „Übernehmen“ und das Spiel speichern.</div></div>';
-    if(s.rival) h += '<div class="hint">🔥 Größte Rivalität: <b>' + esc(s.rival.a) + '</b> ↔ <b>' + esc(s.rival.b) + '</b></div>';
+    if(s.rival) h += '<div class="hint">🔥 Grösste Rivalität: <b>' + esc(s.rival.a) + '</b> ↔ <b>' + esc(s.rival.b) + '</b></div>';
     var names = Object.keys(s.P).sort(function(a, b){ return s.P[b].dealt / s.P[b].games - s.P[a].dealt / s.P[a].games; });
     return h + '<table><tr><th>Spieler</th><th class="n">Spiele</th><th class="n">Ø ausgeteilt</th><th class="n">Ø erhalten</th>' +
       '<th class="n">☠ Rausgenommen</th><th>😈 Erzfeind</th><th>🎯 Lieblingsopfer</th></tr>' +
@@ -123,13 +123,13 @@
       '<table><tr><th>Spieler</th><th class="n">Spiele</th>' + head + '<th class="n">Ø Platz</th></tr>' +
       (rows.map(function(r){ return '<tr><td>' + App.pname(r.n) + '</td><td class="n">' + r.cnt + '</td>' + r.cells +
         '<td class="n"><b>' + r.avg.toFixed(2) + '</b></td></tr>'; }).join('') ||
-       '<tr><td colspan="' + (placeSize + 3) + '" class="empty">Noch keine Spiele mit Platzierung in dieser Spielgröße.</td></tr>') + '</table></div>';
+       '<tr><td colspan="' + (placeSize + 3) + '" class="empty">Noch keine Spiele mit Platzierung in dieser Spielgrösse.</td></tr>') + '</table></div>';
   }, function(sec){ var s = $('#psz', sec); if(s) s.onchange = function(){ placeSize = +s.value; App.refreshTab('players'); }; });
 
    
   App.pcard(50, function(){
     var R = App.S.rounds, rs = Object.keys(R).map(Number).sort(function(a, b){ return a - b; });
-    return '<div class="card"><h2>Spieldauer (Runden)</h2><table><tr><th>Spielgröße</th><th class="n">Spiele</th><th class="n">Ø Runden</th>' +
+    return '<div class="card"><h2>Spieldauer (Runden)</h2><table><tr><th>Spielgrösse</th><th class="n">Spiele</th><th class="n">Ø Runden</th>' +
       '<th class="n">Kürzestes</th><th class="n">Längstes</th></tr>' + (rs.map(function(s){
         var r = R[s];
         return '<tr><td>' + s + ' Spieler</td><td class="n">' + r.games + '</td><td class="n"><b>' + (r.sum / r.games).toFixed(1) + '</b></td>' +
@@ -138,7 +138,7 @@
   });
   App.pcard(60, function(){
     var sz = sizes(), act = Object.keys(App.S.P).filter(function(k){ return App.S.P[k].games > 0; });
-    return '<div class="card"><h2>Siegquote nach Spielgröße</h2><table><tr><th>Spieler</th>' +
+    return '<div class="card"><h2>Siegquote nach Spielgrösse</h2><table><tr><th>Spieler</th>' +
       sz.map(function(s){ return '<th class="n">' + s + 'er</th>'; }).join('') + '</tr>' + (act.map(function(n){
         var v = App.S.P[n];
         return '<tr><td>' + App.pname(n) + '</td>' + sz.map(function(s){

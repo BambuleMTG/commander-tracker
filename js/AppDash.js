@@ -141,7 +141,7 @@
           },
           scales:{
             x:{grid:{display:false}, border:{display:false}, ticks:{color:mut, maxTicksLimit:6, maxRotation:0}},
-            y:{grace:'10%', grid:{color:line}, border:{display:false}, ticks:{color:mut, padding:8, maxTicksLimit:6}}
+            y:{grace:'10%', grid:{color:line}, border:{display:false}, ticks:{color:mut, padding:8, maxTicksLimit:6, callback:function(v){ return Math.round(v); }}}
           }
         }
       });

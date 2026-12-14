@@ -369,7 +369,15 @@
   function submit(st, o, rr){
     st.tried = true;
     var E = problems(st);
-    if(Object.keys(E).length){ rr(); App.toast(E.date || E.seats || E.decks || E.rank || E.rounds || E.dur); return; }
+    if(Object.keys(E).length){
+      rr(); App.toast(E.date || E.seats || E.decks || E.rank || E.rounds || E.dur);
+      if(E.decks && !E.date && !E.seats) setTimeout(function(){   /* gleich zum fehlenden Deck */
+        var b = $('#t-new .dpick.err'); if(!b) return;
+        b.scrollIntoView({block:'center'});   /* nicht weich: sonst verrutscht die Seite unter dem Fenster */
+        setTimeout(function(){ var tt = $('#toast'); if(tt) tt.style.display = 'none'; b.click(); }, 250);
+      }, 120);
+      return;
+    }
     var pl = places(st), n1 = 0;
     Object.keys(pl).forEach(function(k){ if(pl[k] === 1) n1++; });
     CUR = {st:st, o:o, rr:rr};
@@ -445,14 +453,17 @@
     var pd = App.store.json('ct_pend2', null), per = {}, lines = [], cards = [];
     function card(ic, label, val, sub){ cards.push('<div class="smc"><span class="smci">' + ic + '</span><span class="smcl">' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'); }
     if(!pd || Date.now() - pd.ts > 86400000) return {per:per, lines:lines, cards:cards};
-    var long = null, dealt = {}, kills = [];
+    var long = null, dealt = {}, kills = [], ctr = {}, salt = {}, revs = [];
     (pd.t || []).forEach(function(x){
       var q = per[x.p] = per[x.p] || {n:0, s:0}; q.n++; q.s += x.s;
       if(!long || x.s > long.s) long = x;
     });
     (pd.d || []).forEach(function(x){
       if(x.k === 'kill') kills.push(x);
-      else if(x.k !== 'poi') dealt[x.f] = (dealt[x.f] || 0) + x.n;
+      else if(x.k === 'dmg' || x.k === 'cmd') dealt[x.f] = (dealt[x.f] || 0) + x.n;   /* Interaktionen (ctr/grl/rev) sind kein Schaden */
+      else if(x.k === 'ctr') ctr[x.f] = (ctr[x.f] || 0) + x.n;
+      else if(x.k === 'grl') salt[x.t] = (salt[x.t] || 0) + x.n;
+      else if(x.k === 'rev') revs.push(x);
     });
     var top = Object.keys(dealt).sort(function(a, b){ return dealt[b] - dealt[a]; })[0];
     if(long) lines.push('<div>🐢 Längster Zug: <b>' + esc(long.p) + '</b> mit ' + App.dur(long.s) + ' (Runde ' + long.r + ')</div>');
@@ -466,6 +477,11 @@
     var kc = {};
     kills.forEach(function(k){ (kc[k.f] = kc[k.f] || []).push(k.t); });
     Object.keys(kc).forEach(function(n){ card('☠', kc[n].length > 1 ? 'Killer' : 'Kill', esc(n), 'hat ' + esc(kc[n].join(', ')) + ' rausgenommen'); });
+    function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b; }
+    var bc = best(ctr), bs = best(salt);
+    if(bc) card('🚫', 'Meiste NEIN!', esc(bc), ctr[bc] + '× gecountert');
+    if(bs) card('🧂', 'Am salzigsten', esc(bs), salt[bs] + '× Salz');
+    revs.forEach(function(r){ card('⚔️', 'Rache ist süss', esc(r.f), 'hat sich an ' + esc(r.t) + ' gerächt'); });
     return {per:per, lines:lines, cards:cards};
   }
   function doSave(){

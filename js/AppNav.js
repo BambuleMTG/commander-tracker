@@ -147,7 +147,7 @@
     if(b.getAttribute('data-test') === 'confirm') return App.confirm('Nur ein Test. Passiert nichts.', function(){ App.toast('Bestätigt ✓'); });
     var rows = '';
     for(var i = 1; i <= 25; i++) rows += '<button type="button" class="opt"><span class="ot">Zeile ' + i + '<small>Zum Testen von Scrollen und Wischen</small></span></button>';
-    App.sheet.open('<h2>Testfenster</h2><div class="hint">Schließen mit ✕, nach unten wischen, daneben tippen oder Android-Zurück.</div>' + rows, {key:'test'});
+    App.sheet.open('<h2>Testfenster</h2><div class="hint">Schliessen mit ✕, nach unten wischen, daneben tippen oder Android-Zurück.</div>' + rows, {key:'test'});
   });
 
    

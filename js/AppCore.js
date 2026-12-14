@@ -74,7 +74,7 @@ App.busy = function(on, txt){ $('#load').style.display = on ? 'flex' : 'none'; i
 App.sync = function(txt){ $('#sync').style.display = App.pending > 0 ? 'flex' : 'none'; if(txt) $('#synctxt').textContent = txt; };
 App.toast = function(m, sticky){
   var t = $('#toast');
-  t.innerHTML = '<span></span><button type="button" aria-label="Schließen">✕</button>';
+  t.innerHTML = '<span></span><button type="button" aria-label="Schliessen">✕</button>';
   t.firstChild.textContent = m;
   t.lastChild.onclick = function(){ t.style.display = 'none'; };
   t.style.display = 'flex';
@@ -207,7 +207,7 @@ App.sheet = (function(){
   function head(){
     return '<div class="shd"><span class="grab"></span>' +
       (o.rotBtn ? '<button type="button" class="shx" data-shrot="1" aria-label="Drehen">⟳</button>' : '') +
-      '<button type="button" class="shx" data-shx="1" aria-label="Schließen">✕</button></div>';
+      '<button type="button" class="shx" data-shx="1" aria-label="Schliessen">✕</button></div>';
   }
   var api = {
      

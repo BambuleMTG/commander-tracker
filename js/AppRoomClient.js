@@ -54,7 +54,7 @@
     var k = RC.pick; pickEnd(); sendIa(k, j);
   }, true);
   function iaCheck(){
-    var s = RC.st; if(!s || !s.p || s.lobby) return;
+    var s = RC.st; if(!s || !s.p || s.lobby || s.rolling) return;
     var list = s.ia || [], first = !RC.iaSeen;
     if(first) RC.iaSeen = {};
     list.forEach(function(e){
@@ -84,9 +84,10 @@
   function iaIntro(){
     if(App.store.get('ct_iaintro') || App.sheet.isOpen()) return;
     App.store.set('ct_iaintro', '1');
-    App.sheet.open('<div class="rcintro"><h2>Zwei neue Knöpfe</h2>' +
+    App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">🚫 NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
       '<div class="rcir"><div class="rcik rcrg">😡 RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
+      '<div class="rcir"><div class="rcik rctop">↶ ⏸</div><p>Oben: <b>↶</b> macht <b>deine</b> letzte Aktion rückgängig, <b>⏸</b> pausiert das Spiel für alle.</p></div>' +
       '<div class="hint">Nimmst du später jemanden raus, wegen dem du salzig bist: ⚔️ Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
   }
@@ -118,6 +119,7 @@
   }
   FX.addEventListener('click', function(e){ if(e.target.closest('[data-rcfx]') || FX.classList.contains('lose')) fxHide(); });
 
+  function hideToast(){ var t = $('#toast'); if(t) t.style.display = 'none'; }
   function saved(){ return App.store.json('ct_rc', null); }
   function setSaved(o){ App.store.setJson('ct_rc', o); }
   function devId(){ var a = 'abcdefghijklmnopqrstuvwxyz0123456789', s = ''; for(var i = 0; i < 12; i++) s += a.charAt(Math.floor(Math.random() * 36)); return s; }
@@ -282,7 +284,7 @@
     App.sheet.close();
     if(RC) unsub();
     RC = {code:code, seat:seat, dev:devId(), seq:0, pend:[], st:null, v:0, recvAt:0, ts:0, busy:false, again:false,
-          sentAt:0, err:'', online:true, gone:false, wasAct:false, drag:false, hold:false, html:'', off:[]};
+          sentAt:0, err:'', online:true, gone:false, wasAct:false, drag:false, hold:false, html:'', off:[], n:name || ''};
     setSaved({code:code, seat:seat, n:name || '', on:true, ts:Date.now()});
     if(name && App.setMe && App.playerExists(name)) App.setMe(name);
     el.classList.add('on'); document.body.style.overflow = 'hidden';
@@ -300,7 +302,7 @@
     unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
-    RC = null; RD = null; RS = null; fxHide();STEL.innerHTML = '';
+    RC = null; RD = null; RS = null; fxHide(); STEL.innerHTML = '';
     if(App.sheet.isOpen()) App.sheet.close();
     el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
     if(WL){ try { WL.release(); } catch(e){} WL = null; }
@@ -312,18 +314,27 @@
   function lag(){ return RC && RC.ts ? R.now() - RC.ts : 0; }
   /* Neuer Spielstand vom Anzeige-Gerät (oder null = Raum weg) */
   function state(r){
-    if(!r || !r.j){ if(r === null){ RC.gone = true; paint(); } return; }
+    if(!r || !r.j){
+      if(r === null){
+        if(RC.resumed && !RC.st){ hideToast(); return leave(true); }   /* altes Spiel ist vorbei: nichts anzeigen */
+        RC.gone = true; paint();
+      }
+      return;
+    }
     RC.ts = Number(r.ts) || 0;
     if(r.v !== RC.v || !RC.st){
       try { RC.st = JSON.parse(r.j); } catch(e){ return; }
+      /* Wiederverbinden nach dem Öffnen: Spiel ist schon länger vorbei → still vergessen statt „Spiel beendet“ */
+      if(RC.resumed && RC.st.ended && !RC.v && R.now() - RC.ts > 600000){ hideToast(); return leave(true); }
       RC.v = r.v; RC.recvAt = Date.now();
     }
+    if(RC.st.p && RC.st.p[RC.seat]) RC.n = RC.st.p[RC.seat].n;
     fxCheck(); iaCheck();
     var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
     if(!RC.st.ended && RC.st.p){
       var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out && !RC.st.lobby && !RC.st.rolling;
-      if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} App.toast('🔔 Du bist dran!'); }
+      if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} RC.flash = Date.now(); }
       RC.wasAct = act;
     }
     paint();
@@ -394,7 +405,17 @@
   /* ---------- Anzeige ---------- */
   function msg(t, s){
     return '<div class="rcmsg"><div class="card"><h2>' + esc(t) + '</h2>' + (s ? '<p class="mut">' + esc(s) + '</p>' : '') +
-      '<button type="button" class="btn" data-rcx="' + (RC.gone || (RC.st && RC.st.ended) ? 'forget' : 'leave') + '">Schließen</button></div></div>';
+      '<button type="button" class="btn" data-rcx="' + (RC.gone || (RC.st && RC.st.ended) ? 'forget' : 'leave') + '">Schliessen</button></div></div>';
+  }
+  /* Spiel vorbei: mit Ergebnis (wenn es einen Sieger gab), sonst kurze Meldung */
+  function ended(fin){
+    if(!fin || !fin.w) return msg('Spiel beendet', 'Das Anzeige-Gerät hat das Spiel beendet.');
+    var me = RC.n || '', pl = (fin.o || []).indexOf(me) + 1;
+    return '<div class="rcmsg"><div class="card rcend"><div class="rcendi">' + (fin.w === me ? '🏆' : '🏁') + '</div>' +
+      '<h2>' + (fin.w === me ? 'Du hast gewonnen!' : esc(fin.w) + ' gewinnt') + '</h2>' +
+      (pl ? '<p class="mut">Du bist auf Platz <b>' + pl + '</b> von ' + fin.o.length + '.</p>' : '') +
+      '<p class="mut">Das Ergebnis wird am Anzeige-Gerät gespeichert.</p>' +
+      '<button type="button" class="btn" data-rcx="forget">Schliessen</button></div></div>';
   }
   /* Lobby: verbunden, warten auf den Start; danach kurz das Auswürfeln */
   function wait(v){
@@ -416,7 +437,7 @@
   function html(){
     if(RC.gone) return msg('Raum nicht mehr vorhanden', 'Das Anzeige-Gerät hat die Verbindung beendet oder der Raum ist abgelaufen.');
     if(!RC.st) return msg('Verbinde …', '');
-    if(RC.st.ended) return msg('Spiel beendet', 'Das Anzeige-Gerät hat das Spiel beendet oder die Verbindung getrennt.');
+    if(RC.st.ended) return ended(RC.st.fin);
     var v = view(), me = v.p[RC.seat];
     if(!me) return msg('Dieser Platz existiert nicht mehr.', '');
     if(v.lobby || v.rolling) return wait(v);
@@ -430,7 +451,7 @@
       '<span class="' + stt[0] + '">' + stt[1] + '</span><span class="rchb">' +
       '<button type="button" class="x hb" data-rcx="undo" aria-label="Meine letzte Aktion rückgängig"' + (un ? '' : ' disabled') + '>↶</button>' +
       '<button type="button" class="x hb" data-rcx="pause" aria-label="Pause"' + (v.win || v.paused ? ' disabled' : '') + '>⏸</button>' +
-      '<button type="button" class="x" data-rcx="leave" aria-label="Schließen">✕</button></span></div>';
+      '<button type="button" class="x" data-rcx="leave" aria-label="Schliessen">✕</button></span></div>';
 
     if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">⏸</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
       '<button type="button" class="btn" data-rcx="resume">▶ Weiter</button></div>';
@@ -476,7 +497,7 @@
     else if(v.paused) band = '<div class="rcinfo p">⏸ Pausiert</div>';
     else if(act){
       var s = stage(v);
-      band = '<button type="button" class="rcband' + (s === 2 ? ' late' : s === 1 ? ' warn' : '') + '" data-rcx="next"><b>✓ Zug beenden</b>' +
+      band = '<button type="button" class="rcband' + (s === 2 ? ' late' : s === 1 ? ' warn' : '') + (RC.flash && Date.now() - RC.flash < 2600 ? ' flash' : '') + '" data-rcx="next"><b>✓ Zug beenden</b>' +
         '<small><span class="rctm"></span> · weiter: ' + esc(v.p[nx].n) + '</small></button>';
     } else if(isNext){
       band = '<button type="button" class="rcband sec" data-rcx="next"><b>▶ Ich bin dran</b><small>' + esc(v.p[v.act].n) + ' ist noch am Zug</small></button>';
@@ -497,7 +518,7 @@
         (tgt ? 'Ich countere → <strong>' + esc(tgt) + '</strong>' : 'Ich countere …') + '</small></button>' +
         '<button type="button" class="rcrg" data-rcx="grl"><b>😡 RACHE</b><small>Mir wurde was angetan</small></button></div>';
     }
-    return h + '<div class="rchint">💥 Schaden: von deiner Kachel auf einen Gegner ziehen</div></div>';
+    return h + (me.out || v.win ? '' : '<div class="rchint">💥 Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
   }
   function fit(){
     var me = $('#rmc .rcme');
@@ -835,6 +856,7 @@
     if(RC || !sv || !sv.on || !sv.code) return;
     if(sv.ts && Date.now() - sv.ts > TTL){ setSaved(null); return; }   /* Raum ist sowieso abgelaufen */
     start(sv.code, sv.seat, sv.n);
+    if(RC) RC.resumed = true;
     App.toast('↩ Verbinde wieder mit Raum ' + sv.code + ' …');
   }
   function boot(j){

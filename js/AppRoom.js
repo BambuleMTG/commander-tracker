@@ -63,9 +63,11 @@
     if(PUSH.busy){ PUSH.again = true; return; }
     if(!RM.names && LF.G) RM.names = names();
     var end = !LF.G || RM.stop || names() !== RM.names, payload = null, beat = false, v = 0;
-    if(end){ v = RM.v + 1; payload = JSON.stringify({v:v, ended:true, p:[]}); }
+    if(end){ v = RM.v + 1; payload = JSON.stringify({v:v, ended:true, p:[], fin:RM.fin || null}); }
     else {
       var w = view(), s = sig(w);
+      /* letzter Stand mit Sieger merken: geht beim Beenden als Ergebnis an die Handys */
+      RM.fin = LF.G.win ? {w:LF.G.p[LF.G.win.i].n, o:LF.order().map(function(i){ return LF.G.p[i].n; })} : null;
       if(s !== PUSH.sig){ RM.v++; w.v = v = RM.v; PUSH.sig = s; payload = JSON.stringify(w); save(); }
       else if(Date.now() - PUSH.sent > BEAT) beat = true;   /* Herzschlag: Handys sehen, dass das Anzeige-Gerät lebt */
     }

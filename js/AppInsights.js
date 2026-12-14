@@ -413,7 +413,7 @@
     if(sh) add('⚡', 'Kürzestes Spiel', App.gdur(sh.s), winner(sh.id) ? 'Sieg: ' + winner(sh.id) : '', sh.id);
     var fw = null;
     D.games.forEach(function(g){ var r = parseInt(g.Rounds, 10); if(r >= 1 && winner(g.GameID) && (!fw || r < fw.r)) fw = {r:r, id:g.GameID}; });
-    if(fw) add('🚀', 'Schnellster Sieg', fw.r + ' Runden', winner(fw.id), fw.id);
+    if(fw) add('🚀', 'Schnellster Sieg', fw.r + (fw.r === 1 ? ' Runde' : ' Runden'), winner(fw.id), fw.id);
     if(td.rec) add('🐢', 'Längster Zug', App.dur(td.rec.s), td.rec.p, td.rec.g && td.rec.g.GameID, 'Runde ' + td.rec.r);
 
     var dg = {}, kg = {};

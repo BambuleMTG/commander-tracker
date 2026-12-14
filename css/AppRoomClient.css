@@ -139,3 +139,11 @@
   .rcsl{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #1f2a36;font-size:16px}
   .rcsl b{flex:1}
   .rcsl span:last-child{color:#ff8a3d;font-weight:700}
+
+  .rcband.flash{animation:rcflash .6s ease-in-out 4}
+  @keyframes rcflash{50%{box-shadow:0 0 0 4px #fff,0 0 34px #00e0ff;filter:brightness(1.25)}}
+  .rcik.rctop{background:#1b2230;border:1px solid #2a3846;color:#e8eef6}
+  .rcend{text-align:center}
+  .rcendi{font-size:54px;line-height:1;margin:4px 0 8px}
+  .rcend .btn{width:100%;margin-top:10px}
+  @media (prefers-reduced-motion:reduce){ .rcband.flash{animation:none} }
