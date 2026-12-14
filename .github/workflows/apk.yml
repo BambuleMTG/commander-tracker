@@ -35,7 +35,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx cap add android
-          npx capacitor-assets generate --android --iconBackgroundColor '#3b6ff0' --iconBackgroundColorDark '#3b6ff0' --splashBackgroundColor '#000000' --splashBackgroundColorDark '#000000'
+          npx capacitor-assets generate --android --iconBackgroundColor '#06080c' --iconBackgroundColorDark '#06080c' --splashBackgroundColor '#06080c' --splashBackgroundColorDark '#06080c'
           npx cap sync android
 
       - name: Kamera erlauben (QR-Code scannen beim Beitreten)
