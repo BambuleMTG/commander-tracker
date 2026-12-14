@@ -40,7 +40,7 @@
     var v = view(), id = RC.seq + 1;
     act({t:k, to:to});
     RC.fix = fix ? {k:k, id:id, until:Date.now() + 4000} : null;
-    iaToast(k === 'ctr' ? '🚫 Du hast <b>' + esc(v.p[to].n) + '</b> gecountert' : '😡 Groll gegen <b>' + esc(v.p[to].n) + '</b> notiert', String(id));
+    iaToast(k === 'ctr' ? '🚫 Du hast <b>' + esc(v.p[to].n) + '</b> gecountert' : '🧂 Salz auf <b>' + esc(v.p[to].n) + '</b> gestreut', String(id));
     vibr(40);
   }
   function pickStart(k){
@@ -79,14 +79,10 @@
     var tile = on === RC.seat ? $('#rmc .rcme') : $('#rmc .rco[data-oi="' + on + '"]');
     var info = App.LF && App.LF.stampHtml ? App.LF.stampHtml({f:e[0], t:e[1], k:e[2]}, s.p.map(function(p){ return p.n; })) : null;
     if(!tile || !info) return;
-    var r = tile.getBoundingClientRect(), d = document.createElement('div');
-    d.className = 'rcstamp ' + info.cls;
+    var r = tile.getBoundingClientRect(), d = App.LF.makeStamp(info, r.width, 30, 'rcstamp');
     d.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
-    d.innerHTML = '<b></b><small></small>';
-    d.firstChild.textContent = info.big; d.lastChild.textContent = info.small;
-    if(App.LF.fitStamp) App.LF.fitStamp(d, r.width, 30);
     STEL.appendChild(d);
-    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e[2] === 'rev' ? 2600 : 1800);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e[2] === 'rev' || e[2] === 'grl' ? 2600 : 1800);
     if(e[2] === 'rev' && e[0] === RC.seat){
       vibr([100, 60, 100, 60, 300]);
       FX.className = 'on lose';
@@ -101,7 +97,7 @@
     App.sheet.open('<div class="rcintro"><h2>Zwei neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">🚫 NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
       '<div class="rcir"><div class="rcik rcrg">😡 RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
-      '<div class="hint">Nimmst du später jemanden raus, gegen den du Groll hast: ⚔️ Rache ist süss!</div>' +
+      '<div class="hint">Nimmst du später jemanden raus, auf den du salzig bist: ⚔️ Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
   }
 
@@ -453,7 +449,7 @@
         return '<div class="rco' + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '"><div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
           App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' 👑' : '') + (v.ini === j ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + ((v.con || {})[j] ? ' 📱' : '') + '</div>' +
-          (grl(v, j) ? '<span class="rcgrl">😡 ' + grl(v, j) + '</span>' : '') +
+          (grl(v, j) ? '<span class="rcgrl">🧂 ' + grl(v, j) + '</span>' : '') +
           '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">🧪 ' + p.poi + '</span>' : '') +
           (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">⚔️ ' + mx + '</span>' : '') + (p.out ? '<span>☠</span>' : '') + '</div></div></div>';
       }).join('') + '</div>';

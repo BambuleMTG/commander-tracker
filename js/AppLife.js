@@ -64,7 +64,7 @@
     var G = LF.G, p = G.p[i], dl = LF.LD[i];
     var h = '<div class="lnm"><span class="pdot" style="background:' + App.pcolor(p.n) + '"></span>' + esc(p.n) +
       (G.mon === i ? ' 👑' : '') + (G.ini === i ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + (G.win && G.win.i === i ? ' 🏆' : '') +
-      (LF.grudges(i) ? ' <span class="lgrl">😡' + LF.grudges(i) + '</span>' : '') +
+      (LF.grudges(i) ? ' <span class="lgrl">🧂' + LF.grudges(i) + '</span>' : '') +
       H.badge.map(function(f){ return f(i) || ''; }).join('') + '</div>' +
       '<div class="lmain"><div class="lf">' + p.life + '</div>' +
       '<div class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '') + dl.v : '') + '</div>' +
@@ -121,29 +121,39 @@
   /* Stempel auf der Kachel: einzeilig, mittig, dreht sich mit der Kachel */
   /* Schrift so wählen, dass der Stempel einzeilig in die Kachel passt (w = ungedrehte Breite) */
   LF.fitStamp = function(d, w, max){
-    var big = d.firstChild.textContent.length, sm = d.lastChild.textContent.length;
-    d.firstChild.style.fontSize = Math.round(Math.max(13, Math.min(max, (w - 34) / (big * 0.66)))) + 'px';
-    d.lastChild.style.fontSize = Math.round(Math.max(10, Math.min(14, (w - 30) / (sm * 0.52)))) + 'px';
+    var B = d.querySelector('b'), S = d.querySelector('small'), big = B.textContent.length, sm = S.textContent.length;
+    B.style.fontSize = Math.round(Math.max(13, Math.min(max, (w - 34) / (big * 0.66)))) + 'px';
+    S.style.fontSize = Math.round(Math.max(10, Math.min(14, (w - 30) / (sm * 0.52)))) + 'px';
+    d.querySelector('.sw').style.setProperty('--fs', B.style.fontSize);
   };
   LF.stampHtml = function(e, names){
     var a = names[e.f], b = names[e.t];
     if(e.k === 'ctr') return {cls:'no', big:'🚫 NEIN!', small:a + ' countert ' + b};
-    if(e.k === 'grl') return {cls:'rg', big:'😡 GROLL', small:b + ' ist sauer auf ' + a};
+    if(e.k === 'grl') return {cls:'rg', big:'SALZ', small:b + ' ist salzig wegen ' + a};
     return {cls:'rv', big:'⚔️ RACHE!', small:a + ' rächt sich an ' + b};
   };
   function stamp(e){
     var G = LF.G, on = e.k === 'grl' ? e.f : e.t;
     var t = $('#life .lt[data-i="' + on + '"] .lr'); if(!t) return;
-    var s = LF.stampHtml(e, G.p.map(function(p){ return p.n; }));
-    var d = document.createElement('div');
-    d.className = 'lstamp ' + s.cls;
-    d.innerHTML = '<b></b><small></small>';
-    d.firstChild.textContent = s.big; d.lastChild.textContent = s.small;
-    LF.fitStamp(d, t.offsetWidth, 52);
+    var d = LF.makeStamp(LF.stampHtml(e, G.p.map(function(p){ return p.n; })), t.offsetWidth, 52, 'lstamp');
     t.appendChild(d);
     vib(e.k === 'rev' ? [80, 50, 80, 50, 200] : [60, 40, 60]);
-    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e.k === 'rev' ? 2600 : 1800);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e.k === 'rev' ? 2600 : e.k === 'grl' ? 2600 : 1800);
   }
+  /* Stempel-Element (Anzeige-Gerät und Handys). Bei Salz: Salzstreuer, der über dem Schriftzug streut */
+  LF.makeStamp = function(s, w, max, cls){
+    var d = document.createElement('div');
+    d.className = cls + ' ' + s.cls;
+    var salt = '';
+    if(s.cls === 'rg'){
+      salt = '<i class="shk">🧂</i>';
+      for(var g = 0; g < 18; g++) salt += '<span class="grn" style="left:' + (30 + Math.round(Math.random() * 40)) + '%;animation-delay:' + (0.4 + g * 0.06).toFixed(2) + 's"></span>';
+    }
+    d.innerHTML = '<div class="sw">' + salt + '<b></b></div><small></small>';
+    d.querySelector('b').textContent = s.big; d.querySelector('small').textContent = s.small;
+    LF.fitStamp(d, w, max);
+    return d;
+  };
   function ko(i){
     var t = $('#life .lt[data-i="' + i + '"]'); if(!t) return;
     t.classList.remove('ko'); void t.offsetWidth; t.classList.add('ko');

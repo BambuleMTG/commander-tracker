@@ -123,16 +123,21 @@
   }
 
    
-  /* ---------- Interaktionen: NEIN! (Counter), RACHE (Groll), Rache ist süss ---------- */
+  /* ---------- Interaktionen: NEIN! (Counter), RACHE (Salz), Rache ist süss ---------- */
   var IA_SAME = 30000;   /* NEIN! und RACHE zum selben Paar innerhalb 30 s = ein Ereignis */
-  /* f = wer es getan hat, t = wen es traf. k: ctr = gecountert, grl = Groll (t ist sauer auf f) */
+  /* f = wer es getan hat, t = wen es traf. k: ctr = gecountert, grl = Salz (t ist salzig wegen f) */
   LF.interact = function(f, t, k, id){
     var G = LF.G; if(!G || !G.p[f] || !G.p[t] || f === t || (k !== 'ctr' && k !== 'grl')) return null;
     if(id && G.ia.some(function(e){ return e.id === id; })) return null;
     var now = Date.now();
-    var same = G.ia.filter(function(e){ return e.f === f && e.t === t && now - e.ts < IA_SAME && (e.k === 'ctr' || e.k === 'grl'); })[0];
+    /* NEIN! des Täters und RACHE des Opfers zum selben Ereignis = ein Eintrag (Counter ist genauer als Salz).
+       Dieselbe Art mehrfach (z. B. zweimal gecountert) zählt jedes Mal. */
+    var other = k === 'ctr' ? 'grl' : 'ctr';
+    var same = G.ia.filter(function(e){ return e.f === f && e.t === t && e.k === other && !e.merged && now - e.ts < IA_SAME; })[0];
     if(same){
-      if(k === 'ctr' && same.k === 'grl'){ LF.snap(); same.k = 'ctr'; LF.save(); changed(); }   /* Counter ist genauer als Groll */
+      LF.snap(); same.merged = true;
+      if(k === 'ctr') same.k = 'ctr';
+      LF.save(); changed();
       return null;
     }
     LF.snap();
@@ -148,7 +153,7 @@
     if(G.ia.length !== n){ LF.snap(); LF.save(); changed(); }
   };
   LF.grudges = function(i){ return (LF.G && LF.G.ia || []).filter(function(e){ return e.k === 'grl' && e.f === i; }).length; };
-  /* i ist ausgeschieden: hatte der Killer Groll gegen i? → Rache ist süss */
+  /* i ist ausgeschieden: war der Killer salzig wegen i? → Rache ist süss */
   function revenge(i){
     var G = LF.G, p = G.p[i], ki = -1;
     G.p.forEach(function(q, j){ if(q.n === p.killer) ki = j; });

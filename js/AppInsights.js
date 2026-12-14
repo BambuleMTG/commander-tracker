@@ -132,7 +132,7 @@
     }
     var Ia = Dm.filter(function(r){ return r[3] === 'ctr' || r[3] === 'grl' || r[3] === 'rev'; });
     if(Ia.length){
-      var IC = {ctr:['🚫', 'countert', 'no'], grl:['😡', 'ist sauer auf', 'rg'], rev:['⚔️', 'rächt sich an', 'rv']};
+      var IC = {ctr:['🚫', 'countert', 'no'], grl:['🧂', 'ist salzig wegen', 'rg'], rev:['⚔️', 'rächt sich an', 'rv']};
       h += sec('🎭 Interaktionen') + '<div class="gdia">' + Ia.sort(function(a, b){ return 'ctr grl rev'.indexOf(a[3]) - 'ctr grl rev'.indexOf(b[3]); }).map(function(r){
         var c = IC[r[3]], n = +r[4] || 1;
         var x1 = r[3] === 'grl' ? r[2] : r[1], x2 = r[3] === 'grl' ? r[1] : r[2];
@@ -302,7 +302,7 @@
 
   var MXM = App.store.get('ct_mxm') || 'dmg';
   function mxSeg(){
-    return '<div class="mxseg">' + [['dmg', '💥 Schaden'], ['ctr', '🚫 Counter'], ['grl', '😡 Groll']].map(function(x){
+    return '<div class="mxseg">' + [['dmg', '💥 Schaden'], ['ctr', '🚫 Counter'], ['grl', '🧂 Salz']].map(function(x){
       return '<button type="button" class="' + (MXM === x[0] ? 'on' : '') + '" data-mxm="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
@@ -315,14 +315,14 @@
         if(MXM === 'grl' && r[3] === 'rev'){ var k2 = r[2] + '|' + r[1]; rev[k2] = (rev[k2] || 0) + n; }
       });
       var nm = App.D.players.map(function(p){ return p.Name; }).filter(App.playerExists).sort(function(a, b){ return a.localeCompare(b); });
-      if(!any) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine ' + (MXM === 'ctr' ? 'Counter' : 'Groll-Einträge') +
+      if(!any) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine ' + (MXM === 'ctr' ? 'Counter' : 'Salz-Einträge') +
         ' erfasst. Sie entstehen über die Knöpfe 🚫 NEIN! und 😡 RACHE im Lebenszähler.</div></div>';
       return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + matrix(nm, function(a, b){
         var v = cnt[a + '|' + b] || 0, rv = rev[a + '|' + b] || 0;
         if(!v) return null;
         return {v:v, t:v, k:0, x:rv ? '⚔️' + rv : ''};
       }, MXM === 'ctr' ? 'Zeile = wer countert, Spalte = wer gecountert wird. Anzahl über alle Spiele.' :
-        'Zeile = wer etwas angetan hat, Spalte = wer deshalb sauer ist. ⚔️ = so oft hat sich das Opfer gerächt.') + '</div>';
+        'Zeile = wer etwas angetan hat, Spalte = wer deshalb salzig ist. ⚔️ = so oft hat sich das Opfer gerächt.') + '</div>';
     }
     var s = App.dmgStats();
     if(!s.games) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine Schadensdaten in diesem Zeitraum.</div></div>';
