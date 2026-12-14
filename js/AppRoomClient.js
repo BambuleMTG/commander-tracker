@@ -20,6 +20,91 @@
     if(win < 0 && RC.fx.win >= 0) fxHide();
     RC.fx = {out:out, win:win};
   }
+  /* ---------- Interaktionen: NEIN!, RACHE, Rache ist süss ---------- */
+  var IAT = null, IAEL = document.createElement('div'); IAEL.id = 'rcia'; document.body.appendChild(IAEL);
+  var STEL = document.createElement('div'); STEL.id = 'rcstamps'; document.body.appendChild(STEL);
+  function grl(v, j){ return (v.ia || []).filter(function(e){ return e[2] === 'grl' && e[0] === j; }).length; }
+  function iaToast(html, id){
+    clearTimeout(IAT);
+    IAEL.innerHTML = '<span>' + html + '</span>' + (id ? '<button type="button" data-rcia="' + esc(id) + '">↶ Rückgängig</button>' : '');
+    IAEL.className = 'on';
+    IAT = setTimeout(function(){ IAEL.className = ''; }, 4500);
+  }
+  function nein(){
+    var v = view();
+    if(v.act === RC.seat || !v.p[v.act] || v.p[v.act].out) return pickStart('ctr');   /* im eigenen Zug: Ziel wählen */
+    sendIa('ctr', v.act, true);
+  }
+  /* Ziel senden; fix = noch 4 s per Antippen eines anderen Gegners korrigierbar */
+  function sendIa(k, to, fix){
+    var v = view(), id = RC.seq + 1;
+    act({t:k, to:to});
+    RC.fix = fix ? {k:k, id:id, until:Date.now() + 4000} : null;
+    iaToast(k === 'ctr' ? '🚫 Du hast <b>' + esc(v.p[to].n) + '</b> gecountert' : '😡 Groll gegen <b>' + esc(v.p[to].n) + '</b> notiert', String(id));
+    vibr(40);
+  }
+  function pickStart(k){
+    RC.pick = k; RC.fix = null; RC.html = ''; paint();
+    clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, 8000);
+  }
+  function pickEnd(){ if(!RC) return; clearTimeout(RC.pickT); RC.pick = null; RC.html = ''; paint(); }
+  /* Antippen eines Gegners: im Auswahl-Modus = Ziel; kurz nach NEIN! = Ziel korrigieren */
+  document.addEventListener('click', function(e){
+    if(!RC || !e.target.closest) return;
+    var u2 = e.target.closest('#rcia [data-rcia]');
+    if(u2){ act({t:'unia', k:u2.getAttribute('data-rcia')}); RC.fix = null; IAEL.className = ''; return; }
+    var o = e.target.closest('#rmc .rco[data-oi]:not(.rcall)'); if(!o) return;
+    var j = +o.getAttribute('data-oi'), v = view();
+    if(!v.p[j] || v.p[j].out) return;
+    if(RC.pick){ var k = RC.pick; pickEnd(); return sendIa(k, j, false); }
+    if(RC.fix && Date.now() < RC.fix.until){
+      act({t:'unia', k:String(RC.fix.id)});
+      var k2 = RC.fix.k; RC.fix = null;
+      sendIa(k2, j, false);
+    }
+  }, true);
+  function iaCheck(){
+    var s = RC.st; if(!s || !s.p || s.lobby) return;
+    var list = s.ia || [], first = !RC.iaSeen;
+    if(first) RC.iaSeen = {};
+    list.forEach(function(e){
+      if(RC.iaSeen[e[3]]) return;
+      RC.iaSeen[e[3]] = true;
+      if(!first){ if(e[2] === 'rev') setTimeout(function(){ iaStamp(e, s); }, 1300); else iaStamp(e, s); }
+    });
+    if(!App.store.get('ct_iaintro')) setTimeout(iaIntro, 600);
+  }
+  function iaStamp(e, s){
+    var on = e[2] === 'grl' ? e[0] : e[1];
+    var tile = on === RC.seat ? $('#rmc .rcme') : $('#rmc .rco[data-oi="' + on + '"]');
+    var info = App.LF && App.LF.stampHtml ? App.LF.stampHtml({f:e[0], t:e[1], k:e[2]}, s.p.map(function(p){ return p.n; })) : null;
+    if(!tile || !info) return;
+    var r = tile.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'rcstamp ' + info.cls;
+    d.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px';
+    d.innerHTML = '<b></b><small></small>';
+    d.firstChild.textContent = info.big; d.lastChild.textContent = info.small;
+    if(App.LF.fitStamp) App.LF.fitStamp(d, r.width, 30);
+    STEL.appendChild(d);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e[2] === 'rev' ? 2600 : 1800);
+    if(e[2] === 'rev' && e[0] === RC.seat){
+      vibr([100, 60, 100, 60, 300]);
+      FX.className = 'on lose';
+      FX.innerHTML = '<div class="fxlose"><div>⚔️</div><b>Rache ist süss!</b></div>';
+      FXT = setTimeout(fxHide, 2600);
+    }
+  }
+  /* Kurzanleitung beim ersten Mal */
+  function iaIntro(){
+    if(App.store.get('ct_iaintro') || App.sheet.isOpen()) return;
+    App.store.set('ct_iaintro', '1');
+    App.sheet.open('<div class="rcintro"><h2>Zwei neue Knöpfe</h2>' +
+      '<div class="rcir"><div class="rcik rcno">🚫 NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
+      '<div class="rcir"><div class="rcik rcrg">😡 RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
+      '<div class="hint">Nimmst du später jemanden raus, gegen den du Groll hast: ⚔️ Rache ist süss!</div>' +
+      '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
+  }
+
   function fxShow(k){
     var s = RC.st, me = s.p[RC.seat];
     clearTimeout(FXT);
@@ -229,7 +314,7 @@
     unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
-    RC = null; RD = null; RS = null; fxHide();
+    RC = null; RD = null; RS = null; fxHide(); IAEL.className = ''; STEL.innerHTML = '';
     if(App.sheet.isOpen()) App.sheet.close();
     el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
     if(WL){ try { WL.release(); } catch(e){} WL = null; }
@@ -247,7 +332,7 @@
       try { RC.st = JSON.parse(r.j); } catch(e){ return; }
       RC.v = r.v; RC.recvAt = Date.now();
     }
-    fxCheck();
+    fxCheck(); iaCheck();
     var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
     if(!RC.st.ended && RC.st.p){
@@ -350,10 +435,12 @@
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
     var stt = RC.err || !RC.online ? ['warn', '⚠ Verbindung'] : lag() > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
 
-    var h = '<div class="rcw"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b>' + (v.rev ? ' ↺' : '') + (v.tot !== undefined ? ' · ⏱ <b class="rctot"></b>' : '') + '</span>' +
+    var h = '<div class="rcw' + (RC.pick ? ' rcpick' : '') + '"><div class="rchd"><span>Raum <b>' + esc(RC.code) + '</b></span><span>Runde <b>' + v.round + '</b>' + (v.rev ? ' ↺' : '') + (v.tot !== undefined ? ' · ⏱ <b class="rctot"></b>' : '') + '</span>' +
       (!act && !v.win && v.p[v.act] ? '<span>▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
       '<span class="' + stt[0] + '">' + stt[1] + '</span><button type="button" class="x" data-rcx="leave" aria-label="Schließen">✕</button></div>';
 
+    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? '😡 Wer war\'s?' : '🚫 Wen counterst du?') + '</span>' +
+      '<button type="button" data-rcx="pickx">Abbrechen</button></div>';
     /* Gegner ohne Luecken verteilen */
     var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
     var rows = ROWS[opp.length] || [opp.length], Lc = rows.reduce(function(a, b){ return a * b / gcd(a, b); }, 1), span = [];
@@ -366,6 +453,7 @@
         return '<div class="rco' + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '"><div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
           App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' 👑' : '') + (v.ini === j ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + ((v.con || {})[j] ? ' 📱' : '') + '</div>' +
+          (grl(v, j) ? '<span class="rcgrl">😡 ' + grl(v, j) + '</span>' : '') +
           '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">🧪 ' + p.poi + '</span>' : '') +
           (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">⚔️ ' + mx + '</span>' : '') + (p.out ? '<span>☠</span>' : '') + '</div></div></div>';
       }).join('') + '</div>';
@@ -407,6 +495,12 @@
       (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
       '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">⚔️</button>' +
       '<button type="button" class="rcb r" data-rcx="menu" aria-label="Mehr">⋯</button>' + band + '</div>';
+    if(!me.out && !v.win && !RC.pick){
+      var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
+      h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>🚫 NEIN!</b><small>' +
+        (tgt ? 'Ich countere → <strong>' + esc(tgt) + '</strong>' : 'Ich countere …') + '</small></button>' +
+        '<button type="button" class="rcrg" data-rcx="grl"><b>😡 RACHE</b><small>Mir wurde was angetan</small></button></div>';
+    }
     return h + '<div class="rchint">💥 Schaden: von deiner Kachel auf einen Gegner ziehen</div></div>';
   }
   function fit(){
@@ -688,6 +782,9 @@
       if(x === 'next') return act({t:'next'});
       if(x === 'out'){ App.sheet.close(); return act({t:'out'}); }
       if(x === 'safe'){ App.sheet.close(); return act({t:'safe'}); }
+      if(x === 'ctr') return nein();
+      if(x === 'grl') return pickStart('grl');
+      if(x === 'pickx') return pickEnd();
       if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();
       if(x === 'cmd') return cmdSheet();

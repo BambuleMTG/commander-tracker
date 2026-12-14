@@ -64,6 +64,7 @@
     var G = LF.G, p = G.p[i], dl = LF.LD[i];
     var h = '<div class="lnm"><span class="pdot" style="background:' + App.pcolor(p.n) + '"></span>' + esc(p.n) +
       (G.mon === i ? ' 👑' : '') + (G.ini === i ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + (G.win && G.win.i === i ? ' 🏆' : '') +
+      (LF.grudges(i) ? ' <span class="lgrl">😡' + LF.grudges(i) + '</span>' : '') +
       H.badge.map(function(f){ return f(i) || ''; }).join('') + '</div>' +
       '<div class="lmain"><div class="lf">' + p.life + '</div>' +
       '<div class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '') + dl.v : '') + '</div>' +
@@ -107,6 +108,42 @@
       else if(!p.out && OUTS[i]) delete OUTS[i];
     });
   }
+  var IAS = null;   /* bereits gesehene Interaktionen (id → true) */
+  function iaFx(){
+    var G = LF.G; if(!G) return;
+    var first = IAS === null; if(first) IAS = {};
+    (G.ia || []).forEach(function(e){
+      if(IAS[e.id]) return;
+      IAS[e.id] = true;
+      if(!first){ if(e.k === 'rev') setTimeout(function(){ stamp(e); }, 1300); else stamp(e); }   /* Rache erst nach der Ausscheide-Animation */
+    });
+  }
+  /* Stempel auf der Kachel: einzeilig, mittig, dreht sich mit der Kachel */
+  /* Schrift so wählen, dass der Stempel einzeilig in die Kachel passt (w = ungedrehte Breite) */
+  LF.fitStamp = function(d, w, max){
+    var big = d.firstChild.textContent.length, sm = d.lastChild.textContent.length;
+    d.firstChild.style.fontSize = Math.round(Math.max(13, Math.min(max, (w - 34) / (big * 0.66)))) + 'px';
+    d.lastChild.style.fontSize = Math.round(Math.max(10, Math.min(14, (w - 30) / (sm * 0.52)))) + 'px';
+  };
+  LF.stampHtml = function(e, names){
+    var a = names[e.f], b = names[e.t];
+    if(e.k === 'ctr') return {cls:'no', big:'🚫 NEIN!', small:a + ' countert ' + b};
+    if(e.k === 'grl') return {cls:'rg', big:'😡 GROLL', small:b + ' ist sauer auf ' + a};
+    return {cls:'rv', big:'⚔️ RACHE!', small:a + ' rächt sich an ' + b};
+  };
+  function stamp(e){
+    var G = LF.G, on = e.k === 'grl' ? e.f : e.t;
+    var t = $('#life .lt[data-i="' + on + '"] .lr'); if(!t) return;
+    var s = LF.stampHtml(e, G.p.map(function(p){ return p.n; }));
+    var d = document.createElement('div');
+    d.className = 'lstamp ' + s.cls;
+    d.innerHTML = '<b></b><small></small>';
+    d.firstChild.textContent = s.big; d.lastChild.textContent = s.small;
+    LF.fitStamp(d, t.offsetWidth, 52);
+    t.appendChild(d);
+    vib(e.k === 'rev' ? [80, 50, 80, 50, 200] : [60, 40, 60]);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, e.k === 'rev' ? 2600 : 1800);
+  }
   function ko(i){
     var t = $('#life .lt[data-i="' + i + '"]'); if(!t) return;
     t.classList.remove('ko'); void t.offsetWidth; t.classList.add('ko');
@@ -147,7 +184,7 @@
       '<button type="button" data-lx="menu" aria-label="Menü">⚙︎</button>' + H.hub.map(function(f){ return f() || ''; }).join('') + '</div>' +
       '<div id="lov"></div>';
     el.innerHTML = h; LOVH = null;
-    size(); hub(); fit(); paintLov(); fx();
+    size(); hub(); fit(); paintLov(); fx(); iaFx();
   }
   function refresh(noSheet){
     if(!ON) return;
@@ -162,7 +199,7 @@
     });
     paintLov();
     clk();
-    fit(); fx();
+    fit(); fx(); iaFx();
     if(!noSheet && SH && App.sheet.key() === SH.key) reopen();
   }
   function clk(){
@@ -256,6 +293,8 @@
       '<button type="button" class="opt" data-lx="cmd|' + i + '">⚔️ Commander-Schaden erhalten</button>' +
       '<button type="button" class="opt' + (G.mon === i ? ' sel' : '') + '" data-lx="mon|' + i + '">👑 Monarch' + (G.mon === i ? ' ✓' : '') + '</button>' +
       '<button type="button" class="opt' + (G.ini === i ? ' sel' : '') + '" data-lx="ini|' + i + '">🗺️ Initiative' + (G.ini === i ? ' ✓' : '') + '</button>' +
+      '<div class="liarow"><button type="button" class="opt liano" data-lx="iap|ctr|' + i + '">🚫 NEIN!<small>' + esc(p.n) + ' countert …</small></button>' +
+      '<button type="button" class="opt liarg" data-lx="iap|grl|' + i + '">😡 RACHE<small>Wer hat ' + esc(p.n) + ' was angetan?</small></button></div>' +
       '<button type="button" class="opt" data-lx="act|' + i + '">▶ Ist jetzt am Zug</button>' +
       '<button type="button" class="opt' + (p.safe ? ' sel' : '') + '" data-lx="safe|' + i + '">🛡️ Kann nicht verlieren' + (p.safe ? ' ✓' : '') +
         '<div class="mut" style="font-size:12px;font-weight:400">z. B. Platinum Angel, Phyrexian Unlife: Leben darf unter 0, kein Ausscheiden</div></button>' +
@@ -336,7 +375,7 @@
 
   function show(){
     if(!LF.G) return;
-    OUTS = null; CH = {key:'', html:'', fresh:false};   /* beim Öffnen keine Animationen für alten Stand */
+    OUTS = null; IAS = null; CH = {key:'', html:'', fresh:false};   /* beim Öffnen keine Animationen für alten Stand */
     if(LF.G.lobby){ App.show('new'); return; }   /* Lobby läuft im Tab „Spiel“ */
     if(LF.G.pauseAt && LF.G.pauseAuto) LF.resume();
     ON = true;
@@ -504,6 +543,20 @@
       case 'dodiscard': App.sheet.close(); LF.discard(); App.emit('lifeEnded'); return close();
       case 'hide': return close();
       case 'mon': case 'ini': return LF.toggle(x, n);
+      case 'iap': {   /* iap|ctr|i oder iap|grl|i: Gegner auswählen */
+        var k = a[1], me = +a[2], q = G.p[me];
+        return open('ia', me, '<h2>' + (k === 'ctr' ? '🚫 Wen countert ' + esc(q.n) + '?' : '😡 Wer hat ' + esc(q.n) + ' was angetan?') + '</h2>' +
+          G.p.map(function(o, j){
+            if(j === me) return '';
+            return '<button type="button" class="opt" data-lx="iax|' + k + '|' + me + '|' + j + '"><span class="pdot" style="background:' + App.pcolor(o.n) + '"></span> ' + esc(o.n) +
+              (j === G.act ? ' <span class="mut">(am Zug)</span>' : '') + '</button>';
+          }).join('') + '<button type="button" class="opt" data-lx="pl|' + me + '" style="margin-top:8px">‹ Zurück</button>');
+      }
+      case 'iax': {
+        var k2 = a[1], me2 = +a[2], o2 = +a[3];
+        if(k2 === 'ctr') LF.interact(me2, o2, 'ctr'); else LF.interact(o2, me2, 'grl');
+        App.sheet.close(); return;
+      }
       case 'safe':
         LF.toggleSafe(n);
         if(LF.G.p[n].out) App.toast(LF.G.p[n].n + ' ist ausgeschieden (' + LF.G.p[n].why + ').');

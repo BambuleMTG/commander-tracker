@@ -92,3 +92,14 @@
   .cmpsel:focus-within{box-shadow:0 0 0 2px currentColor}
   .cmpsel{padding:7px 24px}
   .cmpsel::after{position:absolute;right:9px;top:50%;transform:translateY(-50%)}
+
+  /* Wer haut wen: Umschalter */
+  .mxseg{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px;margin:0 0 10px}
+  .mxseg button{flex:1;border:0;background:transparent;color:var(--mut);border-radius:9px;padding:7px 4px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mxseg button.on{background:var(--acc);color:#06080c}
+  /* Spiel-Detail: Interaktionen */
+  .gdia{display:flex;flex-direction:column;gap:6px}
+  .gdir{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--fill);border-left:3px solid var(--line)}
+  .gdir.no{border-left-color:#ff3bd4} .gdir.rg{border-left-color:#ff8a3d} .gdir.rv{border-left-color:#ffd23b}
+  .gdir > span:nth-child(2){flex:1;min-width:0}
+  .gdii{font-size:18px} .gdin{font-family:var(--fd);font-weight:700;color:var(--mut)}

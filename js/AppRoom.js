@@ -45,6 +45,7 @@
     });
     return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
       cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con,
+      ia:(G.ia || []).slice(-40).map(function(e){ return [e.f, e.t, e.k, e.id]; }),
       p:G.p.map(function(p, i){
         var d = App.deck(p.deck);
         return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', life:p.life,
@@ -119,7 +120,7 @@
       var ak = RM.acks[i] = RM.acks[i] || {}, last = ak[dev] ? ak[dev].s : 0;
       (Array.isArray(list) ? list : []).slice().sort(function(a, b){ return a.id - b.id; }).forEach(function(a){
         if(!a || !(a.id > last) || !LF.G) return;
-        try { apply(i, a); } catch(e){ if(window.console) console.error(e); }
+        try { apply(i, a, dev); } catch(e){ if(window.console) console.error(e); }
         last = a.id; applied = true;
       });
       ak[dev] = {s:last, t:now};
@@ -137,7 +138,7 @@
     }
     return applied || changed;
   }
-  function apply(i, a){
+  function apply(i, a, dev){
     var G = LF.G, d = Math.max(-999, Math.min(999, Math.round(+a.d) || 0));
     if(a.t === 'life'){ if(d) LF.addLife(i, d); }
     else if(a.t === 'cnt'){ if(d && ['poi', 'tax', 'en', 'exp', 'rad'].indexOf(a.k) >= 0) LF.addCnt(i, a.k, d); }
@@ -146,6 +147,9 @@
     else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())) LF.next(); }
     else if(a.t === 'out') LF.concede(i);
     else if(a.t === 'safe') LF.toggleSafe(i);
+    else if(a.t === 'ctr'){ if(G.p[+a.to]) LF.interact(i, +a.to, 'ctr', dev + ':' + a.id); }   /* Handy i countert a.to */
+    else if(a.t === 'grl'){ if(G.p[+a.to]) LF.interact(+a.to, i, 'grl', dev + ':' + a.id); }   /* a.to hat Handy i etwas angetan */
+    else if(a.t === 'unia') LF.unInteract(dev + ':' + a.k);
   }
 
    

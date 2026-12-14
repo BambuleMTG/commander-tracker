@@ -173,7 +173,8 @@
   App.dmgStats = function(){
     var D = App.D, gm = {}, tracked = {}, inG = {}, P = {}, pair = {}, shared = {};
     D.games.forEach(function(g){ gm[g.GameID] = g; });
-    (D.damage || []).forEach(function(r){ if(gm[r[0]]) tracked[r[0]] = 1; });
+    function isDmg(k){ return k === 'dmg' || k === 'poi' || k === 'kill' || String(k).indexOf('cmd') === 0; }   /* ctr/grl/rev = Interaktionen, kein Schaden */
+    (D.damage || []).forEach(function(r){ if(gm[r[0]] && isDmg(r[3])) tracked[r[0]] = 1; });
     D.participants.forEach(function(p){ if(tracked[p.GameID]) (inG[p.GameID] = inG[p.GameID] || []).push(p.Player); });
     function pl(n){ return P[n] = P[n] || {games:0, dealt:0, recv:0, kills:0, deaths:0}; }
     function pr(a, b){ var k = a + '|' + b; return pair[k] = pair[k] || {dmg:0, kills:0}; }
@@ -188,6 +189,7 @@
       var g = r[0], f = r[1], t = r[2], k = r[3], n = +r[4] || 0;
       if(!tracked[g] || !App.playerExists(f) || !App.playerExists(t) || f === t) return;
       if(k === 'kill'){ pl(f).kills += n; pl(t).deaths += n; pr(f, t).kills += n; return; }
+      if(!isDmg(k)) return;
       var w = k === 'poi' ? n * C.NEM_POI : n;
       pl(f).dealt += w; pl(t).recv += w; pr(f, t).dmg += w;
     });

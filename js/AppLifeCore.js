@@ -15,6 +15,7 @@
     var G = LF.G; if(!G) return;
     if(!G.turns) G.turns = [];
     if(!G.dmg) G.dmg = [];
+    if(!G.ia) G.ia = [];   /* Interaktionen: {f, t (Sitze), k: ctr|grl|rev, r: Runde, id, ts}; f = wer es getan hat */
     if(!G.elim) G.elim = [];
     if(G.off === undefined) G.off = 0;
     if(G.ccw === undefined) G.ccw = false;
@@ -45,7 +46,7 @@
     var keep = (LF.G && LF.G.p.length === seats.length) ? {off:LF.G.off || 0, ccw:!!LF.G.ccw} : {off:0, ccw:false};
     var now = Date.now();
     LF.G = {start:o.life, cmdLife:o.cmdLife !== false, round:1, act:0, first:0, t0:now, tt:now,
-      elim:[], win:null, mon:null, ini:null, off:keep.off, ccw:keep.ccw, rev:false, pauseAt:null, pauseAuto:false, turns:[], dmg:[],
+      elim:[], win:null, mon:null, ini:null, off:keep.off, ccw:keep.ccw, rev:false, pauseAt:null, pauseAuto:false, turns:[], dmg:[], ia:[],
       p:seats.map(function(s){
         return {n:s.p, deck:s.d || '', life:o.life, poi:0, tax:0, en:0, exp:0, rad:0, cmd:{}, vis:{}, out:null, why:''};
       })};
@@ -122,12 +123,48 @@
   }
 
    
+  /* ---------- Interaktionen: NEIN! (Counter), RACHE (Groll), Rache ist süss ---------- */
+  var IA_SAME = 30000;   /* NEIN! und RACHE zum selben Paar innerhalb 30 s = ein Ereignis */
+  /* f = wer es getan hat, t = wen es traf. k: ctr = gecountert, grl = Groll (t ist sauer auf f) */
+  LF.interact = function(f, t, k, id){
+    var G = LF.G; if(!G || !G.p[f] || !G.p[t] || f === t || (k !== 'ctr' && k !== 'grl')) return null;
+    if(id && G.ia.some(function(e){ return e.id === id; })) return null;
+    var now = Date.now();
+    var same = G.ia.filter(function(e){ return e.f === f && e.t === t && now - e.ts < IA_SAME && (e.k === 'ctr' || e.k === 'grl'); })[0];
+    if(same){
+      if(k === 'ctr' && same.k === 'grl'){ LF.snap(); same.k = 'ctr'; LF.save(); changed(); }   /* Counter ist genauer als Groll */
+      return null;
+    }
+    LF.snap();
+    var e = {f:f, t:t, k:k, r:G.round, id:id || ('c' + now.toString(36)), ts:now};
+    G.ia.push(e);
+    LF.save(); changed();
+    return e;
+  };
+  LF.unInteract = function(id){
+    var G = LF.G; if(!G || !id) return;
+    var n = G.ia.length;
+    G.ia = G.ia.filter(function(e){ return e.id !== id; });
+    if(G.ia.length !== n){ LF.snap(); LF.save(); changed(); }
+  };
+  LF.grudges = function(i){ return (LF.G && LF.G.ia || []).filter(function(e){ return e.k === 'grl' && e.f === i; }).length; };
+  /* i ist ausgeschieden: hatte der Killer Groll gegen i? → Rache ist süss */
+  function revenge(i){
+    var G = LF.G, p = G.p[i], ki = -1;
+    G.p.forEach(function(q, j){ if(q.n === p.killer) ki = j; });
+    if(ki < 0 || ki === i) return;
+    var had = G.ia.some(function(e){ return e.k === 'grl' && e.f === i && e.t === ki; });
+    if(had && !G.ia.some(function(e){ return e.k === 'rev' && e.f === ki && e.t === i; }))
+      G.ia.push({f:ki, t:i, k:'rev', r:G.round, id:'r' + Date.now().toString(36) + i, ts:Date.now()});
+  }
+  function unRevenge(i){ var G = LF.G; G.ia = G.ia.filter(function(e){ return !(e.k === 'rev' && e.t === i); }); }
+
   LF.check = function(){
     var G = LF.G;
     G.p.forEach(function(p, i){
       var r = reason(p);
-      if(r && !p.out){ p.out = 'auto'; p.why = r; G.elim.push(i); if(p.lastBy) p.killer = p.lastBy; }
-      else if(!r && p.out === 'auto'){ p.out = null; p.why = ''; delete p.killer; G.elim = G.elim.filter(function(x){ return x !== i; }); }
+      if(r && !p.out){ p.out = 'auto'; p.why = r; G.elim.push(i); if(p.lastBy) p.killer = p.lastBy; revenge(i); }
+      else if(!r && p.out === 'auto'){ p.out = null; p.why = ''; delete p.killer; G.elim = G.elim.filter(function(x){ return x !== i; }); unRevenge(i); }
       else if(r && p.out === 'auto') p.why = r;
     });
     var al = LF.alive();
@@ -252,6 +289,9 @@
     G.dmg.forEach(function(e){ var k = e.f + '|' + e.t + '|' + e.k; agg[k] = (agg[k] || 0) + e.n; });
     Object.keys(agg).forEach(function(k){ if(agg[k] > 0){ var x = k.split('|'); rows.push({f:x[0], t:x[1], k:x[2], n:agg[k]}); } });
     G.p.forEach(function(q){ if(q.out && q.killer && q.killer !== q.n) rows.push({f:q.killer, t:q.n, k:'kill', n:1}); });
+    var ia = {};
+    (G.ia || []).forEach(function(e){ if(!G.p[e.f] || !G.p[e.t]) return; var k = G.p[e.f].n + '|' + G.p[e.t].n + '|' + e.k; ia[k] = (ia[k] || 0) + 1; });
+    Object.keys(ia).forEach(function(k){ var x = k.split('|'); rows.push({f:x[0], t:x[1], k:x[2], n:ia[k]}); });
     var lr = [[0].concat(G.p.map(function(){ return G.start; }))].concat(G.log || []);
     lr.push([G.round].concat(G.p.map(function(q){ return q.life; })));
     return {ts:Date.now(), t:t, d:rows, l:{p:G.p.map(function(q){ return q.n; }).join('|'), r:lr}};

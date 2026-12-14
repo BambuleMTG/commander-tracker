@@ -86,3 +86,38 @@
   .fxlose{display:flex;flex-direction:column;align-items:center;gap:6px;animation:chin .4s both}
   .fxlose div{font-size:64px} .fxlose b{font-family:var(--fd,inherit);font-size:30px;color:var(--acc,#00e0ff);text-transform:uppercase;letter-spacing:.08em}
   @media (prefers-reduced-motion:reduce){ .fxko,.fxlose{animation:none} }
+
+  /* ---------- Interaktionen ---------- */
+  .rcact{display:flex;gap:8px;margin:8px 0 2px}
+  .rcact button{flex:1;border-radius:14px;padding:9px 8px 8px;font-family:var(--fd,inherit);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;line-height:1.05}
+  .rcact b{font-size:22px;letter-spacing:.08em;font-weight:700}
+  .rcact small{font-family:var(--fb,inherit);font-size:11.5px;opacity:.9;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .rcact small strong{color:#fff}
+  .rcno{background:rgba(255,59,212,.12);color:#ff3bd4;border:1.5px solid #ff3bd4;box-shadow:0 0 14px rgba(255,59,212,.25)}
+  .rcrg{background:rgba(255,138,61,.12);color:#ff8a3d;border:1.5px solid #ff8a3d;box-shadow:0 0 14px rgba(255,138,61,.25)}
+  .rcgrl{position:absolute;top:8px;right:8px;z-index:3;background:rgba(6,8,12,.75);border:1px solid #ff8a3d;color:#ff8a3d;border-radius:999px;font-size:12px;font-weight:700;padding:1px 7px}
+  .rcwho{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;padding:10px 12px;margin:8px 0 2px;font-family:var(--fd,inherit);font-size:22px;font-weight:700;letter-spacing:.05em}
+  .rcwho.grl{background:rgba(255,138,61,.15);border:1.5px solid #ff8a3d;color:#ff8a3d}
+  .rcwho.ctr{background:rgba(255,59,212,.15);border:1.5px solid #ff3bd4;color:#ff3bd4}
+  .rcwho button{font-family:var(--fb,inherit);font-size:13px;background:transparent;border:1px solid currentColor;color:inherit;border-radius:999px;padding:5px 12px;cursor:pointer}
+  .rcpick .rco:not(.rcall):not(.out){outline:2.5px solid #ff8a3d;outline-offset:-2px;animation:rcpk 1s ease-in-out infinite;cursor:pointer}
+  .rcpick .rcwho.ctr ~ .rcopp .rco:not(.rcall):not(.out){outline-color:#ff3bd4}
+  @keyframes rcpk{50%{outline-color:transparent}}
+  .rcpick .rcall,.rcpick .rcme,.rcpick .rchint{opacity:.35;pointer-events:none}
+  #rcia{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:350;background:#121821;border:1px solid #2a3846;border-radius:14px;
+    padding:10px 12px 10px 14px;align-items:center;gap:10px;font-size:15px;color:#e8eef6;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+  #rcia.on{display:flex} #rcia span{flex:1}
+  #rcia button{background:rgba(255,255,255,.08);border:0;color:#e8eef6;border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;white-space:nowrap}
+  #rcstamps{position:fixed;inset:0;pointer-events:none;z-index:340}
+  .rcstamp{position:fixed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;animation:lfstamp 1.8s ease-out both}
+  .rcstamp b{font-family:var(--fd,inherit);font-weight:700;white-space:nowrap;font-size:24px;line-height:1;letter-spacing:.06em;padding:5px 12px 3px;border-radius:10px;
+    border:2.5px solid currentColor;background:rgba(6,8,12,.8);transform:rotate(-8deg)}
+  .rcstamp small{white-space:nowrap;font-size:12px;color:#fff;background:rgba(6,8,12,.8);border-radius:999px;padding:2px 9px;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+  .rcstamp.no{color:#ff3bd4} .rcstamp.rg{color:#ff8a3d} .rcstamp.rv{color:#ffd23b;animation-duration:2.6s}
+  @keyframes lfstamp{0%{opacity:0;transform:scale(1.9)}14%{opacity:1;transform:scale(1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.96)}}
+  .rcintro{display:flex;flex-direction:column;gap:12px}
+  .rcintro h2{text-align:center;margin:0}
+  .rcir{display:flex;gap:12px;align-items:center}
+  .rcik{flex:none;width:100px;border-radius:12px;padding:8px 4px;text-align:center;font-family:var(--fd,inherit);font-weight:700;font-size:17px;letter-spacing:.06em}
+  .rcir p{margin:0;font-size:14px;line-height:1.45}
+  @media (prefers-reduced-motion:reduce){ .rcstamp{animation:none} .rcpick .rco{animation:none} }

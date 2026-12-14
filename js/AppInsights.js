@@ -57,7 +57,7 @@
           var c = vals[a + '|' + b];
           if(!c || (!c.v && !c.k)) return '<td class="mut">·</td>';
           var al = max ? 0.12 + 0.6 * c.v / max : 0;
-          return '<td style="background:rgba(255,59,212,' + al.toFixed(2) + ')"><b>' + c.t + '</b>' + (c.k ? '<small>☠' + c.k + '</small>' : '') + '</td>';
+          return '<td style="background:rgba(255,59,212,' + al.toFixed(2) + ')"><b>' + c.t + '</b>' + (c.k ? '<small>☠' + c.k + '</small>' : '') + (c.x ? '<small>' + c.x + '</small>' : '') + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</table></div>' + (note ? '<div class="hint" style="margin:8px 0 0">' + note + '</div>' : '');
   }
@@ -129,6 +129,16 @@
         var v = agg[a + '|' + b] || 0, p = poi[a + '|' + b] || 0, k = kills.filter(function(x){ return x[1] === a && x[2] === b; }).length;
         return {v:v + p * C.NEM_POI, t:(v || '') + (p ? (v ? ' ' : '') + p + '🧪' : '') || '–', k:k};
       }, 'Zeile = wer austeilt, Spalte = wer abbekommt. 🧪 = Gift, ☠ = rausgenommen.');
+    }
+    var Ia = Dm.filter(function(r){ return r[3] === 'ctr' || r[3] === 'grl' || r[3] === 'rev'; });
+    if(Ia.length){
+      var IC = {ctr:['🚫', 'countert', 'no'], grl:['😡', 'ist sauer auf', 'rg'], rev:['⚔️', 'rächt sich an', 'rv']};
+      h += sec('🎭 Interaktionen') + '<div class="gdia">' + Ia.sort(function(a, b){ return 'ctr grl rev'.indexOf(a[3]) - 'ctr grl rev'.indexOf(b[3]); }).map(function(r){
+        var c = IC[r[3]], n = +r[4] || 1;
+        var x1 = r[3] === 'grl' ? r[2] : r[1], x2 = r[3] === 'grl' ? r[1] : r[2];
+        return '<div class="gdir ' + c[2] + '"><span class="gdii">' + c[0] + '</span><span><b>' + esc(x1) + '</b> ' + c[1] + ' <b>' + esc(x2) + '</b></span>' +
+          (n > 1 ? '<span class="gdin">×' + n + '</span>' : '') + '</div>';
+      }).join('') + '</div>';
     }
     if(g.Notes) h += '<div class="hint" style="margin-top:12px">📝 ' + esc(g.Notes) + '</div>';
     if(!T.length && !Dm.length) h += '<div class="hint" style="margin-top:12px">Zugzeiten und Schaden gibt es nur bei Spielen, die mit dem Lebenszähler gespielt wurden.</div>';
@@ -290,9 +300,32 @@
     });
   }, 'v');
 
+  var MXM = App.store.get('ct_mxm') || 'dmg';
+  function mxSeg(){
+    return '<div class="mxseg">' + [['dmg', '💥 Schaden'], ['ctr', '🚫 Counter'], ['grl', '😡 Groll']].map(function(x){
+      return '<button type="button" class="' + (MXM === x[0] ? 'on' : '') + '" data-mxm="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
   App.pcard(25, function(){
+    if(MXM !== 'dmg'){
+      var cnt = {}, rev = {}, any = false;
+      (App.D.damage || []).forEach(function(r){
+        var k = r[1] + '|' + r[2], n = +r[4] || 0;
+        if(r[3] === MXM){ cnt[k] = (cnt[k] || 0) + n; any = true; }
+        if(MXM === 'grl' && r[3] === 'rev'){ var k2 = r[2] + '|' + r[1]; rev[k2] = (rev[k2] || 0) + n; }
+      });
+      var nm = App.D.players.map(function(p){ return p.Name; }).filter(App.playerExists).sort(function(a, b){ return a.localeCompare(b); });
+      if(!any) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine ' + (MXM === 'ctr' ? 'Counter' : 'Groll-Einträge') +
+        ' erfasst. Sie entstehen über die Knöpfe 🚫 NEIN! und 😡 RACHE im Lebenszähler.</div></div>';
+      return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + matrix(nm, function(a, b){
+        var v = cnt[a + '|' + b] || 0, rv = rev[a + '|' + b] || 0;
+        if(!v) return null;
+        return {v:v, t:v, k:0, x:rv ? '⚔️' + rv : ''};
+      }, MXM === 'ctr' ? 'Zeile = wer countert, Spalte = wer gecountert wird. Anzahl über alle Spiele.' :
+        'Zeile = wer etwas angetan hat, Spalte = wer deshalb sauer ist. ⚔️ = so oft hat sich das Opfer gerächt.') + '</div>';
+    }
     var s = App.dmgStats();
-    if(!s.games) return '<div class="card"><h2>🎯 Wer haut wen?</h2><div class="empty">Noch keine Schadensdaten in diesem Zeitraum.</div></div>';
+    if(!s.games) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine Schadensdaten in diesem Zeitraum.</div></div>';
     var pair = {}, shared = {}, inG = {};
     (App.D.damage || []).forEach(function(r){ inG[r[0]] = 1; });
     Object.keys(inG).forEach(function(id){
@@ -304,13 +337,15 @@
       if(r[3] === 'kill') x.k += n; else if(r[3] === 'poi') x.d += n * C.NEM_POI; else if(hdmg(r[3])) x.d += n;
     });
     var names = Object.keys(s.P).filter(App.playerExists).sort(function(a, b){ return a.localeCompare(b); });
-    return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + matrix(names, function(a, b){
+    return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + matrix(names, function(a, b){
       var x = pair[a + '|' + b], sh = shared[a + '|' + b] || 0;
       if(!x || !sh) return null;
       var av = x.d / sh;
       return {v:av, t:Math.round(av), k:x.k};
     }, 'Ø Schaden pro gemeinsamem Spiel (Gift zählt ' + C.NEM_POI + '-fach). ☠ = so oft rausgenommen. Je kräftiger die Farbe, desto mehr.') + '</div>';
-  }, null, 'v');
+  }, function(sec){
+    $$('[data-mxm]', sec).forEach(function(b){ b.onclick = function(){ MXM = b.getAttribute('data-mxm'); App.store.set('ct_mxm', MXM); App.refreshTab('players'); }; });
+  }, 'v');
 
   /* ====================================================================
      Meta: Farben, Bracket, Startspieler

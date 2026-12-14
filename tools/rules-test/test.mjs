@@ -84,6 +84,7 @@ await no('Zugzeit anhängen', () => up(who.gast(), { ['turns/' + Object.keys(SEE
 await no('Schaden überschreiben', () => up(who.gast(), { ['damage/' + Object.keys(SEED.damage)[0]]: [['Joel', 'Nino', 'dmg', 3]] }));
 await no('Zugzeit mit 0 Sekunden', () => withGame(who.gast(), { 'turns/neu12345': [['Joel', 1, 0]] }));
 await yes('Gast speichert Schaden zum neuen Spiel', () => withGame(who.gast(), { 'damage/neu12345': [['Joel', 'Nino', 'cmd', 21], ['Gil', 'Nino', 'kill', 1]] }));
+await yes('Gast speichert Interaktionen (Counter, Groll, Rache)', () => withGame(who.gast(), { 'damage/neu12345': [['Joel', 'Nino', 'ctr', 2], ['Gil', 'Nino', 'grl', 1], ['Nino', 'Gil', 'rev', 1]] }));
 await no('Schaden mit ungültigem Typ', () => withGame(who.gast(), { 'damage/neu12345': [['Joel', 'Nino', 'gift', 3]] }));
 await no('Gast löscht Schaden', () => up(who.gast(), { ['damage/' + Object.keys(SEED.damage)[0]]: null }));
 await yes('Spiel mit Startspieler', () => up(who.gast(), { 'games/fst12345': game({ First: 2 }) }));

@@ -109,7 +109,7 @@
           ".validate": "newData.hasChildren(['0', '1', '2', '3'])",
           "0": { ".validate": "newData.isString() && newData.val().length <= 60" },
           "1": { ".validate": "newData.isString() && newData.val().length <= 60" },
-          "2": { ".validate": "newData.isString() && newData.val().matches(/^(dmg|cmd|poi|kill)$/)" },
+          "2": { ".validate": "newData.isString() && newData.val().matches(/^(dmg|cmd|poi|kill|ctr|grl|rev)$/)" },
           "3": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 9999" },
           "$other": { ".validate": false }
         }

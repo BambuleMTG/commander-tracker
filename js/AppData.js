@@ -18,7 +18,7 @@
   App.fb = {db:db, auth:auth};
 
   var A = App.api;
-  var ID_RE = /^[a-z0-9]{6,12}$/, VOTES = ['like', 'dislike', 'ban'], DMG = ['dmg', 'cmd', 'poi', 'kill'];
+  var ID_RE = /^[a-z0-9]{6,12}$/, VOTES = ['like', 'dislike', 'ban'], DMG = ['dmg', 'cmd', 'poi', 'kill', 'ctr', 'grl', 'rev'];
   var VOTE_ALLOW_OWN = false, LIST_MAX = 30000, NAME_BAD = /[.#$\[\]\/|]/;
   var START = ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'listmeta', 'avatars'];
 
