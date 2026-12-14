@@ -9,7 +9,7 @@
     var box = App.modal.open('<h2>Deckliste für ' + esc(d.Name) + '</h2>' +
       '<div class="hint">Text-Export aus Manabox, Moxfield, Archidekt, Arena oder MTGO. Überschriften wie „Commander“, „Deck“ oder „// COMMANDER“ ' +
       'werden erkannt. Fehlt der Commander, kannst du ihn in der Vorschau wählen. Farben und Commander des Decks werden übernommen.</div>' +
-      '<div class="form-row"><button type="button" class="btn sec" id="ilpick">📄 Datei wählen</button>' +
+      '<div class="form-row"><button type="button" class="btn sec" id="ilpick">' + App.ic('notes','cur') + ' Datei wählen</button>' +
       '<input type="file" id="ilfile" accept=".txt,text/plain" style="display:none"></div>' +
       '<div class="form-row"><textarea id="iltext" rows="9" placeholder="… oder Text hier einfügen"></textarea></div>' +
       '<div class="form"><button type="button" class="btn" id="ilgo">Prüfen</button><button type="button" class="btn sec" id="ilno">Abbrechen</button></div>');

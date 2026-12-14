@@ -1,6 +1,6 @@
 (function(){
   /* Tiefere Auswertungen: Spiel-Detail, Deck-Detail, Zeitfilter, Vergleich, Meta, Rekorde */
-  var u = App.u, C = App.C, MED = ['🥇', '🥈', '🥉'];
+  var u = App.u, C = App.C;
 
   function fdate(d){ d = String(d || ''); return d.length >= 10 ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : d; }
   function gameById(id){ return App.D.games.filter(function(g){ return g.GameID === id; })[0]; }
@@ -57,7 +57,7 @@
           var c = vals[a + '|' + b];
           if(!c || (!c.v && !c.k)) return '<td class="mut">·</td>';
           var al = max ? 0.12 + 0.6 * c.v / max : 0;
-          return '<td style="background:rgba(255,59,212,' + al.toFixed(2) + ')"><b>' + c.t + '</b>' + (c.k ? '<small>☠' + c.k + '</small>' : '') + (c.x ? '<small>' + c.x + '</small>' : '') + '</td>';
+          return '<td style="background:rgba(255,59,212,' + al.toFixed(2) + ')"><b>' + c.t + '</b>' + (c.k ? '<small>' + App.ic('skull') + c.k + '</small>' : '') + (c.x ? '<small>' + c.x + '</small>' : '') + '</td>';
         }).join('') + '</tr>';
       }).join('') + '</table></div>' + (note ? '<div class="hint" style="margin:8px 0 0">' + note + '</div>' : '');
   }
@@ -81,16 +81,16 @@
       '<div><b>' + (dur ? App.gdur(dur) : '–') + '</b><span>Dauer</span></div>' +
       '<div><b>' + (first ? esc(first) : '–') + '</b><span>Begonnen</span></div></div>';
 
-    h += sec('🏁 Ergebnis') + rows.map(function(r){
+    h += sec(App.ic('finish') + ' Ergebnis') + rows.map(function(r){
       var p = r.p, d = App.deck(p.DeckID), de = eloD(p.Player);
-      var medal = gp.known ? (MED[r.pl - 1] || r.pl + '.') : (p.Result === 'win' || p.Result === 'draw' ? '🏆' : '');
+      var medal = gp.known ? (App.medal(r.pl) || r.pl + '.') : (p.Result === 'win' || p.Result === 'draw' ? App.ic('trophy') : '');
       return '<div class="gdrow"><span class="pl">' + medal + '</span>' + App.avatar(p.Player, 'sm') +
         '<span class="nm" data-prof="' + esc(p.Player) + '"><b>' + esc(p.Player) + '</b><small>' + esc(d ? d.Name : '(gelöschtes Deck)') + ' · Sitz ' + esc(p.Seat) +
-        (p.Player === first ? ' · 🎲 begann' : '') + '</small></span>' +
+        (p.Player === first ? ' · ' + App.ic('dice') + ' begann' : '') + '</small></span>' +
         (de !== null ? '<span class="de ' + (de >= 0 ? 'pos' : 'neg') + '">' + sgn(de) + ' Elo</span>' : '') + '</div>';
     }).join('');
 
-    h += sec('❤️ Lebensverlauf') + '<div id="gdlife"><div class="empty">Lade …</div></div>';
+    h += sec(App.ic('heart') + ' Lebensverlauf') + '<div id="gdlife"><div class="empty">Lade …</div></div>';
 
     /* Zugzeiten dieses Spiels */
     var T = (App.D.turns || []).filter(function(t){ return t[0] === id && +t[2] > 0 && +t[2] <= C.TURN_MAX; });
@@ -101,7 +101,7 @@
         byR[+t[3]] = (byR[+t[3]] || 0) + +t[2];
       });
       var rk = Object.keys(byR).map(Number).sort(function(a, b){ return a - b; });
-      h += sec('⏱ Zugzeiten') + '<table><tr><th>Spieler</th><th class="n">Züge</th><th class="n">Ø</th><th class="n">Längster</th><th class="n">Gesamt</th></tr>' +
+      h += sec(App.ic('clock') + ' Zugzeiten') + '<table><tr><th>Spieler</th><th class="n">Züge</th><th class="n">Ø</th><th class="n">Längster</th><th class="n">Gesamt</th></tr>' +
         names.filter(function(n){ return per[n]; }).sort(function(a, b){ return per[b].s / per[b].n - per[a].s / per[a].n; }).map(function(n){
           var x = per[n];
           return '<tr><td>' + App.pname(n) + '</td><td class="n">' + x.n + '</td><td class="n"><b>' + App.dur(x.s / x.n) + '</b></td><td class="n">' + App.dur(x.m) + '</td><td class="n">' + App.dur(x.s) + '</td></tr>';
@@ -125,22 +125,22 @@
         else if(r[3] === 'poi') poi[k] = (poi[k] || 0) + n;
         else if(hdmg(r[3])) agg[k] = (agg[k] || 0) + n;
       });
-      h += sec('💥 Schaden') + matrix(names, function(a, b){
+      h += sec(App.ic('burst') + ' Schaden') + matrix(names, function(a, b){
         var v = agg[a + '|' + b] || 0, p = poi[a + '|' + b] || 0, k = kills.filter(function(x){ return x[1] === a && x[2] === b; }).length;
-        return {v:v + p * C.NEM_POI, t:(v || '') + (p ? (v ? ' ' : '') + p + '🧪' : '') || '–', k:k};
-      }, 'Zeile = wer austeilt, Spalte = wer abbekommt. 🧪 = Gift, ☠ = rausgenommen.');
+        return {v:v + p * C.NEM_POI, t:(v || '') + (p ? (v ? ' ' : '') + p + App.ic('flask') : '') || '–', k:k};
+      }, 'Zeile = wer austeilt, Spalte = wer abbekommt. ' + App.ic('flask') + ' = Gift, ' + App.ic('skull') + ' = rausgenommen.');
     }
     var Ia = Dm.filter(function(r){ return r[3] === 'ctr' || r[3] === 'grl' || r[3] === 'rev'; });
     if(Ia.length){
-      var IC = {ctr:['🚫', 'countert', 'no'], grl:['🧂', 'ist salzig wegen', 'rg'], rev:['⚔️', 'rächt sich an', 'rv']};
-      h += sec('🎭 Interaktionen') + '<div class="gdia">' + Ia.sort(function(a, b){ return 'ctr grl rev'.indexOf(a[3]) - 'ctr grl rev'.indexOf(b[3]); }).map(function(r){
+      var IC = {ctr:[App.ic('nein'), 'countert', 'no'], grl:[App.ic('salt'), 'ist salzig wegen', 'rg'], rev:[App.ic('swords','ky'), 'rächt sich an', 'rv']};
+      h += sec(App.ic('masks') + ' Interaktionen') + '<div class="gdia">' + Ia.sort(function(a, b){ return 'ctr grl rev'.indexOf(a[3]) - 'ctr grl rev'.indexOf(b[3]); }).map(function(r){
         var c = IC[r[3]], n = +r[4] || 1;
         var x1 = r[3] === 'grl' ? r[2] : r[1], x2 = r[3] === 'grl' ? r[1] : r[2];
         return '<div class="gdir ' + c[2] + '"><span class="gdii">' + c[0] + '</span><span><b>' + esc(x1) + '</b> ' + c[1] + ' <b>' + esc(x2) + '</b></span>' +
           (n > 1 ? '<span class="gdin">×' + n + '</span>' : '') + '</div>';
       }).join('') + '</div>';
     }
-    if(g.Notes) h += '<div class="hint" style="margin-top:12px">📝 ' + esc(g.Notes) + '</div>';
+    if(g.Notes) h += '<div class="hint" style="margin-top:12px">' + App.ic('notes') + ' ' + esc(g.Notes) + '</div>';
     if(!T.length && !Dm.length) h += '<div class="hint" style="margin-top:12px">Zugzeiten und Schaden gibt es nur bei Spielen, die mit dem Lebenszähler gespielt wurden.</div>';
 
     App.sheet.open(h, {key:'gd'});
@@ -171,7 +171,7 @@
     var h = '';
     if(v.hist.length > 1){
       var pts = [[0, 1000]].concat(v.hist.map(function(x, i){ return [i + 1, x.elo]; }));
-      h += sec('📈 Elo-Verlauf') + App.lineChart([{name:'Elo', color:'var(--acc)', pts:pts}], {h:170, base:1000, xl:function(x){ return x ? 'Sp. ' + x : 'Start'; }});
+      h += sec(App.ic('trendup') + ' Elo-Verlauf') + App.lineChart([{name:'Elo', color:'var(--acc)', pts:pts}], {h:170, base:1000, xl:function(x){ return x ? 'Sp. ' + x : 'Start'; }});
     }
     /* Kennzahlen */
     var td = App.turnData().deck[id], sumPl = 0, nPl = 0, dealt = 0, recv = 0, kills = 0, dmgG = {}, seats = {}, pilots = {}, vs = {};
@@ -193,7 +193,7 @@
       });
     });
     var dg = Object.keys(dmgG).length;
-    h += sec('📊 Kennzahlen') + '<div class="pfgrid">' +
+    h += sec(App.ic('bars') + ' Kennzahlen') + '<div class="pfgrid">' +
       '<div><b>' + (nPl ? (sumPl / nPl).toFixed(1) : '–') + '</b><span>Ø Platz</span></div>' +
       '<div><b>' + (td ? App.dur(td.sum / td.n) : '–') + '</b><span>Ø Zugzeit</span></div>' +
       '<div><b>' + (dg ? Math.round(dealt / dg) : '–') + '</b><span>Ø Schaden ausgeteilt</span></div>' +
@@ -202,13 +202,13 @@
       '<div><b>' + Object.keys(pilots).length + '</b><span>Verschiedene Spieler</span></div></div>';
     /* Gegen wen läuft es? */
     var opp = Object.keys(vs).sort(function(a, b){ return vs[b].a / vs[b].g - vs[a].a / vs[a].g; });
-    if(opp.length) h += sec('⚔️ Gegen die Mitspieler') + '<table><tr><th>Gegner</th><th class="n">Spiele</th><th class="n">Vor ihm</th></tr>' + opp.map(function(n){
+    if(opp.length) h += sec(App.ic('swords') + ' Gegen die Mitspieler') + '<table><tr><th>Gegner</th><th class="n">Spiele</th><th class="n">Vor ihm</th></tr>' + opp.map(function(n){
       var x = vs[n];
       return '<tr><td>' + App.pname(n) + '</td><td class="n">' + x.g + '</td><td class="n">' + u.pct(x.a / x.g) + App.bar(x.a / x.g) + '</td></tr>';
     }).join('') + '</table><div class="hint" style="margin:6px 0 0">„Vor ihm“ = wie oft das Deck besser platziert war.</div>';
     /* Sitzplatz */
     var sk = Object.keys(seats).sort(function(a, b){ return a - b; });
-    if(sk.length > 1) h += sec('🪑 Nach Sitzplatz') + '<table><tr><th>Sitz</th><th class="n">Spiele</th><th class="n">Siegquote</th></tr>' + sk.map(function(s){
+    if(sk.length > 1) h += sec(App.ic('seat') + ' Nach Sitzplatz') + '<table><tr><th>Sitz</th><th class="n">Spiele</th><th class="n">Siegquote</th></tr>' + sk.map(function(s){
       return '<tr><td>' + s + '</td><td class="n">' + seats[s].g + '</td><td class="n">' + pct(seats[s].w, seats[s].g) + App.bar(seats[s].w / seats[s].g) + '</td></tr>';
     }).join('') + '</table>';
     /* Letzte Spiele */
@@ -216,9 +216,9 @@
     var last = my.filter(function(p){ return gm[p.GameID]; }).sort(function(a, b){
       return (gm[b.GameID].Date + gm[b.GameID].CreatedAt).localeCompare(gm[a.GameID].Date + gm[a.GameID].CreatedAt);
     }).slice(0, 5);
-    if(last.length) h += sec('🕘 Letzte Spiele') + last.map(function(p){
+    if(last.length) h += sec(App.ic('history') + ' Letzte Spiele') + last.map(function(p){
       var ps = partsOf(p.GameID), gp = App.gamePlaces(ps), pl = gp.places[ps.indexOf(p)];
-      return '<div class="gdrow link" data-gd="' + esc(p.GameID) + '"><span class="pl">' + (gp.known ? (MED[pl - 1] || pl + '.') : (p.Result === 'win' ? '🏆' : '')) + '</span>' +
+      return '<div class="gdrow link" data-gd="' + esc(p.GameID) + '"><span class="pl">' + (gp.known ? (App.medal(pl) || pl + '.') : (p.Result === 'win' ? App.ic('trophy') : '')) + '</span>' +
         '<span class="nm"><b>' + esc(fdate(gm[p.GameID].Date)) + '</b><small>' + esc(p.Player) + ' · ' + ps.length + ' Spieler</small></span><span class="mut">›</span></div>';
     }).join('');
     return h;
@@ -261,7 +261,7 @@
   function active(){ var S = App.S; return Object.keys(S.P).filter(function(n){ return S.P[n].games > 0 && App.playerExists(n); }).sort(function(a, b){ return S.P[b].games - S.P[a].games; }); }
   App.pcard(15, function(){
     var S = App.S, act = active();
-    if(act.length < 2) return '<div class="card"><h2>⚔️ Direktvergleich</h2><div class="empty">Zu wenige Spiele in diesem Zeitraum.</div></div>';
+    if(act.length < 2) return '<div class="card"><h2>' + App.ic('swords') + ' Direktvergleich</h2><div class="empty">Zu wenige Spiele in diesem Zeitraum.</div></div>';
     if(act.indexOf(CMP.a) < 0) CMP.a = act[0];
     if(act.indexOf(CMP.b) < 0 || CMP.b === CMP.a) CMP.b = act.filter(function(n){ return n !== CMP.a; })[0];
     var A = CMP.a, B = CMP.b, r = {g:0, a:0, b:0, wa:0, wb:0, da:0, db:0, ka:0, kb:0};
@@ -286,7 +286,7 @@
         Math.round(wa * 100) + '%"></i></div></div><b class="db' + (b > a ? ' win' : b < a ? ' lose' : '') + '">' + (fb || b) + '</b></div>';
     }
     var pa = S.P[A], pb = S.P[B];
-    return '<div class="card"><h2>⚔️ Direktvergleich</h2><div class="cmphead"><div class="ca">' + App.avatar(A, 'lg') + opt('cmpa', A) + '</div><span class="vs">VS</span><div class="cb">' +
+    return '<div class="card"><h2>' + App.ic('swords') + ' Direktvergleich</h2><div class="cmphead"><div class="ca">' + App.avatar(A, 'lg') + opt('cmpa', A) + '</div><span class="vs">VS</span><div class="cb">' +
       App.avatar(B, 'lg') + opt('cmpb', B) + '</div></div>' +
       (r.g ? '<div class="hint" style="text-align:center">' + r.g + ' gemeinsame Spiele</div>' +
         duel('Vor dem anderen', r.a, r.b) + duel('Siege', r.wa, r.wb) +
@@ -302,7 +302,7 @@
 
   var MXM = App.store.get('ct_mxm') || 'dmg';
   function mxSeg(){
-    return '<div class="mxseg">' + [['dmg', '💥 Schaden'], ['ctr', '🚫 Counter'], ['grl', '🧂 Salz']].map(function(x){
+    return '<div class="mxseg">' + [['dmg', App.ic('burst','cur') + ' Schaden'], ['ctr', App.ic('nein','cur') + ' Counter'], ['grl', App.ic('salt','cur') + ' Salz']].map(function(x){
       return '<button type="button" class="' + (MXM === x[0] ? 'on' : '') + '" data-mxm="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
@@ -315,17 +315,17 @@
         if(MXM === 'grl' && r[3] === 'rev'){ var k2 = r[2] + '|' + r[1]; rev[k2] = (rev[k2] || 0) + n; }
       });
       var nm = App.D.players.map(function(p){ return p.Name; }).filter(App.playerExists).sort(function(a, b){ return a.localeCompare(b); });
-      if(!any) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine ' + (MXM === 'ctr' ? 'Counter' : 'Salz-Einträge') +
-        ' erfasst. Sie entstehen über die Knöpfe 🚫 NEIN! und 😡 RACHE im Lebenszähler.</div></div>';
-      return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + matrix(nm, function(a, b){
+      if(!any) return '<div class="card"><h2>' + App.ic('target') + ' Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine ' + (MXM === 'ctr' ? 'Counter' : 'Salz-Einträge') +
+        ' erfasst. Sie entstehen über die Knöpfe ' + App.ic('nein') + ' NEIN! und ' + App.ic('rage') + ' RACHE im Lebenszähler.</div></div>';
+      return '<div class="card"><h2>' + App.ic('target') + ' Wer haut wen?</h2>' + mxSeg() + matrix(nm, function(a, b){
         var v = cnt[a + '|' + b] || 0, rv = rev[a + '|' + b] || 0;
         if(!v) return null;
-        return {v:v, t:v, k:0, x:rv ? '⚔️' + rv : ''};
+        return {v:v, t:v, k:0, x:rv ? App.ic('swords','ky') + rv : ''};
       }, MXM === 'ctr' ? 'Zeile = wer countert, Spalte = wer gecountert wird. Anzahl über alle Spiele.' :
-        'Zeile = wer etwas angetan hat, Spalte = wer deshalb salzig ist. ⚔️ = so oft hat sich das Opfer gerächt.') + '</div>';
+        'Zeile = wer etwas angetan hat, Spalte = wer deshalb salzig ist. ' + App.ic('swords','ky') + ' = so oft hat sich das Opfer gerächt.') + '</div>';
     }
     var s = App.dmgStats();
-    if(!s.games) return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine Schadensdaten in diesem Zeitraum.</div></div>';
+    if(!s.games) return '<div class="card"><h2>' + App.ic('target') + ' Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine Schadensdaten in diesem Zeitraum.</div></div>';
     var pair = {}, shared = {}, inG = {};
     (App.D.damage || []).forEach(function(r){ inG[r[0]] = 1; });
     Object.keys(inG).forEach(function(id){
@@ -337,12 +337,12 @@
       if(r[3] === 'kill') x.k += n; else if(r[3] === 'poi') x.d += n * C.NEM_POI; else if(hdmg(r[3])) x.d += n;
     });
     var names = Object.keys(s.P).filter(App.playerExists).sort(function(a, b){ return a.localeCompare(b); });
-    return '<div class="card"><h2>🎯 Wer haut wen?</h2>' + mxSeg() + matrix(names, function(a, b){
+    return '<div class="card"><h2>' + App.ic('target') + ' Wer haut wen?</h2>' + mxSeg() + matrix(names, function(a, b){
       var x = pair[a + '|' + b], sh = shared[a + '|' + b] || 0;
       if(!x || !sh) return null;
       var av = x.d / sh;
       return {v:av, t:Math.round(av), k:x.k};
-    }, 'Ø Schaden pro gemeinsamem Spiel (Gift zählt ' + C.NEM_POI + '-fach). ☠ = so oft rausgenommen. Je kräftiger die Farbe, desto mehr.') + '</div>';
+    }, 'Ø Schaden pro gemeinsamem Spiel (Gift zählt ' + C.NEM_POI + '-fach). ' + App.ic('skull') + ' = so oft rausgenommen. Je kräftiger die Farbe, desto mehr.') + '</div>';
   }, function(sec){
     $$('[data-mxm]', sec).forEach(function(b){ b.onclick = function(){ MXM = b.getAttribute('data-mxm'); App.store.set('ct_mxm', MXM); App.refreshTab('players'); }; });
   }, 'v');
@@ -369,18 +369,18 @@
       return '<tr><td>' + k + '</td><td class="n">' + x.g + '</td><td class="n">' + u.pct(wr) + '</td><td class="n ' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</td></tr>';
     }).join('') + '</table>';
   }
-  var CN = {W:'⚪ Weiss', U:'🔵 Blau', B:'⚫ Schwarz', R:'🔴 Rot', G:'🟢 Grün'};
+  var CN = {W:App.pip('W') + ' Weiss', U:App.pip('U') + ' Blau', B:App.pip('B') + ' Schwarz', R:App.pip('R') + ' Rot', G:App.pip('G') + ' Grün'};
   App.pcard(12, function(){
     var col = metaRows(function(p){ var d = App.deck(p.DeckID); return App.colorKey(d && d.Colors).split('').filter(Boolean).map(function(c){ return CN[c]; }); });
     var cnt = metaRows(function(p){ var d = App.deck(p.DeckID), n = App.colorKey(d && d.Colors).length; return [n ? n + (n === 1 ? ' Farbe' : ' Farben') : 'Farblos']; });
-    return '<div class="card"><h2>🎨 Farben</h2>' + metaTable(col, ['⚪ Weiss', '🔵 Blau', '⚫ Schwarz', '🔴 Rot', '🟢 Grün'], 'Farbe im Deck') +
+    return '<div class="card"><h2>' + App.ic('palette') + ' Farben</h2>' + metaTable(col, ['W', 'U', 'B', 'R', 'G'].map(function(c){ return CN[c]; }), 'Farbe im Deck') +
       '<div style="height:12px"></div>' + metaTable(cnt, ['Farblos', '1 Farbe', '2 Farben', '3 Farben', '4 Farben', '5 Farben'], 'Anzahl Farben') +
       '<div class="hint" style="margin:8px 0 0">Δ Zufall = Siegquote minus Zufallswert (z. B. 25 % im 4er-Spiel). Plus heisst: läuft besser als der Zufall.</div></div>';
   }, null, 'm');
   App.pcard(14, function(){
     if(!App.bracketOf) return '';
     var R = metaRows(function(p){ var b = App.bracketOf(p.DeckID); return [b ? 'Bracket ' + b : 'ohne Bracket']; });
-    return '<div class="card"><h2>🧱 Bracket</h2>' + metaTable(R, ['Bracket 1', 'Bracket 2', 'Bracket 3', 'Bracket 4', 'Bracket 5', 'ohne Bracket'], 'Stärke') +
+    return '<div class="card"><h2>' + App.ic('bracket') + ' Bracket</h2>' + metaTable(R, ['Bracket 1', 'Bracket 2', 'Bracket 3', 'Bracket 4', 'Bracket 5', 'ohne Bracket'], 'Stärke') +
       '<div class="hint" style="margin:8px 0 0">Bracket aus der Deckliste (geschätzt oder selbst gesetzt).</div></div>';
   }, null, 'm');
   App.pcard(16, function(){
@@ -390,7 +390,7 @@
       var ps = partsOf(g.GameID), p = ps[f - 1]; if(!p) return;
       n++; e += 1 / ps.length; if(p.Result === 'win') w++;
     });
-    return '<div class="card"><h2>🎲 Startspieler-Vorteil</h2>' + (n
+    return '<div class="card"><h2>' + App.ic('dice') + ' Startspieler-Vorteil</h2>' + (n
       ? '<div class="pfgrid"><div><b>' + n + '</b><span>Spiele mit Startspieler</span></div><div><b>' + u.pct(w / n) + '</b><span>Siegquote Startspieler</span></div>' +
         '<div><b class="' + (w / n >= e / n ? 'pos' : 'neg') + '">' + u.sign(w / n - e / n) + '</b><span>gegenüber Zufall</span></div></div>' +
         (n < 10 ? '<div class="hint" style="margin:8px 0 0">Noch wenige Spiele, die Zahl schwankt stark.</div>' : '')
@@ -407,14 +407,14 @@
     function winner(id){ var p = (S.byGame[id] || []).filter(function(x){ return x.Result === 'win'; })[0]; return p ? p.Player : ''; }
     function when(id){ return gm[id] ? fdate(gm[id].Date) : ''; }
 
-    if(td.longest) add('🏔️', 'Längstes Spiel', App.gdur(td.longest.s), winner(td.longest.id) ? 'Sieg: ' + winner(td.longest.id) : '', td.longest.id);
+    if(td.longest) add(App.ic('mountain'), 'Längstes Spiel', App.gdur(td.longest.s), winner(td.longest.id) ? 'Sieg: ' + winner(td.longest.id) : '', td.longest.id);
     var sh = null;
     D.games.forEach(function(g){ var s = +g.Duration; if(s >= 300 && (!sh || s < sh.s)) sh = {s:s, id:g.GameID}; });
-    if(sh) add('⚡', 'Kürzestes Spiel', App.gdur(sh.s), winner(sh.id) ? 'Sieg: ' + winner(sh.id) : '', sh.id);
+    if(sh) add(App.ic('bolt'), 'Kürzestes Spiel', App.gdur(sh.s), winner(sh.id) ? 'Sieg: ' + winner(sh.id) : '', sh.id);
     var fw = null;
     D.games.forEach(function(g){ var r = parseInt(g.Rounds, 10); if(r >= 1 && winner(g.GameID) && (!fw || r < fw.r)) fw = {r:r, id:g.GameID}; });
-    if(fw) add('🚀', 'Schnellster Sieg', fw.r + (fw.r === 1 ? ' Runde' : ' Runden'), winner(fw.id), fw.id);
-    if(td.rec) add('🐢', 'Längster Zug', App.dur(td.rec.s), td.rec.p, td.rec.g && td.rec.g.GameID, 'Runde ' + td.rec.r);
+    if(fw) add(App.ic('rocket'), 'Schnellster Sieg', fw.r + (fw.r === 1 ? ' Runde' : ' Runden'), winner(fw.id), fw.id);
+    if(td.rec) add(App.ic('snail'), 'Längster Zug', App.dur(td.rec.s), td.rec.p, td.rec.g && td.rec.g.GameID, 'Runde ' + td.rec.r);
 
     var dg = {}, kg = {};
     (D.damage || []).forEach(function(r){
@@ -422,14 +422,14 @@
       if(r[3] === 'kill') kg[k] = (kg[k] || 0) + n; else if(hdmg(r[3])) dg[k] = (dg[k] || 0) + n;
     });
     function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b ? {v:o[b], id:b.split('|')[0], p:b.split('|').slice(1).join('|')} : null; }
-    var bd = best(dg); if(bd) add('💥', 'Meister Schaden in einem Spiel', bd.v, bd.p, bd.id);
+    var bd = best(dg); if(bd) add(App.ic('burst'), 'Meister Schaden in einem Spiel', bd.v, bd.p, bd.id);
     /* Salz (grl): From hat To etwas angetan → To ist salzig */
     var sz = {}, ms = {};
     (D.damage || []).forEach(function(r){ if(r[3] === 'grl'){ var n = +r[4] || 0; sz[r[2]] = (sz[r[2]] || 0) + n; ms[r[1]] = (ms[r[1]] || 0) + n; } });
     function top(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b ? {n:b, v:o[b]} : null; }
-    var s1 = top(sz); if(s1) add('🧂', 'Salzigster Spieler', s1.v + '× salzig', s1.n);
-    var s2 = top(ms); if(s2) add('🎯', 'Macht am meisten salzig', s2.v + '× Salz verursacht', s2.n);
-    var bk = best(kg); if(bk && bk.v > 1) add('☠️', 'Meiste Kills in einem Spiel', bk.v, bk.p, bk.id);
+    var s1 = top(sz); if(s1) add(App.ic('salt'), 'Salzigster Spieler', s1.v + '× salzig', s1.n);
+    var s2 = top(ms); if(s2) add(App.ic('target'), 'Macht am meisten salzig', s2.v + '× Salz verursacht', s2.n);
+    var bk = best(kg); if(bk && bk.v > 1) add(App.ic('skull'), 'Meiste Kills in einem Spiel', bk.v, bk.p, bk.id);
 
     var up = null, dn = null;
     Object.keys(S.P).forEach(function(n){
@@ -438,8 +438,8 @@
         if(!dn || h.d < dn.d) dn = {d:h.d, n:n, id:h.gid};
       });
     });
-    if(up) add('📈', 'Grösster Elo-Gewinn', sgn(up.d), up.n, up.id);
-    if(dn) add('📉', 'Grösster Elo-Verlust', sgn(dn.d), dn.n, dn.id);
+    if(up) add(App.ic('trendup'), 'Grösster Elo-Gewinn', sgn(up.d), up.n, up.id);
+    if(dn) add(App.ic('trenddn'), 'Grösster Elo-Verlust', sgn(dn.d), dn.n, dn.id);
 
     var ws = null, ls = null;
     Object.keys(S.P).forEach(function(n){
@@ -450,14 +450,14 @@
         if(cl && (!ls || cl > ls.v)) ls = {v:cl, n:n};
       });
     });
-    if(ws && ws.v > 1) add('🔥', 'Längste Siegesserie', ws.v + ' Siege', ws.n);
-    if(ls && ls.v > 2) add('🌧️', 'Längste Durststrecke', ls.v + ' Spiele ohne Sieg', ls.n);
+    if(ws && ws.v > 1) add(App.ic('flame'), 'Längste Siegesserie', ws.v + ' Siege', ws.n);
+    if(ls && ls.v > 2) add(App.ic('rain'), 'Längste Durststrecke', ls.v + ' Spiele ohne Sieg', ls.n);
     var bdk = null;
     Object.keys(S.K).forEach(function(id){ var v = S.K[id]; if(App.deck(id) && v.wins && (!bdk || v.wins > bdk.v.wins)) bdk = {id:id, v:v}; });
-    if(bdk) add('🃏', 'Erfolgreichstes Deck', bdk.v.wins + ' Siege', App.deck(bdk.id).Name + ' · ' + App.deck(bdk.id).Owner);
+    if(bdk) add(App.ic('cards'), 'Erfolgreichstes Deck', bdk.v.wins + ' Siege', App.deck(bdk.id).Name + ' · ' + App.deck(bdk.id).Owner);
 
-    if(!R.length) return '<div class="card"><h2>🏆 Rekorde</h2><div class="empty">Noch keine Spiele in diesem Zeitraum.</div></div>';
-    return '<div class="card"><h2>🏆 Rekorde</h2><div class="recs">' + R.map(function(r){
+    if(!R.length) return '<div class="card"><h2>' + App.ic('trophy') + ' Rekorde</h2><div class="empty">Noch keine Spiele in diesem Zeitraum.</div></div>';
+    return '<div class="card"><h2>' + App.ic('trophy') + ' Rekorde</h2><div class="recs">' + R.map(function(r){
       return '<div class="rec' + (r.g ? ' link" data-gd="' + esc(r.g) : '') + '"><span class="ric">' + r.ic + '</span><div class="rt"><small>' + esc(r.t) + '</small><b>' + esc(String(r.v)) + '</b>' +
         '<span>' + esc(r.w || '') + (r.s ? ' · ' + esc(r.s) : '') + (r.g && when(r.g) ? ' · ' + esc(when(r.g)) : '') + '</span></div>' + (r.g ? '<span class="mut">›</span>' : '') + '</div>';
     }).join('') + '</div><div class="hint" style="margin:10px 0 0">Antippen öffnet das Spiel.</div></div>';

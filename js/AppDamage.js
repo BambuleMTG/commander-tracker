@@ -14,13 +14,13 @@
 
    
   H.hub.push(function(){
-    return (LF.G && LF.G.p.length >= 3) ? '<div class="lall" role="button" aria-label="Alle Gegner treffen">🎯 Alle</div>' : '';
+    return (LF.G && LF.G.p.length >= 3) ? '<div class="lall" role="button" aria-label="Alle Gegner treffen">' + App.ic('target','cur') + ' Alle</div>' : '';
   });
   H.player.push(function(i){
-    return '<button type="button" class="opt add" data-dm="open|' + i + '">💥 Schaden an Gegner austeilen</button>';
+    return '<button type="button" class="opt add" data-dm="open|' + i + '">' + App.ic('burst','cur') + ' Schaden an Gegner austeilen</button>';
   });
   H.setup.push(function(){
-    return '<div class="hint">💥 Schaden zuweisen: Finger von deiner Kachel zur Kachel des Gegners ziehen.</div>';
+    return '<div class="hint">' + App.ic('burst') + ' Schaden zuweisen: Finger von deiner Kachel zur Kachel des Gegners ziehen.</div>';
   });
   H.reopen.dmg = function(){ if(DMG) sheet(); };
 
@@ -90,7 +90,7 @@
   function label(){
     var G = LF.G, tg = LF.targets(DMG.from, DMG), n = DMG.n;
     var what = DMG.k === 'poi' ? n + ' Gift' : DMG.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
-    return what + (DMG.all ? ' für ' + tg.length + ' Gegner' : ' für ' + G.p[DMG.to].n) + (DMG.ll ? ' · 🩸' : '');
+    return what + (DMG.all ? ' für ' + tg.length + ' Gegner' : ' für ' + G.p[DMG.to].n) + (DMG.ll ? ' · Lifelink' : '');
   }
   function sheet(){
     var G = LF.G; if(!G || !DMG) return;
@@ -100,20 +100,20 @@
       return '<button type="button" class="dm2i' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-dm="' + key + '">' +
         icon + '<small>' + esc(lbl) + '</small></button>';
     }
-    var note = (!DMG.all && nem === t.n) ? '<small>😈 Erzfeind</small>' : (!DMG.all && nemT === a.n) ? '<small class="v">🎯 Du bist sein Erzfeind</small>' : '';
-    var h = '<div class="dm2h">💥 ' + esc(a.n) + ' → ' + (DMG.all ? 'alle Gegner' : esc(t.n)) + note + '</div>' +
+    var note = (!DMG.all && nem === t.n) ? '<small>' + App.ic('nemesis','cur') + ' Erzfeind</small>' : (!DMG.all && nemT === a.n) ? '<small class="v">' + App.ic('target','cur') + ' Du bist sein Erzfeind</small>' : '';
+    var h = '<div class="dm2h">' + App.ic('burst') + ' ' + esc(a.n) + ' → ' + (DMG.all ? 'alle Gegner' : esc(t.n)) + note + '</div>' +
       '<div class="dm2n"><button type="button" data-dmn="-1" aria-label="weniger">−</button><b>' + DMG.n + '</b>' +
       '<button type="button" data-dmn="1" aria-label="mehr">+</button></div>' +
-      '<div class="dm2row">' + ic('k|dmg', '❤️', 'Schaden', '', DMG.k === 'dmg') +
+      '<div class="dm2row">' + ic('k|dmg', App.ic('heart'), 'Schaden', '', DMG.k === 'dmg') +
       srcs.map(function(s, si){
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
-        return ic('k|cmd' + si, '⚔️', lbl, '', DMG.k === 'cmd' + si);
-      }).join('') + ic('k|poi', '🧪', 'Gift', '', DMG.k === 'poi') + '<span class="dm2sep"></span>' +
-      ic('ll', '🩸', DMG.ll ? '+' + (DMG.n * tg.length) : 'Lifelink', 'll', DMG.ll) +
-      (G.p.length >= 3 ? ic('all', '🎯', 'Alle', 'tg', DMG.all) : '') + '</div>' +
+        return ic('k|cmd' + si, App.ic('swords'), lbl, '', DMG.k === 'cmd' + si);
+      }).join('') + ic('k|poi', App.ic('flask'), 'Gift', '', DMG.k === 'poi') + '<span class="dm2sep"></span>' +
+      ic('ll', App.ic('drop'), DMG.ll ? '+' + (DMG.n * tg.length) : 'Lifelink', 'll', DMG.ll) +
+      (G.p.length >= 3 ? ic('all', App.ic('target'), 'Alle', 'tg', DMG.all) : '') + '</div>' +
       '<div class="dm2t' + (DMG.all ? ' off' : '') + '"><span>Ziel:</span>' + G.p.map(function(p, j){
         if(j === DMG.from) return '';
-        return '<button type="button" data-dm="to|' + j + '"' + (!DMG.all && j === DMG.to ? ' class="on"' : '') + '>' + esc(p.n) + (p.out ? ' ☠' : '') + '</button>';
+        return '<button type="button" data-dm="to|' + j + '"' + (!DMG.all && j === DMG.to ? ' class="on"' : '') + '>' + esc(p.n) + (p.out ? ' ' + App.ic('skull','cur') : '') + '</button>';
       }).join('') + '</div>' +
       '<div class="dm2go"><button type="button" class="btn" data-dm="go">' + esc(label()) + '</button></div>';
     LF.open('dmg', DMG.from, h);
@@ -160,7 +160,7 @@
    
   document.addEventListener('click', function(e){
     if(!e.target.closest || !LF.G) return;
-    if(e.target.closest('#life .lall')) return App.toast('🎯 Ziehe von deiner Kachel auf „Alle“, um alle Gegner zu treffen.');
+    if(e.target.closest('#life .lall')) return App.toast('Ziehe von deiner Kachel auf „Alle“, um alle Gegner zu treffen.');
     var n = e.target.closest('#sheetbox [data-dmn]');
     if(n && DMG){
       if(SKIP){ SKIP = false; return; }

@@ -1,10 +1,10 @@
 (function(){
   var DEF = [
-    {id:'dash',    icon:'🏆', short:'Rangliste', title:'Rangliste',       stage:2},
-    {id:'new',     icon:'➕', short:'Spiel',     title:'Neues Spiel',     stage:5},
-    {id:'decks',   icon:'🃏', short:'Decks',     title:'Decks',           stage:3},
-    {id:'players', icon:'👥', short:'Spieler',   title:'Spieler & Stats', stage:2},
-    {id:'hist',    icon:'🕘', short:'Historie',  title:'Historie',        stage:5}
+    {id:'dash',    icon:App.ic('trophy'), short:'Rangliste', title:'Rangliste',       stage:2},
+    {id:'new',     icon:App.ic('plus'), short:'Spiel',     title:'Neues Spiel',     stage:5},
+    {id:'decks',   icon:App.ic('cards'), short:'Decks',     title:'Decks',           stage:3},
+    {id:'players', icon:App.ic('users'), short:'Spieler',   title:'Spieler & Stats', stage:2},
+    {id:'hist',    icon:App.ic('history'), short:'Historie',  title:'Historie',        stage:5}
   ];
   /* Linien-Icons für die untere Leiste (Farbe = Textfarbe) */
   var ICO = {
@@ -72,7 +72,7 @@
    
   function adminUI(){
     var b = $('#adminBtn'), m = App.mobile();
-    b.textContent = App.isAdmin ? (m ? '🔓' : '🔓 Admin (abmelden)') : (m ? '🔒' : '🔒 Admin');
+    b.innerHTML = App.isAdmin ? App.ic('unlock') + (m ? '' : ' Admin (abmelden)') : App.ic('lock','cur') + (m ? '' : ' Admin');
     b.classList.toggle('on', App.isAdmin);
   }
   /* Admin = mit Google angemeldet und in der Datenbank unter /admins/{uid} eingetragen.
@@ -127,7 +127,7 @@
     return function(sec){
       var D = App.D, h = '';
       if(d.id === 'dash'){
-        h += '<div class="card"><h2>✅ v2 läuft</h2><div class="grid">' + [
+        h += '<div class="card"><h2>Datenstand</h2><div class="grid">' + [
           [D.games.length, 'Spiele'], [D.players.length, 'Spieler'], [D.decks.length, 'Decks'],
           [D.votes.length, 'Bewertungen'], [D.turns.length, 'Zugzeiten'], [D.damage.length, 'Schadenseinträge'],
           [Object.keys(D.lists).length, 'Decklisten']

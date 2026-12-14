@@ -30,7 +30,7 @@
   function nice(e){
     var m = App.err(e);
     if(/permission[_ ]denied/i.test(m))
-      return new Error(App.isAdmin ? 'Keine Berechtigung: Die Datenbank hat die Änderung abgelehnt.' : 'Keine Berechtigung. Dafür musst du als Admin angemeldet sein (🔒 oben rechts).');
+      return new Error(App.isAdmin ? 'Keine Berechtigung: Die Datenbank hat die Änderung abgelehnt.' : 'Keine Berechtigung. Dafür musst du als Admin angemeldet sein (Schloss oben rechts).');
     if(/network|offline|disconnected/i.test(m)) return new Error('Keine Verbindung zur Datenbank. Bitte Internet prüfen und nochmal versuchen.');
     return e instanceof Error ? e : new Error(m);
   }
@@ -45,7 +45,7 @@
   function getAll(names){
     return Promise.all(names.map(get)).then(function(r){ var o = {}; names.forEach(function(n, i){ o[n] = r[i] || {}; }); return o; });
   }
-  function needAdmin(){ if(!App.isAdmin) throw new Error('Nur für Admin. Bitte oben rechts mit 🔒 anmelden.'); }
+  function needAdmin(){ if(!App.isAdmin) throw new Error('Nur für Admin. Bitte oben rechts beim Schloss anmelden.'); }
   function cleanName(n){ return String(n || '').trim().replace(/\s+/g, ' '); }
   function checkName(n){
     if(!n) throw new Error('Name fehlt');

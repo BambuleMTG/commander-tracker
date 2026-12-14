@@ -14,7 +14,7 @@
     if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', con:{}};
   })();
   function active(){ return !!RM && !RM.stop; }
-  /* Raum anlegen (falls nötig); für die Lobby im Tab „Spiel“ und das ⚙︎-Menü */
+  /* Raum anlegen (falls nötig); für die Lobby im Tab „Spiel“ und das Menü */
   function ensure(){
     if(active() || CREATING || !LF.G) return;
     CREATING = true;
@@ -142,7 +142,7 @@
   }
   function apply(i, a, dev){
     var G = LF.G, d = Math.max(-999, Math.min(999, Math.round(+a.d) || 0));
-    /* LF.track merkt sich jede Aktion pro Sitz, damit ↶ auf dem Handy genau diese rückgängig macht */
+    /* LF.track merkt sich jede Aktion pro Sitz, damit Rückgängig auf dem Handy genau diese rückgängig macht */
     function ia(e){ if(e) LF.track(i, e.merged ? {t:'iam', id:e.id, was:e.was} : {t:'ia', id:e.id}); }
     if(a.t === 'life'){ if(d){ LF.addLife(i, d); LF.track(i, {t:'life', d:d}); } }
     else if(a.t === 'cnt'){ if(d && ['poi', 'tax', 'en', 'exp', 'rad'].indexOf(a.k) >= 0){ LF.addCnt(i, a.k, d); LF.track(i, {t:'cnt', k:a.k, d:d}); } }
@@ -163,17 +163,17 @@
   function hostSheet(){
     if(!LF.G) return;
     if(!active()){
-      LF.open('room', null, '<h2>📱 Handys verbinden</h2><div class="empty">Erstelle Raum …</div>');
+      LF.open('room', null, '<h2>' + App.ic('phone') + ' Handys verbinden</h2><div class="empty">Erstelle Raum …</div>');
       return ensure();
     }
     var link = RM.url ? RM.url + '?join=' + RM.code : '';
-    LF.open('room', null, '<h2>📱 Handys verbinden</h2>' +
-      '<div class="hint">Auf dem eigenen Handy: App öffnen → oben „📲 Beitreten“ und diesen Code eingeben' +
+    LF.open('room', null, '<h2>' + App.ic('phone') + ' Handys verbinden</h2>' +
+      '<div class="hint">Auf dem eigenen Handy: App öffnen → oben „Beitreten“ und diesen Code eingeben' +
       (link ? ' oder den QR-Code scannen' : '') + '.</div><div class="rmcode">' + RM.code + '</div>' +
       (link ? '<div style="text-align:center"><img class="rmqr" alt="QR-Code" src="' + App.qrUrl(link) + '"></div>' : '') +
       LF.G.p.map(function(p, i){
         return '<div class="sumrow"><b>' + (i + 1) + '.</b><span style="flex:1">' + esc(p.n) + '</span><span class="' + (RM.con[i] ? 'pos' : 'mut') + '">' +
-          (RM.con[i] ? '📱 verbunden' : 'nicht verbunden') + '</span></div>';
+          (RM.con[i] ? App.ic('phone') + ' verbunden' : 'nicht verbunden') + '</span></div>';
       }).join('') +
       '<button type="button" class="opt" data-rmh="stop" style="color:var(--bad);margin-top:12px">Verbindung für alle beenden</button>');
   }
@@ -181,10 +181,10 @@
    
   H.menu.push(function(){
     var n = active() ? Object.keys(RM.con).length : 0;
-    return '<button type="button" class="opt add" data-rmh="open">📱 Handys verbinden' +
+    return '<button type="button" class="opt add" data-rmh="open">' + App.ic('phone') + ' Handys verbinden' +
       (active() ? ' · Raum ' + RM.code + ' · ' + n + ' verbunden' : '') + '</button>';
   });
-  H.badge.push(function(i){ return App.room.con(i) ? ' 📱' : ''; });
+  H.badge.push(function(i){ return App.room.con(i) ? ' ' + App.ic('phone') : ''; });
   H.reopen.room = hostSheet;
 
   document.addEventListener('click', function(e){

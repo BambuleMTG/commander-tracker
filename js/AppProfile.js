@@ -1,5 +1,5 @@
 (function(){
-  var u = App.u, MED = ['🥇','🥈','🥉'], CURN = '';
+  var u = App.u, CURN = '';
 
   /* ---------- Daten eines Spielers sammeln ---------- */
   function collect(n){
@@ -43,8 +43,8 @@
     if(!App.S || !App.playerExists(n)) return;
     CURN = n;
     var x = collect(n), v = x.v, h = '';
-    h += '<div class="pfhd"><button type="button" class="pfavbtn" data-avpick="' + esc(n) + '" aria-label="Bild ändern">' + App.avatar(n) + '<span class="cam">📷</span></button>' +
-      '<div class="pfn"><h2>' + esc(n) + '</h2><div class="mut">' + (x.rank >= 0 ? (MED[x.rank] ? MED[x.rank] + ' ' : '') + (x.rank + 1) + '. Platz in der Rangliste' : 'Noch keine Spiele') +
+    h += '<div class="pfhd"><button type="button" class="pfavbtn" data-avpick="' + esc(n) + '" aria-label="Bild ändern">' + App.avatar(n) + '<span class="cam">' + App.ic('camera') + '</span></button>' +
+      '<div class="pfn"><h2>' + esc(n) + '</h2><div class="mut">' + (x.rank >= 0 ? (x.rank < 3 ? App.medal(x.rank + 1) + ' ' : '') + (x.rank + 1) + '. Platz in der Rangliste' : 'Noch keine Spiele') +
       '</div></div><div class="pfelo"><b>' + (v.games ? Math.round(v.elo) : '–') + '</b><span>Elo</span></div></div>';
     if(!v.games) return App.sheet.open(h + '<div class="empty">' + esc(n) + ' hat noch keine Spiele.</div>', {key:'prof'});
 
@@ -57,41 +57,41 @@
       '<div><b>' + x.own + '</b><span>Eigene Decks</span></div></div>';
     h += '<div class="pfform"><span class="mut">Form</span> ' + App.form(v.form) + '</div>';
 
-    if(x.fav) h += deckRow(x.fav, '❤️ Lieblingsdeck');
-    if(x.top && (!x.fav || x.top.id !== x.fav.id)) h += deckRow(x.top, '🏆 Erfolgreichstes Deck');
+    if(x.fav) h += deckRow(x.fav, App.ic('heart') + ' Lieblingsdeck');
+    if(x.top && (!x.fav || x.top.id !== x.fav.id)) h += deckRow(x.top, App.ic('trophy') + ' Erfolgreichstes Deck');
 
     var ck = Object.keys(x.cols).sort(function(a, b){ return x.cols[b] - x.cols[a]; });
     if(ck.length){
       var NM = {W:'Weiss', U:'Blau', B:'Schwarz', R:'Rot', G:'Grün'};
-      h += '<div class="pfsec">🎨 Lieblingsfarben</div><div class="pfcols">' + ck.map(function(c){
+      h += '<div class="pfsec">' + App.ic('palette') + ' Lieblingsfarben</div><div class="pfcols">' + ck.map(function(c){
         var p = x.colN ? x.cols[c] / x.colN : 0;
         return '<div class="pfc"><span class="dot ' + c + '"></span><span class="l">' + NM[c] + '</span>' + App.bar(p) + '<span class="mut">' + u.pct(p) + '</span></div>';
       }).join('') + '</div><div class="hint" style="margin:4px 0 0">Anteil der Spiele, in denen die Farbe im Deck war.</div>';
     }
 
     var facts = [];
-    if(x.td && x.td.n) facts.push(['⏱', 'Ø Zugzeit', App.dur(x.td.sum / x.td.n) + ' <span class="mut">(' + x.td.n + ' Züge)</span>']);
-    if(x.dur) facts.push(['⌛', 'Ø Spieldauer', App.gdur(x.dur)]);
-    if(v.winRN) facts.push(['🎯', 'Ø Siegrunde', (v.winRSum / v.winRN).toFixed(1)]);
+    if(x.td && x.td.n) facts.push([App.ic('clock'), 'Ø Zugzeit', App.dur(x.td.sum / x.td.n) + ' <span class="mut">(' + x.td.n + ' Züge)</span>']);
+    if(x.dur) facts.push([App.ic('hourglass'), 'Ø Spieldauer', App.gdur(x.dur)]);
+    if(v.winRN) facts.push([App.ic('target'), 'Ø Siegrunde', (v.winRSum / v.winRN).toFixed(1)]);
     var bs = Object.keys(x.seats).filter(function(s){ return x.seats[s].n >= 2; }).sort(function(a, b){ return x.seats[b].w / x.seats[b].n - x.seats[a].w / x.seats[a].n; })[0];
-    if(bs) facts.push(['💺', 'Bester Sitzplatz', 'Sitz ' + bs + ' <span class="mut">(' + u.pct(x.seats[bs].w / x.seats[bs].n) + ' Siege)</span>']);
-    if(x.nem) facts.push(['😈', 'Erzfeind', esc(x.nem.p)]);
-    if(x.vic) facts.push(['🎯', 'Lieblingsopfer', esc(x.vic.p)]);
-    if(x.dmg && x.dmg.games) facts.push(['💥', 'Ø Schaden ausgeteilt', Math.round(x.dmg.dealt / x.dmg.games) + ' <span class="mut">· ☠ ' + x.dmg.kills + ' rausgenommen</span>']);
-    if(facts.length) h += '<div class="pfsec">📊 Weitere Werte</div>' + facts.map(function(f){
+    if(bs) facts.push([App.ic('seat'), 'Bester Sitzplatz', 'Sitz ' + bs + ' <span class="mut">(' + u.pct(x.seats[bs].w / x.seats[bs].n) + ' Siege)</span>']);
+    if(x.nem) facts.push([App.ic('nemesis'), 'Erzfeind', esc(x.nem.p)]);
+    if(x.vic) facts.push([App.ic('target'), 'Lieblingsopfer', esc(x.vic.p)]);
+    if(x.dmg && x.dmg.games) facts.push([App.ic('burst'), 'Ø Schaden ausgeteilt', Math.round(x.dmg.dealt / x.dmg.games) + ' <span class="mut">· ' + App.ic('skull') + ' ' + x.dmg.kills + ' rausgenommen</span>']);
+    if(facts.length) h += '<div class="pfsec">' + App.ic('bars') + ' Weitere Werte</div>' + facts.map(function(f){
       return '<div class="pffact"><span>' + f[0] + '</span><span class="l">' + f[1] + '</span><b>' + f[2] + '</b></div>';
     }).join('');
 
     if(x.decks.length > 1){
-      h += '<div class="pfsec">🃏 Gespielte Decks</div><table class="pftab"><tr><th>Deck</th><th class="n">Spiele</th><th class="n">Siege</th></tr>' +
+      h += '<div class="pfsec">' + App.ic('cards') + ' Gespielte Decks</div><table class="pftab"><tr><th>Deck</th><th class="n">Spiele</th><th class="n">Siege</th></tr>' +
         x.decks.sort(function(a, b){ return b.n - a.n; }).map(function(d){
           var dk = App.deck(d.id);
           return '<tr><td>' + esc(dk.Name) + ' ' + App.dots(dk.Colors) + '</td><td class="n">' + d.n + '</td><td class="n">' + d.w + '</td></tr>';
         }).join('') + '</table>';
     }
 
-    h += '<div class="pfsec">🕘 Letzte Spiele</div>' + x.games.slice(-5).reverse().map(function(r){
-      return '<div class="pfgame"><span class="pl">' + (MED[r.pl - 1] || r.pl + '.') + '</span><span class="t"><b>' + esc(r.d ? r.d.Name : '(gelöschtes Deck)') +
+    h += '<div class="pfsec">' + App.ic('history') + ' Letzte Spiele</div>' + x.games.slice(-5).reverse().map(function(r){
+      return '<div class="pfgame"><span class="pl">' + (App.medal(r.pl) || r.pl + '.') + '</span><span class="t"><b>' + esc(r.d ? r.d.Name : '(gelöschtes Deck)') +
         '</b><small>' + esc(u.shortDate(r.g.Date)) + ' · ' + r.n + ' Spieler' + (r.g.Rounds ? ' · ' + esc(r.g.Rounds) + ' Runden' : '') + '</small></span></div>';
     }).join('');
     App.sheet.open(h, {key:'prof'});

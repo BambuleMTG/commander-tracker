@@ -30,14 +30,14 @@
     sendIa('ctr', v.act);
   }
   function sendIa(k, to){ act({t:k, to:to}); vibr(40); }
-  /* Antippen der eigenen 🧂-Anzeige: wegen wem bin ich salzig? */
+  /* Antippen der eigenen Salz-Anzeige: wegen wem bin ich salzig? */
   function saltSheet(){
     var v = view(), c = {};
     (v.ia || []).forEach(function(e){ if(e[2] === 'grl' && e[1] === RC.seat && v.p[e[0]]) c[e[0]] = (c[e[0]] || 0) + 1; });
     var ks = Object.keys(c).sort(function(a, b){ return c[b] - c[a]; });
-    App.sheet.open('<h2>🧂 Du bist salzig wegen …</h2>' + (ks.length ? ks.map(function(j){
-      return '<div class="rcsl"><span class="pdot" style="background:' + App.pcolor(v.p[j].n) + '"></span><b>' + esc(v.p[j].n) + '</b><span>🧂 ' + c[j] + '</span></div>';
-    }).join('') : '<div class="empty">Noch nichts.</div>') + '<div class="hint">Nimmst du einen davon raus: ⚔️ Rache ist süss!</div>', {key:'rc-salt'});
+    App.sheet.open('<h2>' + App.ic('salt') + ' Du bist salzig wegen …</h2>' + (ks.length ? ks.map(function(j){
+      return '<div class="rcsl"><span class="pdot" style="background:' + App.pcolor(v.p[j].n) + '"></span><b>' + esc(v.p[j].n) + '</b><span>' + App.ic('salt') + ' ' + c[j] + '</span></div>';
+    }).join('') : '<div class="empty">Noch nichts.</div>') + '<div class="hint">Nimmst du einen davon raus: ' + App.ic('swords','ky') + ' Rache ist süss!</div>', {key:'rc-salt'});
   }
   function pickStart(k){
     RC.pick = k; RC.html = ''; paint();
@@ -85,10 +85,10 @@
     if(App.store.get('ct_iaintro') || App.sheet.isOpen()) return;
     App.store.set('ct_iaintro', '1');
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
-      '<div class="rcir"><div class="rcik rcno">🚫 NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
-      '<div class="rcir"><div class="rcik rcrg">😡 RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
-      '<div class="rcir"><div class="rcik rctop">↶ ⏸</div><p>Oben: <b>↶</b> macht <b>deine</b> letzte Aktion rückgängig, <b>⏸</b> pausiert das Spiel für alle.</p></div>' +
-      '<div class="hint">Nimmst du später jemanden raus, wegen dem du salzig bist: ⚔️ Rache ist süss!</div>' +
+      '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
+      '<div class="rcir"><div class="rcik rcrg">' + App.ic('rage','cur') + ' RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
+      '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
+      '<div class="hint">Nimmst du später jemanden raus, wegen dem du salzig bist: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
   }
 
@@ -98,7 +98,7 @@
     if(k === 'ko'){
       vibr([300, 100, 300]);
       FX.className = 'on ko';
-      FX.innerHTML = '<div class="fxko"><div class="fxsk">☠</div><b>Ausgeschieden</b><span>' + esc(me.why || '') + '</span></div>';
+      FX.innerHTML = '<div class="fxko"><div class="fxsk">' + App.ic('skull','cur') + '</div><b>Ausgeschieden</b><span>' + esc(me.why || '') + '</span></div>';
       FXT = setTimeout(fxHide, 2800);
       return;
     }
@@ -114,7 +114,7 @@
     }
     vibr(200);
     FX.className = 'on lose';
-    FX.innerHTML = '<div class="fxlose"><div>🏆</div><b>' + esc(w.n) + ' gewinnt</b></div>';
+    FX.innerHTML = '<div class="fxlose"><div>' + App.ic('trophy') + '</div><b>' + esc(w.n) + ' gewinnt</b></div>';
     FXT = setTimeout(fxHide, 3200);
   }
   FX.addEventListener('click', function(e){ if(e.target.closest('[data-rcfx]') || FX.classList.contains('lose')) fxHide(); });
@@ -129,13 +129,13 @@
   /* ---------- Beitreten ---------- */
   function join(pref){
     var sv = saved();
-    var box = App.sheet.open('<h2>📲 Spiel beitreten</h2>' +
-      '<button type="button" class="btn rcqrbtn" data-rc="scan">📷 QR-Code scannen</button><div id="rcscan"></div>' + photoBtn('') +
+    var box = App.sheet.open('<h2>' + App.ic('join') + ' Spiel beitreten</h2>' +
+      '<button type="button" class="btn rcqrbtn" data-rc="scan">' + App.ic('camera','cur') + ' QR-Code scannen</button><div id="rcscan"></div>' + photoBtn('') +
       '<div class="rcor"><span>oder Code eingeben</span></div>' +
       '<input id="rcin" class="rcin" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="' + esc(pref || '') + '">' +
       '<button type="button" class="btn sec" data-rc="peek" style="width:100%;margin-top:10px">Beitreten</button>' +
-      (sv && sv.code && !RC ? '<button type="button" class="opt" data-rcjoin="again" style="margin-top:12px">↩ Wieder verbinden mit Raum ' + esc(sv.code) + (sv.n ? ' als ' + esc(sv.n) : '') + '</button>' : '') +
-      '<div class="hint" style="margin-top:12px">Den Code und den QR-Code zeigt das Anzeige-Handy in der Lobby oder unter ⚙︎ → „📱 Handys verbinden“.</div>',
+      (sv && sv.code && !RC ? '<button type="button" class="opt" data-rcjoin="again" style="margin-top:12px">' + App.ic('recycle') + ' Wieder verbinden mit Raum ' + esc(sv.code) + (sv.n ? ' als ' + esc(sv.n) : '') + '</button>' : '') +
+      '<div class="hint" style="margin-top:12px">Den Code und den QR-Code zeigt das Anzeige-Handy in der Lobby oder im Menü unter „Handys verbinden“.</div>',
       {key:'rc-join', onClose:stopScan});
     var i = $('#rcin', box);
     i.onkeydown = function(e){ if(e.key === 'Enter') peek(); };
@@ -184,7 +184,7 @@
 
   /* ---------- QR-Code aus einem Foto: braucht keine Kamera-Erlaubnis (Handy-Kamera-App macht das Foto) ---------- */
   function photoBtn(cls){
-    return '<label class="btn rcphoto ' + (cls || 'sec') + '">📸 Foto vom QR-Code aufnehmen<input type="file" accept="image/*" capture="environment" data-rcfile hidden></label>';
+    return '<label class="btn rcphoto ' + (cls || 'sec') + '">' + App.ic('camera','cur') + ' Foto vom QR-Code aufnehmen<input type="file" accept="image/*" capture="environment" data-rcfile hidden></label>';
   }
   function bitmap(file){
     if(window.createImageBitmap) return createImageBitmap(file);
@@ -256,9 +256,9 @@
       if(!/Permission|NotAllowed|Security/i.test(String(e && (e.name || e.message)))) return App.toast(App.err(e), true);
       var apk = /; wv\)/.test(navigator.userAgent);   /* Android-App (WebView) */
       var pwa = !apk && window.matchMedia && matchMedia('(display-mode: standalone)').matches;
-      App.sheet.open('<h2>📷 Live-Kamera nicht erlaubt</h2>' +
+      App.sheet.open('<h2>' + App.ic('camera') + ' Live-Kamera nicht erlaubt</h2>' +
         '<div class="hint">Kein Problem: Mach einfach ein Foto vom QR-Code. Dafür braucht die App keine Erlaubnis.</div>' + photoBtn('rcbig') +
-        '<button type="button" class="btn sec" data-rcjoin="new" style="width:100%;margin-top:8px">⌨️ Code eintippen</button>' +
+        '<button type="button" class="btn sec" data-rcjoin="new" style="width:100%;margin-top:8px">' + App.ic('keyboard','cur') + ' Code eintippen</button>' +
         '<div class="hint" style="margin-top:14px">Live-Kamera dauerhaft freigeben: ' + (apk
           ? 'Android-Einstellungen → Apps → Commander Tracker → Berechtigungen → Kamera.'
           : pwa ? 'App-Symbol lange drücken → App-Info (ⓘ) → Berechtigungen bzw. Website-Einstellungen → Kamera → Erlauben. iPhone: Einstellungen → Safari → Kamera.'
@@ -411,7 +411,7 @@
   function ended(fin){
     if(!fin || !fin.w) return msg('Spiel beendet', 'Das Anzeige-Gerät hat das Spiel beendet.');
     var me = RC.n || '', pl = (fin.o || []).indexOf(me) + 1;
-    return '<div class="rcmsg"><div class="card rcend"><div class="rcendi">' + (fin.w === me ? '🏆' : '🏁') + '</div>' +
+    return '<div class="rcmsg"><div class="card rcend"><div class="rcendi">' + (fin.w === me ? App.ic('trophy') : App.ic('finish')) + '</div>' +
       '<h2>' + (fin.w === me ? 'Du hast gewonnen!' : esc(fin.w) + ' gewinnt') + '</h2>' +
       (pl ? '<p class="mut">Du bist auf Platz <b>' + pl + '</b> von ' + fin.o.length + '.</p>' : '') +
       '<p class="mut">Das Ergebnis wird am Anzeige-Gerät gespeichert.</p>' +
@@ -421,11 +421,11 @@
   function wait(v){
     var con = v.con || {};
     return '<div class="rcmsg"><div class="card rcwait">' +
-      (v.rolling ? '<div class="rcdice">🎲</div><h2>Startspieler wird ausgewürfelt …</h2><p class="mut">Schau aufs Anzeige-Handy.</p>'
+      (v.rolling ? '<div class="rcdice">' + App.ic('dice') + '</div><h2>Startspieler wird ausgewürfelt …</h2><p class="mut">Schau aufs Anzeige-Handy.</p>'
         : '<div class="rcok">✓</div><h2>Verbunden als ' + esc(v.p[RC.seat].n) + '</h2><p class="mut">Raum ' + esc(RC.code) + ' · Warte, bis das Spiel startet …</p>' +
           '<div class="lbseats">' + v.p.map(function(p, j){
             var on = j === RC.seat || con[j];
-            return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? '📱 bereit' : 'wartet …') + '</b></div>';
+            return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? App.ic('phone','cur') + ' bereit' : 'wartet …') + '</b></div>';
           }).join('') + '</div>' +
           '<button type="button" class="btn sec" data-rcx="leave" style="width:100%;margin-top:12px">Verlassen</button>') +
       '</div></div>';
@@ -443,19 +443,19 @@
     if(v.lobby || v.rolling) return wait(v);
     var nx = nextAlive(v), act = v.act === RC.seat && !v.win && !me.out && !v.paused;
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
-    var stt = RC.err || !RC.online ? ['warn', '⚠ Verbindung'] : lag() > STALE ? ['warn', '⚠ Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', '⏳'] : ['ok', '●'];
+    var stt = RC.err || !RC.online ? ['warn', App.ic('warn','cur') + ' Verbindung'] : lag() > STALE ? ['warn', App.ic('warn','cur') + ' Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', App.ic('hourglass')] : ['ok', '●'];
 
     var un = (v.un || [])[RC.seat] || 0;
-    var h = '<div class="rcw' + (RC.pick ? ' rcpick' : '') + '"><div class="rchd"><span>R <b>' + v.round + '</b>' + (v.rev ? ' ↺' : '') + (v.tot !== undefined ? ' · ⏱ <b class="rctot"></b>' : '') + '</span>' +
-      (!act && !v.win && v.p[v.act] ? '<span class="rcon">▶ <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
+    var h = '<div class="rcw' + (RC.pick ? ' rcpick' : '') + '"><div class="rchd"><span>R <b>' + v.round + '</b>' + (v.rev ? ' ' + App.ic('reverse') : '') + (v.tot !== undefined ? ' · ' + App.ic('clock') + ' <b class="rctot"></b>' : '') + '</span>' +
+      (!act && !v.win && v.p[v.act] ? '<span class="rcon">' + App.ic('play') + ' <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
       '<span class="' + stt[0] + '">' + stt[1] + '</span><span class="rchb">' +
-      '<button type="button" class="x hb" data-rcx="undo" aria-label="Meine letzte Aktion rückgängig"' + (un ? '' : ' disabled') + '>↶</button>' +
-      '<button type="button" class="x hb" data-rcx="pause" aria-label="Pause"' + (v.win || v.paused ? ' disabled' : '') + '>⏸</button>' +
+      '<button type="button" class="x hb" data-rcx="undo" aria-label="Meine letzte Aktion rückgängig"' + (un ? '' : ' disabled') + '>' + App.ic('undo') + '</button>' +
+      '<button type="button" class="x hb" data-rcx="pause" aria-label="Pause"' + (v.win || v.paused ? ' disabled' : '') + '>' + App.ic('pause') + '</button>' +
       '<button type="button" class="x" data-rcx="leave" aria-label="Schliessen">✕</button></span></div>';
 
-    if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">⏸</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
-      '<button type="button" class="btn" data-rcx="resume">▶ Weiter</button></div>';
-    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? '😡 Wer war\'s?' : '🚫 Wen counterst du?') + '</span>' +
+    if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">' + App.ic('pause') + '</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
+      '<button type="button" class="btn" data-rcx="resume">' + App.ic('play','cur') + ' Weiter</button></div>';
+    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? App.ic('rage','cur') + ' Wer war\'s?' : App.ic('nein','cur') + ' Wen counterst du?') + '</span>' +
       '<button type="button" data-rcx="pickx">Abbrechen</button></div>';
     /* Gegner ohne Luecken verteilen */
     var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
@@ -468,57 +468,57 @@
         var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" : '';
         return '<div class="rco' + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '"><div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
-          App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' 👑' : '') + (v.ini === j ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + ((v.con || {})[j] ? ' 📱' : '') + '</div>' +
-          (grl(v, j) ? '<span class="rcgrl">🧂 ' + grl(v, j) + '</span>' : '') +
-          '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">🧪 ' + p.poi + '</span>' : '') +
-          (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">⚔️ ' + mx + '</span>' : '') + (p.out ? '<span>☠</span>' : '') + '</div></div></div>';
+          App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' ' + App.ic('crown') : '') + (v.ini === j ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + ((v.con || {})[j] ? ' ' + App.ic('phone') : '') + '</div>' +
+          (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + ' ' + grl(v, j) + '</span>' : '') +
+          '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">' + App.ic('flask') + ' ' + p.poi + '</span>' : '') +
+          (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">' + App.ic('swords') + ' ' + mx + '</span>' : '') + (p.out ? '<span>' + App.ic('skull','cur') + '</span>' : '') + '</div></div></div>';
       }).join('') + '</div>';
 
     var alive = opp.filter(function(j){ return !v.p[j].out; }).length;
-    if(!me.out && !v.win && alive >= 2) h += '<div class="rco rcall" data-oi="all" role="button">🎯 Alle Gegner</div>';
+    if(!me.out && !v.win && alive >= 2) h += '<div class="rco rcall" data-oi="all" role="button">' + App.ic('target','cur') + ' Alle Gegner</div>';
 
     /* Eigene Kachel */
     var cnt = '';
-    if(me.poi) cnt += chip('🧪 ' + me.poi + '/10', 'cnt|poi', me.poi >= 7);
+    if(me.poi) cnt += chip(App.ic('flask') + ' ' + me.poi + '/10', 'cnt|poi', me.poi >= 7);
     opp.forEach(function(j){
       var q = v.p[j];
       (q.src || [q.n]).forEach(function(src, si){
         var val = (me.cmd || {})[src] || 0;
-        if(val) cnt += chip('⚔️ ' + esc(String(src).replace(/\s*\(.*\)$/, '').slice(0, 8)) + ' ' + val, 'cmd|' + j + '|' + si, val >= 15);
+        if(val) cnt += chip(App.ic('swords') + ' ' + esc(String(src).replace(/\s*\(.*\)$/, '').slice(0, 8)) + ' ' + val, 'cmd|' + j + '|' + si, val >= 15);
       });
     });
-    if(me.tax) cnt += chip('💠 ' + me.tax + ' (+' + (2 * me.tax) + ')', 'cnt|tax');
-    if(me.en) cnt += chip('⚡ ' + me.en, 'cnt|en');
-    if(me.exp) cnt += chip('✦ ' + me.exp, 'cnt|exp');
-    if(me.rad) cnt += chip('☢️ ' + me.rad, 'cnt|rad');
+    if(me.tax) cnt += chip(App.ic('tax') + ' ' + me.tax + ' (+' + (2 * me.tax) + ')', 'cnt|tax');
+    if(me.en) cnt += chip(App.ic('bolt') + ' ' + me.en, 'cnt|en');
+    if(me.exp) cnt += chip(App.ic('spark') + ' ' + me.exp, 'cnt|exp');
+    if(me.rad) cnt += chip(App.ic('rad') + ' ' + me.rad, 'cnt|rad');
 
     var band = '';
-    if(v.win) band = '<div class="rcinfo">🏆 ' + esc(v.p[v.win.i].n) + ' gewinnt</div>';
-    else if(v.paused) band = '<div class="rcinfo p">⏸ Pausiert</div>';
+    if(v.win) band = '<div class="rcinfo">' + App.ic('trophy') + ' ' + esc(v.p[v.win.i].n) + ' gewinnt</div>';
+    else if(v.paused) band = '<div class="rcinfo p">' + App.ic('pause') + ' Pausiert</div>';
     else if(act){
       var s = stage(v);
       band = '<button type="button" class="rcband' + (s === 2 ? ' late' : s === 1 ? ' warn' : '') + (RC.flash && Date.now() - RC.flash < 2600 ? ' flash' : '') + '" data-rcx="next"><b>✓ Zug beenden</b>' +
         '<small><span class="rctm"></span> · weiter: ' + esc(v.p[nx].n) + '</small></button>';
     } else if(isNext){
-      band = '<button type="button" class="rcband sec" data-rcx="next"><b>▶ Ich bin dran</b><small>' + esc(v.p[v.act].n) + ' ist noch am Zug</small></button>';
+      band = '<button type="button" class="rcband sec" data-rcx="next"><b>' + App.ic('play') + ' Ich bin dran</b><small>' + esc(v.p[v.act].n) + ' ist noch am Zug</small></button>';
     }
     var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" : '';
     h += '<div class="rcme' + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '"><div class="sh"></div>' +
       '<div class="rcpad m" data-rcl="-1"><i>−</i></div><div class="rcpad p" data-rcl="1"><i>+</i></div>' +
-      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' 👑' : '') + (v.ini === RC.seat ? ' 🗺️' : '') + (me.safe ? ' 🛡️' : '') +
-      (grl(v, RC.seat) ? ' <button type="button" class="rcgrl me" data-rcx="salt">🧂 ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +
+      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' ' + App.ic('crown') : '') + (v.ini === RC.seat ? ' ' + App.ic('map') : '') + (me.safe ? ' ' + App.ic('shield') : '') +
+      (grl(v, RC.seat) ? ' <button type="button" class="rcgrl me" data-rcx="salt">' + App.ic('salt','cur') + ' ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +
       '<div class="lf">' + me.life + '</div>' +
-      (me.out ? '<div class="why">☠ ' + esc(me.why) + '</div>' : (cnt ? '' : '<div class="dk">' + esc(me.deck) + '</div>')) +
+      (me.out ? '<div class="why">' + App.ic('skull','cur') + ' ' + esc(me.why) + '</div>' : (cnt ? '' : '<div class="dk">' + esc(me.deck) + '</div>')) +
       (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
-      '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">⚔️</button>' +
+      '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">' + App.ic('swords') + '</button>' +
       '<button type="button" class="rcb r" data-rcx="menu" aria-label="Mehr">⋯</button>' + band + '</div>';
     if(!me.out && !v.win && !RC.pick){
       var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
-      h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>🚫 NEIN!</b><small>' +
+      h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>' +
         (tgt ? 'Ich countere → <strong>' + esc(tgt) + '</strong>' : 'Ich countere …') + '</small></button>' +
-        '<button type="button" class="rcrg" data-rcx="grl"><b>😡 RACHE</b><small>Mir wurde was angetan</small></button></div>';
+        '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('rage','cur') + ' RACHE</b><small>Mir wurde was angetan</small></button></div>';
     }
-    return h + (me.out || v.win ? '' : '<div class="rchint">💥 Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
+    return h + (me.out || v.win ? '' : '<div class="rchint">' + App.ic('burst') + ' Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
   }
   function fit(){
     var me = $('#rmc .rcme');
@@ -684,20 +684,20 @@
   function menu(){
     var v = view(), me = v.p[RC.seat]; RS = 'menu';
     App.sheet.open('<h2>' + esc(me.n) + '</h2>' +
-      row('🧪 Gift', me.poi + '<small class="mut">/10</small>', 'cnt|poi') +
-      row('💠 Commander gewirkt', me.tax, 'cnt|tax', 'Steuer: +' + (2 * me.tax) + ' Mana') +
-      row('⚡ Energie', me.en, 'cnt|en') + row('✦ Erfahrung', me.exp, 'cnt|exp') + row('☢️ Rad', me.rad, 'cnt|rad') +
+      row(App.ic('flask') + ' Gift', me.poi + '<small class="mut">/10</small>', 'cnt|poi') +
+      row(App.ic('tax') + ' Commander gewirkt', me.tax, 'cnt|tax', 'Steuer: +' + (2 * me.tax) + ' Mana') +
+      row(App.ic('bolt') + ' Energie', me.en, 'cnt|en') + row(App.ic('spark') + ' Erfahrung', me.exp, 'cnt|exp') + row(App.ic('rad') + ' Rad', me.rad, 'cnt|rad') +
       '<div style="height:10px"></div>' +
-      (me.out || v.win ? '' : '<button type="button" class="opt add" data-rcx="dmg">💥 Schaden austeilen</button>') +
-      '<button type="button" class="opt" data-rcx="cmd">⚔️ Commander-Schaden erhalten</button>' +
-      (me.out ? '' : '<button type="button" class="opt' + (me.safe ? ' sel' : '') + '" data-rcx="safe">🛡️ Kann nicht verlieren' + (me.safe ? ' ✓' : '') +
+      (me.out || v.win ? '' : '<button type="button" class="opt add" data-rcx="dmg">' + App.ic('burst','cur') + ' Schaden austeilen</button>') +
+      '<button type="button" class="opt" data-rcx="cmd">' + App.ic('swords') + ' Commander-Schaden erhalten</button>' +
+      (me.out ? '' : '<button type="button" class="opt' + (me.safe ? ' sel' : '') + '" data-rcx="safe">' + App.ic('shield') + ' Kann nicht verlieren' + (me.safe ? ' ✓' : '') +
         '<div class="mut" style="font-size:12px;font-weight:400">z. B. Platinum Angel: Leben darf unter 0</div></button>') +
-      (me.out === 'auto' ? '' : '<button type="button" class="opt" data-rcx="out">' + (me.out ? '↩ Wieder ins Spiel' : '🏳️ Aufgegeben / ausgeschieden') + '</button>') +
-      '<button type="button" class="opt" data-rcx="forget">🔌 Verbindung trennen</button>', {key:'rc-menu', onClose:function(){ RS = null; }});
+      (me.out === 'auto' ? '' : '<button type="button" class="opt" data-rcx="out">' + (me.out ? App.ic('undo') + ' Wieder ins Spiel' : App.ic('concede') + ' Aufgegeben / ausgeschieden') + '</button>') +
+      '<button type="button" class="opt" data-rcx="forget">' + App.ic('plug') + ' Verbindung trennen</button>', {key:'rc-menu', onClose:function(){ RS = null; }});
   }
   function cmdSheet(){
     var v = view(), me = v.p[RC.seat]; RS = 'cmd';
-    App.sheet.open('<h2>⚔️ Commander-Schaden erhalten</h2>' + v.p.map(function(q, j){
+    App.sheet.open('<h2>' + App.ic('swords') + ' Commander-Schaden erhalten</h2>' + v.p.map(function(q, j){
       if(j === RC.seat) return '';
       return (q.src || [q.n]).map(function(src, si){
         return row('von ' + esc(src), ((me.cmd || {})[src] || 0) + '<small class="mut">/21</small>', 'cmd|' + j + '|' + si);
@@ -713,7 +713,7 @@
   function label(v){
     var n = RD.n, tg = targets(v);
     var what = RD.k === 'poi' ? n + ' Gift' : RD.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
-    return what + (RD.all ? ' für ' + tg.length + ' Gegner' : ' für ' + v.p[RD.to].n) + (RD.ll ? ' · 🩸' : '');
+    return what + (RD.all ? ' für ' + tg.length + ' Gegner' : ' für ' + v.p[RD.to].n) + (RD.ll ? ' · Lifelink' : '');
   }
   function dmg(to, all){
     var v = view(), me = v.p[RC.seat], opp = [];
@@ -730,16 +730,16 @@
     function ic(key, icon, lbl, cls, on){
       return '<button type="button" class="dm2i' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-rd="' + key + '">' + icon + '<small>' + esc(lbl) + '</small></button>';
     }
-    App.sheet.open('<div class="dm2h">💥 ' + esc(me.n) + ' → ' + (RD.all ? 'alle Gegner' : esc(v.p[RD.to].n)) + '</div>' +
+    App.sheet.open('<div class="dm2h">' + App.ic('burst') + ' ' + esc(me.n) + ' → ' + (RD.all ? 'alle Gegner' : esc(v.p[RD.to].n)) + '</div>' +
       '<div class="dm2n"><button type="button" data-rdn="-1" aria-label="weniger">−</button><b>' + RD.n + '</b>' +
       '<button type="button" data-rdn="1" aria-label="mehr">+</button></div>' +
-      '<div class="dm2row">' + ic('k|dmg', '❤️', 'Schaden', '', RD.k === 'dmg') +
+      '<div class="dm2row">' + ic('k|dmg', App.ic('heart'), 'Schaden', '', RD.k === 'dmg') +
       srcs.map(function(s, si){
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
-        return ic('k|cmd' + si, '⚔️', lbl, '', RD.k === 'cmd' + si);
-      }).join('') + ic('k|poi', '🧪', 'Gift', '', RD.k === 'poi') + '<span class="dm2sep"></span>' +
-      ic('ll', '🩸', RD.ll ? '+' + (RD.n * tg.length) : 'Lifelink', 'll', RD.ll) +
-      (v.p.length >= 3 ? ic('all', '🎯', 'Alle', 'tg', RD.all) : '') + '</div>' +
+        return ic('k|cmd' + si, App.ic('swords'), lbl, '', RD.k === 'cmd' + si);
+      }).join('') + ic('k|poi', App.ic('flask'), 'Gift', '', RD.k === 'poi') + '<span class="dm2sep"></span>' +
+      ic('ll', App.ic('drop'), RD.ll ? '+' + (RD.n * tg.length) : 'Lifelink', 'll', RD.ll) +
+      (v.p.length >= 3 ? ic('all', App.ic('target'), 'Alle', 'tg', RD.all) : '') + '</div>' +
       '<div class="dm2t' + (RD.all ? ' off' : '') + '"><span>Ziel:</span>' + v.p.map(function(p, j){
         if(j === RC.seat || p.out) return '';
         return '<button type="button" data-rd="to|' + j + '"' + (!RD.all && j === RD.to ? ' class="on"' : '') + '>' + esc(p.n) + '</button>';
@@ -843,7 +843,7 @@
     var b = document.createElement('button');
     b.type = 'button'; b.id = 'joinBtn'; b.className = 'joinbtn'; b.setAttribute('data-rcjoin', 'new');
     b.title = 'Einem laufenden Spiel beitreten';
-    b.innerHTML = '<span>📲</span><b>Beitreten</b>';
+    b.innerHTML = '<span>' + App.ic('join') + '</span><b>Beitreten</b>';
     r.insertBefore(b, r.firstChild);
   })();
 
@@ -857,7 +857,7 @@
     if(sv.ts && Date.now() - sv.ts > TTL){ setSaved(null); return; }   /* Raum ist sowieso abgelaufen */
     start(sv.code, sv.seat, sv.n);
     if(RC) RC.resumed = true;
-    App.toast('↩ Verbinde wieder mit Raum ' + sv.code + ' …');
+    App.toast('Verbinde wieder mit Raum ' + sv.code + ' …');
   }
   function boot(j){
     if(BOOTED) return; BOOTED = true;

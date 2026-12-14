@@ -66,12 +66,12 @@
     var has = !!(App.D.avatars || {})[n];
     App.sheet.open('<h2>Bild für ' + esc(n) + '</h2>' +
       '<div class="avcur">' + App.avatar(n, 'lg') + '<div class="hint" style="margin:0">Das Bild sehen alle in der Rangliste und im Profil.</div></div>' +
-      '<label class="btn sec avup">📷 Eigenes Foto wählen<input type="file" accept="image/*" id="avfile" hidden></label>' +
-      (decks.length ? '<div class="pfsec">🃏 Commander aus den Decks</div><div class="avgrid">' + decks.map(function(d){
+      '<label class="btn sec avup">' + App.ic('camera','cur') + ' Eigenes Foto wählen<input type="file" accept="image/*" id="avfile" hidden></label>' +
+      (decks.length ? '<div class="pfsec">' + App.ic('cards') + ' Commander aus den Decks</div><div class="avgrid">' + decks.map(function(d){
         return opt('art:' + String(d.Commander).split(' & ')[0].trim(), d.Name);
       }).join('') + '</div>' : '') +
-      '<div class="pfsec">✨ Vorlagen in den Deckfarben</div><div class="avgrid sm">' + gens.map(function(g){ return opt('gen:' + g); }).join('') + '</div>' +
-      (has ? '<button type="button" class="opt" data-av="" style="margin-top:14px;color:var(--bad)">🗑 Bild entfernen (Buchstabe anzeigen)</button>' : ''),
+      '<div class="pfsec">' + App.ic('sparkles') + ' Vorlagen in den Deckfarben</div><div class="avgrid sm">' + gens.map(function(g){ return opt('gen:' + g); }).join('') + '</div>' +
+      (has ? '<button type="button" class="opt" data-av="" style="margin-top:14px;color:var(--bad)">' + App.ic('trash','cur') + ' Bild entfernen (Buchstabe anzeigen)</button>' : ''),
       {key:'avpick'});
   };
 

@@ -15,7 +15,7 @@
       (P ? '<select id="stper" aria-label="Zeitraum">' + P.list.map(function(x){
         return '<option value="' + x[0] + '"' + (x[0] === P.cur() ? ' selected' : '') + '>' + x[1] + '</option>';
       }).join('') + '</select>' : '') + '</div>' +
-      (P && P.cur() !== 'all' ? '<div class="stinfo">⏳ ' + esc(P.label()) + ' · ' + App.S.games.length + ' Spiele · Elo und Werte nur aus diesem Zeitraum</div>' : '');
+      (P && P.cur() !== 'all' ? '<div class="stinfo">' + App.ic('hourglass') + ' ' + esc(P.label()) + ' · ' + App.S.games.length + ' Spiele · Elo und Werte nur aus diesem Zeitraum</div>' : '');
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#t-players [data-stg]');
@@ -49,11 +49,11 @@
    
   App.pcard(20, function(){
     var td = App.turnData();
-    if(!td.n) return '<div class="card"><h2>⏱ Zugzeiten</h2><div class="empty">Noch keine Zugzeiten. Sie werden erfasst, wenn ihr mit dem ' +
+    if(!td.n) return '<div class="card"><h2>' + App.ic('clock') + ' Zugzeiten</h2><div class="empty">Noch keine Zugzeiten. Sie werden erfasst, wenn ihr mit dem ' +
       'Lebenszähler spielt und das Ergebnis über „Übernehmen“ speichert.</div></div>';
     var names = Object.keys(td.per).sort(function(a, b){ return td.per[a].sum / td.per[a].n - td.per[b].sum / td.per[b].n; });
-    var h = '<div class="card"><h2>⏱ Zugzeiten pro Spieler</h2>' +
-      (td.rec ? '<div class="hint">🐢 Längster Zug aller Zeiten: <b>' + esc(td.rec.p) + '</b> mit <b>' + App.dur(td.rec.s) +
+    var h = '<div class="card"><h2>' + App.ic('clock') + ' Zugzeiten pro Spieler</h2>' +
+      (td.rec ? '<div class="hint">' + App.ic('snail') + ' Längster Zug aller Zeiten: <b>' + esc(td.rec.p) + '</b> mit <b>' + App.dur(td.rec.s) +
         '</b> (Runde ' + td.rec.r + ', ' + esc(u.shortDate(td.rec.g.Date)) + ')</div>' : '') +
       '<table><tr><th>Spieler</th><th class="n">Züge</th><th class="n">Ø</th><th class="n">Median</th><th class="n">Längster</th></tr>' +
       names.map(function(p){
@@ -64,10 +64,10 @@
       Math.round(C.TURN_MAX / 60) + ' Minuten zählen nicht.</div></div>';
 
     var sz = Object.keys(td.bySize).map(Number).sort(function(a, b){ return a - b; });
-    h += '<div class="card"><h2>⌛ Spieldauer</h2>';
+    h += '<div class="card"><h2>' + App.ic('hourglass') + ' Spieldauer</h2>';
     if(td.longest){
       var w = App.D.participants.filter(function(p){ return p.GameID === td.longest.id && p.Result === 'win'; })[0];
-      h += '<div class="hint">🏔️ Längstes Spiel: <b>' + App.gdur(td.longest.s) + '</b> am ' + esc(u.shortDate(td.longest.g.Date)) +
+      h += '<div class="hint">' + App.ic('mountain') + ' Längstes Spiel: <b>' + App.gdur(td.longest.s) + '</b> am ' + esc(u.shortDate(td.longest.g.Date)) +
         ' · ' + esc(td.longest.g.Players) + ' Spieler' + (w ? ' · Sieger: <b>' + esc(w.Player) + '</b>' : '') + '</div>';
     }
     h += sz.length ? '<table><tr><th>Spielgrösse</th><th class="n">Spiele</th><th class="n">Ø Dauer</th><th class="n">Ø pro Runde</th>' +
@@ -79,7 +79,7 @@
     h += '<div class="hint" style="margin:10px 0 0">Dauer = gemessene Spielzeit im Lebenszähler (ohne Pausen); bei älteren Spielen die Summe der erfassten Züge.</div></div>';
 
     var ids = Object.keys(td.deck).sort(function(a, b){ return td.deck[b].sum / td.deck[b].n - td.deck[a].sum / td.deck[a].n; });
-    h += '<div class="card"><h2>🃏 Zugzeit pro Deck</h2><div class="hint">Welches Deck spielt sich am langsamsten?</div>' +
+    h += '<div class="card"><h2>' + App.ic('cards') + ' Zugzeit pro Deck</h2><div class="hint">Welches Deck spielt sich am langsamsten?</div>' +
       '<table><tr><th>Deck</th><th class="n">Züge</th><th class="n">Ø</th><th class="n">Median</th><th class="n">Längster</th></tr>' +
       ids.map(function(id){
         var x = td.deck[id], d = App.deck(id), few = x.n < C.DECK_MIN, cn = App.colorName(d.Colors);
@@ -92,13 +92,13 @@
 
    
   App.pcard(30, function(){
-    var s = App.dmgStats(), h = '<div class="card"><h2>😈 Erzfeinde & Schaden</h2>';
+    var s = App.dmgStats(), h = '<div class="card"><h2>' + App.ic('nemesis') + ' Erzfeinde & Schaden</h2>';
     if(!s.games) return h + '<div class="empty">Noch keine Schadensdaten. Im Lebenszähler eine Linie von deiner Kachel zum Gegner ziehen, ' +
       'am Ende „Übernehmen“ und das Spiel speichern.</div></div>';
-    if(s.rival) h += '<div class="hint">🔥 Grösste Rivalität: <b>' + esc(s.rival.a) + '</b> ↔ <b>' + esc(s.rival.b) + '</b></div>';
+    if(s.rival) h += '<div class="hint">' + App.ic('flame') + ' Grösste Rivalität: <b>' + esc(s.rival.a) + '</b> ↔ <b>' + esc(s.rival.b) + '</b></div>';
     var names = Object.keys(s.P).sort(function(a, b){ return s.P[b].dealt / s.P[b].games - s.P[a].dealt / s.P[a].games; });
     return h + '<table><tr><th>Spieler</th><th class="n">Spiele</th><th class="n">Ø ausgeteilt</th><th class="n">Ø erhalten</th>' +
-      '<th class="n">☠ Rausgenommen</th><th>😈 Erzfeind</th><th>🎯 Lieblingsopfer</th></tr>' +
+      '<th class="n">' + App.ic('skull') + ' Rausgenommen</th><th>' + App.ic('nemesis') + ' Erzfeind</th><th>' + App.ic('target') + ' Lieblingsopfer</th></tr>' +
       names.map(function(n){
         var x = s.P[n], nm = s.nem[n], vc = s.vic[n];
         return '<tr><td>' + App.pname(n) + '</td><td class="n">' + x.games + '</td><td class="n"><b>' + Math.round(x.dealt / x.games) + '</b></td>' +

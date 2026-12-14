@@ -1,5 +1,5 @@
 (function(){
-  var u = App.u, KEY = 'ct_nf2', MED = ['🥇','🥈','🥉'], CUR = null;
+  var u = App.u, KEY = 'ct_nf2', CUR = null;
 
   /* ---------- Zustand ---------- */
   function blank(){ return {mode:'live', step:1, date:u.today(), seats:[], rank:[], tie:{}, rounds:'', notes:'', dur:0, first:'', tried:false}; }
@@ -58,8 +58,8 @@
   }
   function running(){
     var G = App.LF && App.LF.G; if(!G) return '';
-    return '<button type="button" class="eresume" data-e="cont"><span class="big">↩</span><span class="t"><b>Laufendes Spiel fortsetzen</b><small>' +
-      esc(G.p.map(function(p){ return p.n; }).join(', ')) + ' · Runde ' + G.round + ' · ⏱ ' + u.clock((G.pauseAt || Date.now()) - G.t0) +
+    return '<button type="button" class="eresume" data-e="cont"><span class="big">' + App.ic('play') + '</span><span class="t"><b>Laufendes Spiel fortsetzen</b><small>' +
+      esc(G.p.map(function(p){ return p.n; }).join(', ')) + ' · Runde ' + G.round + ' · ' + App.ic('clock') + ' ' + u.clock((G.pauseAt || Date.now()) - G.t0) +
       '</small></span><span class="mut">›</span></button>';
   }
   /* Teile des Formulars */
@@ -77,7 +77,7 @@
     var n = st.seats.length, h = '<div class="card">' + head(nr, 'Sitzplätze & Decks');
     if(!n) return h + '<div class="hint" style="margin:0">Zuerst die Spieler antippen.</div></div>';
     h += '<div class="hint">Am Griff ☰ ziehen, um die Reihenfolge zu ändern.' + (lv ? ' Decks kannst du auch erst nach dem Spiel wählen.' : '') + '</div>' +
-      (n >= 2 ? '<span class="etl"><button type="button" class="chipbtn" data-e="shuf">🔀 Plätze mischen</button></span>' : '') +
+      (n >= 2 ? '<span class="etl"><button type="button" class="chipbtn" data-e="shuf">' + App.ic('shuffle') + ' Plätze mischen</button></span>' : '') +
       '<div class="seats">' + st.seats.map(function(s, i){
         return '<div class="seat" data-i="' + i + '"><span class="hdl" data-i="' + i + '" aria-label="Verschieben">☰</span><span class="sn">' + (i + 1) + '</span>' +
           '<div class="sb"><div class="sp"><span class="pdot" style="background:' + App.pcolor(s.p) + '"></span>' + esc(s.p) +
@@ -92,7 +92,7 @@
         return '<button type="button" data-ll="' + v + '"' + (opt.life === v ? ' class="on"' : '') + '>' + v + '</button>';
       }).join('') + '</div>' +
       '<label class="lchk"><input type="checkbox" id="lscmd"' + (opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
-      '<label class="lchk"><input type="checkbox" id="lsroll"' + (opt.roll !== false ? ' checked' : '') + '> 🎲 Startspieler beim Start auswürfeln</label>' +
+      '<label class="lchk"><input type="checkbox" id="lsroll"' + (opt.roll !== false ? ' checked' : '') + '> ' + App.ic('dice') + ' Startspieler beim Start auswürfeln</label>' +
       '<div class="hint" style="margin:6px 0 0">Anzeige-Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren. Sitz 1 sitzt unten bzw. links unten.</div>' +
       ((LF && LF.hooks.setup) || []).map(function(f){ return f() || ''; }).join('') + '</div>';
   }
@@ -105,10 +105,10 @@
     return (code ? '<div class="lbtop">' + (link ? '<img class="lbqr" alt="QR-Code zum Beitreten" src="' + esc(App.qrUrl(link, 240)) + '">' : '') +
         '<div class="lbcode"><small>Code</small><b>' + esc(code) + '</b></div></div>'
       : '<div class="empty">' + (R.creating() ? 'Erstelle Raum …' : 'Kein Raum (offline?). Ihr könnt trotzdem ohne Handys starten.') + '</div>') +
-      '<div class="hint">Mitspieler: App öffnen → oben <b>📲 Beitreten</b> → QR-Code scannen oder Code eingeben. Der QR-Code geht auch mit der normalen Kamera-App.</div>' +
+      '<div class="hint">Mitspieler: App öffnen → oben <b>' + App.ic('join') + ' Beitreten</b> → QR-Code scannen oder Code eingeben. Der QR-Code geht auch mit der normalen Kamera-App.</div>' +
       '<div class="lbseats">' + G.p.map(function(p, i){
         var on = R.con(i);
-        return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? '📱 verbunden' : 'wartet …') + '</b></div>';
+        return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? App.ic('phone') + ' verbunden' : 'wartet …') + '</b></div>';
       }).join('') + '</div>' +
       '<div class="lbcount" data-con="' + con + '">' + con + ' von ' + G.p.length + ' Handys verbunden</div>';
   }
@@ -133,8 +133,8 @@
     var h = '';
     if(o.edit) h += '<div class="ehead"><h2>Spiel bearbeiten</h2><button type="button" class="shx" data-e="cancel" aria-label="Abbrechen">✕</button></div>';
     else {
-      h += '<div class="seg emode"><button type="button" data-e="mode" data-m="live"' + (lv ? ' class="on"' : '') + '>▶ Spiel starten</button>' +
-        '<button type="button" data-e="mode" data-m="post"' + (lv ? '' : ' class="on"') + '>✍️ Ergebnis nachtragen</button></div>';
+      h += '<div class="seg emode"><button type="button" data-e="mode" data-m="live"' + (lv ? ' class="on"' : '') + '>' + App.ic('play') + ' Spiel starten</button>' +
+        '<button type="button" data-e="mode" data-m="post"' + (lv ? '' : ' class="on"') + '>' + App.ic('pencil') + ' Ergebnis nachtragen</button></div>';
     }
 
     if(lv){
@@ -156,7 +156,7 @@
         h += bar('<button type="button" class="btn sec" data-e="wz" data-to="2">‹</button>', '<button type="button" class="btn esave" data-e="lobby">Weiter zur Lobby ›</button>');
       } else {
         h += lobbyCard(4);
-        h += bar('<button type="button" class="btn sec" data-e="unlobby">‹</button>', '<button type="button" class="btn esave" data-e="begin">▶ Spiel starten</button>');
+        h += bar('<button type="button" class="btn sec" data-e="unlobby">‹</button>', '<button type="button" class="btn esave" data-e="begin">' + App.ic('play','cur') + ' Spiel starten</button>');
       }
     } else {
       h += playersCard(st, E, lv, ++nr) + seatsCard(st, E, lv, ++nr);
@@ -170,7 +170,7 @@
         }).join('') + '</div>' : '') +
         st.rank.map(function(nm, i){
           var p = pl[nm];
-          return '<div class="rkrow"><span class="pl">' + (MED[p - 1] || p + '.') + '</span><span class="rn"><span class="pdot" style="background:' +
+          return '<div class="rkrow"><span class="pl">' + (App.medal(p) || p + '.') + '</span><span class="rn"><span class="pdot" style="background:' +
             App.pcolor(nm) + '"></span>' + esc(nm) + '</span>' +
             (i ? '<button type="button" class="tieb' + (st.tie[nm] ? ' on' : '') + '" data-e="tie" data-n="' + esc(nm) + '">= gleichauf</button>' : '') +
             '<button type="button" class="mv" data-e="unrk" data-n="' + esc(nm) + '" aria-label="entfernen">✕</button></div>';
@@ -312,8 +312,8 @@
     }
     rr();
     CUR = {st:st, rr:rr, kind:kind};
-    App.sheet.open('<h2>' + (kind === 'shuf' ? '🔀 Neue Sitzplätze' : '🎲 Startspieler') + '</h2>' +
-      '<div class="lres">▶ ' + esc(st.seats[0].p) + '</div><div class="hint" style="text-align:center">beginnt</div>' +
+    App.sheet.open('<h2>' + (kind === 'shuf' ? App.ic('shuffle') + ' Neue Sitzplätze' : App.ic('dice') + ' Startspieler') + '</h2>' +
+      '<div class="lres">' + App.ic('play') + ' ' + esc(st.seats[0].p) + '</div><div class="hint" style="text-align:center">beginnt</div>' +
       st.seats.map(function(s, i){ return '<div class="sumrow"><b>' + (i + 1) + '.</b><span>' + esc(s.p) + '</span></div>'; }).join('') +
       '<div class="form" style="margin-top:14px"><button type="button" class="btn" data-es="again">Nochmal</button>' +
       '<button type="button" class="btn sec" data-shx="1">Passt</button></div>', {key:'edraw'});
@@ -334,7 +334,7 @@
       var img = d.Commander ? '<img class="art" alt="" loading="lazy" src="' + esc(App.artUrl(d.Commander)) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="art"></span>';
       return '<button type="button" class="opt' + (s.d === d.DeckID ? ' sel' : '') + '" data-es="pick" data-id="' + esc(d.DeckID) + '">' + img +
         '<span class="ot">' + esc(d.Name) + App.bk(App.bracketOf(d.DeckID)) + '<small>' + esc(d.Owner) + (cn ? ' · ' + esc(cn) : '') +
-        (used[d.DeckID] ? ' · ⚠ schon bei ' + esc(used[d.DeckID]) : '') + '</small></span></button>';
+        (used[d.DeckID] ? ' · ' + App.ic('warn') + ' schon bei ' + esc(used[d.DeckID]) : '') + '</small></span></button>';
     }
     App.sheet.open('<h2>Deck für ' + esc(n) + '</h2>' +
       (mine.length ? '<div class="hint">Eigene Decks</div>' + mine.map(opt).join('') : '<div class="hint">' + esc(n) + ' hat noch keine eigenen Decks.</div>') +
@@ -388,7 +388,7 @@
     /* Sieger-Karte: Commander-Bild, Neon-Rahmen in Spielerfarbe */
     var w0 = winners[0], wd = w0 ? App.deck(st.seats[idx(st, w0)].d) : null;
     var art = wd && wd.Commander ? App.artUrl(wd.Commander) : '';
-    var h = '<h2>🏁 Spielende</h2><div class="sm"><div class="smhero" style="--pc:' + App.pcolor(w0 || '') + '">' +
+    var h = '<h2>' + App.ic('finish') + ' Spielende</h2><div class="sm"><div class="smhero" style="--pc:' + App.pcolor(w0 || '') + '">' +
       (art ? '<div class="smart" style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"></div>' : '') + '<div class="smsh"></div>' +
       '<div class="smin"><div class="smtag">' + (winners.length > 1 ? 'Unentschieden' : 'Sieger') + '</div>' +
       '<div class="smwin">' + winners.map(function(nm){ return '<span>' + App.avatar(nm, 'md') + '<b>' + esc(nm) + '</b></span>'; }).join('') + '</div>' +
@@ -410,19 +410,19 @@
     }).join('') + '</div>';
     /* Höhepunkte */
     if(hl && hl.cards.length) h += '<div class="smsec">Höhepunkte</div><div class="smhl">' + hl.cards.join('') + '</div>';
-    if(String(st.notes || '').trim()) h += '<div class="smnote">📝 ' + esc(st.notes) + '</div>';
-    h += '<div class="smbtn"><button type="button" class="btn esave" data-es="save">' + (o.edit ? 'Änderungen speichern' : '💾 Spiel speichern') + '</button>' +
-      '<button type="button" class="btn sec" data-es="edit">✏️ Noch etwas ändern</button></div></div>';
+    if(String(st.notes || '').trim()) h += '<div class="smnote">' + App.ic('notes') + ' ' + esc(st.notes) + '</div>';
+    h += '<div class="smbtn"><button type="button" class="btn esave" data-es="save">' + (o.edit ? 'Änderungen speichern' : App.ic('save','cur') + ' Spiel speichern') + '</button>' +
+      '<button type="button" class="btn sec" data-es="edit">' + App.ic('pencil','cur') + ' Noch etwas ändern</button></div></div>';
     App.sheet.open(h, {key:'esum', guard:function(){ unsavedAsk(); return false; }});
   }
   /* Rückfrage beim Schliessen der Zusammenfassung ohne Speichern */
   function unsavedAsk(){
     var c = CUR; if(!c) return;
     var ed = c.o && c.o.edit;
-    App.sheet.open('<div class="smask"><div class="smaski">⚠️</div><h2>' + (ed ? 'Änderungen nicht gespeichert' : 'Spiel nicht gespeichert') + '</h2>' +
+    App.sheet.open('<div class="smask"><div class="smaski">' + App.ic('warn') + '</div><h2>' + (ed ? 'Änderungen nicht gespeichert' : 'Spiel nicht gespeichert') + '</h2>' +
       '<p class="mut">' + (ed ? 'Die Änderungen an diesem Spiel sind noch nicht gespeichert.' : 'Das Spiel ist noch nicht gespeichert und erscheint so nicht in der Rangliste und Historie.') +
       ' Möchtest du wirklich schliessen, ohne zu speichern?</p>' +
-      '<div class="smbtn"><button type="button" class="btn esave" data-es="save">💾 Jetzt speichern</button>' +
+      '<div class="smbtn"><button type="button" class="btn esave" data-es="save">' + App.ic('save','cur') + ' Jetzt speichern</button>' +
       '<button type="button" class="btn sec" data-es="back">‹ Zurück zur Zusammenfassung</button>' +
       '<button type="button" class="btn sec smno" data-es="nosave">Ohne Speichern schliessen</button></div></div>',
       {key:'esumq', guard:function(){ reopen(); return false; }});
@@ -466,22 +466,22 @@
       else if(x.k === 'rev') revs.push(x);
     });
     var top = Object.keys(dealt).sort(function(a, b){ return dealt[b] - dealt[a]; })[0];
-    if(long) lines.push('<div>🐢 Längster Zug: <b>' + esc(long.p) + '</b> mit ' + App.dur(long.s) + ' (Runde ' + long.r + ')</div>');
-    if(top) lines.push('<div>💥 Meister Schaden: <b>' + esc(top) + '</b> (' + dealt[top] + ')</div>');
-    kills.forEach(function(k){ lines.push('<div>☠ <b>' + esc(k.f) + '</b> hat ' + esc(k.t) + ' rausgenommen</div>'); });
-    if(top) card('💥', 'Meister Schaden', esc(top), dealt[top] + ' Schaden');
-    if(long) card('🐢', 'Längster Zug', esc(long.p), App.dur(long.s) + ' · Runde ' + long.r);
+    if(long) lines.push('<div>' + App.ic('snail') + ' Längster Zug: <b>' + esc(long.p) + '</b> mit ' + App.dur(long.s) + ' (Runde ' + long.r + ')</div>');
+    if(top) lines.push('<div>' + App.ic('burst') + ' Meister Schaden: <b>' + esc(top) + '</b> (' + dealt[top] + ')</div>');
+    kills.forEach(function(k){ lines.push('<div>' + App.ic('skull') + ' <b>' + esc(k.f) + '</b> hat ' + esc(k.t) + ' rausgenommen</div>'); });
+    if(top) card(App.ic('burst'), 'Meister Schaden', esc(top), dealt[top] + ' Schaden');
+    if(long) card(App.ic('snail'), 'Längster Zug', esc(long.p), App.dur(long.s) + ' · Runde ' + long.r);
     var fast = null;
     Object.keys(per).forEach(function(n){ var q = per[n]; if(q.n && (!fast || q.s / q.n < fast.v)) fast = {n:n, v:q.s / q.n}; });
-    if(fast && Object.keys(per).length > 1) card('⚡', 'Schnellster Spieler', esc(fast.n), 'Ø ' + App.dur(fast.v) + ' pro Zug');
+    if(fast && Object.keys(per).length > 1) card(App.ic('rocket'), 'Schnellster Spieler', esc(fast.n), 'Ø ' + App.dur(fast.v) + ' pro Zug');
     var kc = {};
     kills.forEach(function(k){ (kc[k.f] = kc[k.f] || []).push(k.t); });
-    Object.keys(kc).forEach(function(n){ card('☠', kc[n].length > 1 ? 'Killer' : 'Kill', esc(n), 'hat ' + esc(kc[n].join(', ')) + ' rausgenommen'); });
+    Object.keys(kc).forEach(function(n){ card(App.ic('skull'), kc[n].length > 1 ? 'Killer' : 'Kill', esc(n), 'hat ' + esc(kc[n].join(', ')) + ' rausgenommen'); });
     function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b; }
     var bc = best(ctr), bs = best(salt);
-    if(bc) card('🚫', 'Meiste NEIN!', esc(bc), ctr[bc] + '× gecountert');
-    if(bs) card('🧂', 'Am salzigsten', esc(bs), salt[bs] + '× Salz');
-    revs.forEach(function(r){ card('⚔️', 'Rache ist süss', esc(r.f), 'hat sich an ' + esc(r.t) + ' gerächt'); });
+    if(bc) card(App.ic('nein'), 'Meiste NEIN!', esc(bc), ctr[bc] + '× gecountert');
+    if(bs) card(App.ic('salt'), 'Am salzigsten', esc(bs), salt[bs] + '× Salz');
+    revs.forEach(function(r){ card(App.ic('swords','ky'), 'Rache ist süss', esc(r.f), 'hat sich an ' + esc(r.t) + ' gerächt'); });
     return {per:per, lines:lines, cards:cards};
   }
   function doSave(){

@@ -26,11 +26,11 @@
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); PROMPT = e; show(); });
   window.addEventListener('appinstalled', function(){
     PROMPT = null; show();
-    App.toast('📲 Installiert. Du findest die App jetzt auf dem Startbildschirm.');
+    App.toast('Installiert. Du findest die App jetzt auf dem Startbildschirm.');
   });
 
   function iosHelp(){
-    var h = '<h2>📲 App installieren</h2>';
+    var h = '<h2>' + App.ic('join') + ' App installieren</h2>';
     if(!safari) h += '<div class="hint">Am einfachsten geht es in <b>Safari</b>: Diese Seite dort öffnen und die Schritte unten machen.</div>';
     h += '<ol style="line-height:1.7;padding-left:20px;margin:10px 0">' +
       '<li>Unten (iPad: oben) auf das <b>Teilen-Symbol</b> tippen (Quadrat mit Pfeil nach oben).</li>' +
@@ -52,7 +52,7 @@
     otherHelp();
   });
   function otherHelp(){
-    App.sheet.open('<h2>⬇ App installieren</h2>' +
+    App.sheet.open('<h2>' + App.ic('save') + ' App installieren</h2>' +
       '<div class="hint"><b>Schon installiert?</b> Dann öffne die App über das Icon auf dem Startbildschirm. Der Browser bietet die Installation nicht ein zweites Mal an.</div>' +
       '<div class="hint"><b>Noch nicht installiert?</b></div><ol style="line-height:1.7;padding-left:20px;margin:6px 0 10px">' +
       '<li>Oben rechts im Browser das Menü <b>⋮</b> öffnen.</li>' +

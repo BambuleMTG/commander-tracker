@@ -1,7 +1,6 @@
 (function(){
   var u = App.u, chart = null, range = null, open = {}, libState = 0;
-  var MED = ['🥇','🥈','🥉'];
-
+  
   function ranked(){
     return Object.keys(App.S.P).map(function(k){ return [k, App.S.P[k]]; })
       .filter(function(e){ return e[1].games > 0; })
@@ -18,7 +17,7 @@
       '<div><b>' + (S.rTot.games ? (S.rTot.sum / S.rTot.games).toFixed(1) : '–') + '</b><span>Ø Runden</span></div>' +
       '<div><b>' + (top ? top + 'er' : '–') + '</b><span>Häufigste Grösse</span></div></div>';
   }
-  function medal(i){ return MED[i] || '<span class="mut" style="font-size:14px">' + (i + 1) + '</span>'; }
+  function medal(i){ return App.medal(i + 1) || '<span class="mut" style="font-size:14px">' + (i + 1) + '</span>'; }
   function table(r){
     return '<div class="card"><h2>Rangliste</h2><table><tr><th></th><th>Spieler</th><th class="n">Elo</th><th class="n">Spiele</th>' +
       '<th class="n">Siege</th><th class="n">Siegquote</th><th class="n x" title="Erwartung bei Gleichstand, z. B. 25 % im 4er">Erwartet</th>' +
@@ -45,7 +44,7 @@
         '<div><span>Platz-Score</span><br><b>' + App.score(v) + '</b></div>' +
         '<div><span>Erwartet</span><br><b>' + u.pct(ex) + '</b></div>' +
         '<div><span>Δ zur Erwartung</span><br><b class="' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</b></div>' +
-        '<div class="full"><button type="button" class="btn sec" data-prof="' + esc(n) + '" style="width:100%">👤 Profil von ' + esc(n) + ' ansehen</button></div>' +
+        '<div class="full"><button type="button" class="btn sec" data-prof="' + esc(n) + '" style="width:100%">' + App.ic('user','cur') + ' Profil von ' + esc(n) + ' ansehen</button></div>' +
         '<div class="full mut" style="font-size:12px">Erwartet = Siegquote bei gleich starken Spielern (z. B. 25 % im 4er). ' +
         'Platz-Score: 100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert.</div></div></div>';
     }).join('') || '<div class="empty">Noch keine Spiele eingetragen.</div>') + '</div>';

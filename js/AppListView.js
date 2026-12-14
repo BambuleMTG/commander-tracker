@@ -89,7 +89,7 @@
       var i = l.indexOf(': ');
       return '<p>' + (i > 0 && i < 24 ? '<b>' + esc(l.slice(0, i)) + ':</b> ' + esc(l.slice(i + 2)) : esc(l)) + '</p>';
     }).join('') + '</div><div class="mut" style="font-size:12px">' +
-      (r.src === 'ki' ? '✨ KI-Beschreibung (Gemini)' : 'Automatisch aus der Kartenliste erstellt') + '</div>';
+      (r.src === 'ki' ? App.ic('sparkles','cur') + ' KI-Beschreibung (Gemini)' : 'Automatisch aus der Kartenliste erstellt') + '</div>';
   }
   function checks(a){
     return '<table class="bchk"><tr><th>Kriterium</th><th class="n">Anzahl</th><th>Grenze</th><th></th></tr>' + a.checks.map(function(c){
@@ -105,14 +105,14 @@
     var h = '<div class="card"><div class="anlhead"><span class="bk big b' + sb + '">Bracket ' + sb + '</span><div><b>' + esc(C.BNAME[sb] || '') + '</b>' +
       '<div class="mut" style="font-size:12px">' + (own ? 'Eigene Einstufung · Schätzung der App: Bracket ' + a.bracket : 'Schätzung der App') + '</div></div></div>' +
       '<ul class="why">' + a.reasons.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
-    if(LV.combos === undefined) h += '<div class="hint">⏳ Prüfe Combos bei Commander Spellbook …</div>';
+    if(LV.combos === undefined) h += '<div class="hint">' + App.ic('hourglass') + ' Prüfe Combos bei Commander Spellbook …</div>';
     else if(LV.combos === null) h += '<div class="errtxt">Combo-Prüfung fehlgeschlagen: ' + esc(LV.err) + '. Die Einstufung berücksichtigt keine Combos.</div>' +
       '<button type="button" class="btn sec" data-lv="retry" style="margin-bottom:10px">Erneut prüfen</button>';
     h += checks(a) + '<div class="ownb"><span class="mut" style="font-size:13px">Eigene Einstufung:</span>' + [0, 1, 2, 3, 4, 5].map(function(n){
       return '<button type="button" class="btn sec' + (own === n ? ' on' : '') + '" data-lvown="' + n + '">' + (n ? 'B' + n : 'Auto') + '</button>';
     }).join('') + '</div>' + descHtml(r) +
       '<div style="margin-top:12px"><button type="button" class="btn sec" data-lv="regen">' +
-      (r.src === 'ki' ? 'Beschreibung neu erstellen' : '✨ KI-Beschreibung erstellen') + '</button></div>' +
+      (r.src === 'ki' ? 'Beschreibung neu erstellen' : App.ic('sparkles','cur') + ' KI-Beschreibung erstellen') + '</button></div>' +
       '<div class="anote">' + a.notes.map(esc).join('<br>') + '</div></div>';
     return h;
   }

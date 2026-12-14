@@ -120,11 +120,11 @@
     return '<th class="sortable' + (num ? ' n' : '') + (on ? ' on' : '') + '" data-dk="sort" data-k="' + k + '">' +
       label + (on ? (SORT.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
   }
-  function hitHtml(r){ return r.hit ? '<div class="dshit">🃏 ' + esc(r.hit.join(', ')) + '</div>' : ''; }
+  function hitHtml(r){ return r.hit ? '<div class="dshit">' + App.ic('cards') + ' ' + esc(r.hit.join(', ')) + '</div>' : ''; }
   function toolbar(){
     var sl = (SORTS.filter(function(s){ return s[0] === SORT.k; })[0] || ['', SORT.k])[1];
     return '<div class="mtool"><button type="button" class="btn sec" data-dk="msort">↕︎ ' + esc(sl) + (SORT.dir > 0 ? ' ▲' : ' ▼') + '</button>' +
-      '<button type="button" class="btn sec" data-dk="mown">👤 ' + (OWN ? esc(OWN) : 'Alle Besitzer') + '</button></div>';
+      '<button type="button" class="btn sec" data-dk="mown">' + App.ic('user') + ' ' + (OWN ? esc(OWN) : 'Alle Besitzer') + '</button></div>';
   }
 
   function table(list){
@@ -142,7 +142,7 @@
           '<td><div class="deckcell">' + img + '<div class="dn"><b class="plink" data-dk="card" data-id="' + esc(d.DeckID) + '">' + esc(d.Name) + '</b>' + App.bk(App.bracketOf(d.DeckID)) +
             (meta ? '<div class="meta">' + meta + '</div>' : '') + hitHtml(r) +
             '<button type="button" class="lnk" data-dk="list" data-id="' + esc(d.DeckID) + '">' +
-            (App.hasList(d.DeckID) ? '📖 Deckliste ansehen' : '⬆︎ Deckliste hochladen') + '</button></div></div></td>' +
+            (App.hasList(d.DeckID) ? App.ic('book') + ' Deckliste ansehen' : App.ic('save') + ' Deckliste hochladen') + '</button></div></div></td>' +
           (App.votePills ? '<td>' + App.votePills(d.DeckID) + '</td>' : '') +
           '<td>' + esc(d.Owner) + '</td>' +
           '<td class="n"><b style="font-size:16px">' + Math.round(v.elo) + '</b></td>' +
@@ -150,8 +150,8 @@
           '<td class="n">' + (v.games ? u.pct(wr) + App.bar(wr) + '<small class="sub ' + (wr >= ex ? 'pos' : 'neg') + '">Δ ' + u.sign(wr - ex) + '</small>' : '–') + '</td>' +
           '<td class="n">' + App.score(v) + '</td>' +
           '<td class="n">' + (v.winRN ? (v.winRSum / v.winRN).toFixed(1) : '–') + '</td>' +
-          (App.isAdmin ? '<td class="n" style="white-space:nowrap"><button type="button" class="ico" data-dk="edit" data-id="' + esc(d.DeckID) + '" title="Bearbeiten">✏️</button>' +
-            '<button type="button" class="ico" data-dk="del" data-id="' + esc(d.DeckID) + '" title="Löschen">🗑</button></td>' : '') + '</tr>';
+          (App.isAdmin ? '<td class="n" style="white-space:nowrap"><button type="button" class="ico" data-dk="edit" data-id="' + esc(d.DeckID) + '" title="Bearbeiten">' + App.ic('pencil') + '</button>' +
+            '<button type="button" class="ico" data-dk="del" data-id="' + esc(d.DeckID) + '" title="Löschen">' + App.ic('trash') + '</button></td>' : '') + '</tr>';
       }).join('') || '<tr><td colspan="10" class="empty">Keine Decks.</td></tr>') + '</table></div>';
   }
 
@@ -167,7 +167,7 @@
         '<div><b>' + (v.games ? u.pct(wr) : '–') + '</b><small>Siegquote</small></div>' +
         '<div><b>' + v.games + '</b><small>Spiele</small></div></div>' + hitHtml(r) + '</div>' +
         '<div class="act">' + (App.votePills ? App.votePills(d.DeckID) : '<span></span>') +
-        '<button type="button" class="lnk" data-dk="list" data-id="' + esc(d.DeckID) + '">' + (App.hasList(d.DeckID) ? '📖 Liste' : '⬆︎ Liste') + '</button></div></div>';
+        '<button type="button" class="lnk" data-dk="list" data-id="' + esc(d.DeckID) + '">' + (App.hasList(d.DeckID) ? App.ic('book') + ' Liste' : App.ic('save') + ' Liste') + '</button></div></div>';
     }).join('') || '<div class="empty">Keine Decks.</div>') + '</div>';
   }
 
@@ -206,7 +206,7 @@
 
   function render(sec){
     sec.innerHTML = addCard() + (App.voteBanner ? App.voteBanner() : '') +
-      '<div class="card"><div class="dsearch"><span class="ic">🔍</span>' +
+      '<div class="card"><div class="dsearch"><span class="ic">' + App.ic('search') + '</span>' +
       '<input type="text" id="dq" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" ' +
       'placeholder="Deck, Besitzer, Commander, Farbe, b3 oder Karte …">' +
       '<button type="button" class="x" id="dqx" aria-label="Suche leeren">✕</button></div><div class="dsinfo" id="dqi"></div></div>' +
@@ -286,10 +286,10 @@
       row('Platz-Score', App.score(v)) + row('Ø Runden (Siege)', v.winRN ? (v.winRSum / v.winRN).toFixed(1) : '–') +
       (App.deckExtra ? App.deckExtra(id) : '') +
       '<div style="height:14px"></div>' +
-      '<button type="button" class="opt add" data-dk="list" data-id="' + esc(id) + '">' + (App.hasList(id) ? '📖 Deckliste ansehen' : '⬆︎ Deckliste hochladen') + '</button>' +
-      (App.openVote ? '<button type="button" class="opt" data-vopen="' + esc(id) + '">👍 Bewerten · wer hat wie abgestimmt?</button>' : '') +
-      (App.isAdmin ? '<button type="button" class="opt" data-dk="edit" data-id="' + esc(id) + '">✏️ Bearbeiten</button>' +
-        '<button type="button" class="opt" data-dk="del" data-id="' + esc(id) + '" style="color:var(--bad)">🗑 Löschen</button>' : ''), {key:'deck'});
+      '<button type="button" class="opt add" data-dk="list" data-id="' + esc(id) + '">' + (App.hasList(id) ? App.ic('book') + ' Deckliste ansehen' : App.ic('save') + ' Deckliste hochladen') + '</button>' +
+      (App.openVote ? '<button type="button" class="opt" data-vopen="' + esc(id) + '">' + App.ic('up') + ' Bewerten · wer hat wie abgestimmt?</button>' : '') +
+      (App.isAdmin ? '<button type="button" class="opt" data-dk="edit" data-id="' + esc(id) + '">' + App.ic('pencil') + ' Bearbeiten</button>' +
+        '<button type="button" class="opt" data-dk="del" data-id="' + esc(id) + '" style="color:var(--bad)">' + App.ic('trash','cur') + ' Löschen</button>' : ''), {key:'deck'});
   };
 
   document.addEventListener('click', function(e){

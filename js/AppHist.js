@@ -1,5 +1,5 @@
 (function(){
-  var MED = ['🥇','🥈','🥉'], FIL = '', LIMIT = 30;
+  var FIL = '', LIMIT = 30;
 
   function fdate(d){ d = String(d || ''); return d.length >= 10 ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : d; }
    
@@ -16,16 +16,16 @@
     var rows = ps.map(function(p, i){ return {p:p, pl:gp.places[i]}; }).sort(function(a, b){ return a.pl - b.pl || a.p.Seat - b.p.Seat; });
     var draw = rows.some(function(r){ return r.p.Result === 'draw'; }), dur = App.gameDur(g.GameID);
     return '<div class="hg" data-gd="' + esc(g.GameID) + '"><div class="hgh"><div class="ht">' + esc(fdate(g.Date)) + '<small>' + ps.length + ' Spieler' +
-      (g.Rounds ? ' · ' + esc(g.Rounds) + ' Runden' : '') + (dur ? ' · ⏱ ' + App.gdur(dur) : '') + (draw ? ' · Unentschieden' : '') + '</small></div><span class="hgo">Details ›</span>' +
-      (App.isAdmin ? '<button type="button" class="ico" data-h="edit" data-id="' + esc(g.GameID) + '" title="Bearbeiten">✏️</button>' +
-        '<button type="button" class="ico" data-h="del" data-id="' + esc(g.GameID) + '" title="Löschen">🗑</button>' : '') + '</div>' +
+      (g.Rounds ? ' · ' + esc(g.Rounds) + ' Runden' : '') + (dur ? ' · ' + App.ic('clock') + ' ' + App.gdur(dur) : '') + (draw ? ' · Unentschieden' : '') + '</small></div><span class="hgo">Details ›</span>' +
+      (App.isAdmin ? '<button type="button" class="ico" data-h="edit" data-id="' + esc(g.GameID) + '" title="Bearbeiten">' + App.ic('pencil') + '</button>' +
+        '<button type="button" class="ico" data-h="del" data-id="' + esc(g.GameID) + '" title="Löschen">' + App.ic('trash') + '</button>' : '') + '</div>' +
       rows.map(function(r){
         var p = r.p, d = App.deck(p.DeckID), de = dl[p.Player];
-        var medal = gp.known ? (MED[r.pl - 1] || r.pl + '.') : (p.Result === 'win' || p.Result === 'draw' ? '🏆' : '');
+        var medal = gp.known ? (App.medal(r.pl) || r.pl + '.') : (p.Result === 'win' || p.Result === 'draw' ? App.ic('trophy') : '');
         return '<div class="hp"><span class="pl">' + medal + '</span><span class="nm">' + App.pname(p.Player) +
           '<small>' + esc(d ? d.Name : '(gelöschtes Deck)') + ' · Sitz ' + esc(p.Seat) + '</small></span>' +
           (de !== undefined ? '<span class="de ' + (de >= 0 ? 'pos' : 'neg') + '">' + (de >= 0 ? '+' : '') + Math.round(de) + '</span>' : '') + '</div>';
-      }).join('') + (g.Notes ? '<div class="hnote">📝 ' + esc(g.Notes) + '</div>' : '') + '</div>';
+      }).join('') + (g.Notes ? '<div class="hnote">' + App.ic('notes') + ' ' + esc(g.Notes) + '</div>' : '') + '</div>';
   }
   function render(sec){
     var S = App.S, dl = deltas();

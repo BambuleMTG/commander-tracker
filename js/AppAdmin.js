@@ -19,11 +19,11 @@
   App.pcard(14, function(){
     if(!App.isAdmin) return '';
     var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
-    return '<div class="card"><h2>🛠 Spieler verwalten</h2>' + (names.map(function(n){
+    return '<div class="card"><h2>' + App.ic('wrench') + ' Spieler verwalten</h2>' + (names.map(function(n){
       var v = App.S.P[n] || App.mk(), dc = App.D.decks.filter(function(d){ return d.Owner === n; }).length;
       return '<div class="fdrow"><div class="fdn">' + App.pname(n) + '<div class="mut" style="font-size:12px">' + v.games + ' Spiele · ' + dc + ' Decks</div></div>' +
-        '<button type="button" class="lnk" data-ad="ren" data-n="' + esc(n) + '">✏️ Umbenennen</button>' +
-        (!v.games && !dc ? '<button type="button" class="del" data-ad="del" data-n="' + esc(n) + '" aria-label="Löschen">🗑</button>' : '') + '</div>';
+        '<button type="button" class="lnk" data-ad="ren" data-n="' + esc(n) + '">' + App.ic('pencil') + ' Umbenennen</button>' +
+        (!v.games && !dc ? '<button type="button" class="del" data-ad="del" data-n="' + esc(n) + '" aria-label="Löschen">' + App.ic('trash','cur') + '</button>' : '') + '</div>';
     }).join('') || '<div class="empty">Keine Spieler.</div>') +
       '<div class="hint" style="margin:10px 0 0">Umbenennen passt Spiele, Decks, Bewertungen, Zugzeiten und Schaden an. ' +
       'Löschen geht nur bei Spielern ohne Spiele und ohne Decks.</div></div>';
@@ -66,8 +66,8 @@
   }
   App.pcard(16, function(){
     if(!App.isAdmin) return '';
-    return '<div class="card"><h2>💾 Backup</h2><div class="mut" id="bkinfo" style="font-size:13px">' + bkText() + '</div>' +
-      '<div class="form" style="margin-top:12px"><button type="button" class="btn sec" data-ad="bk">💾 Backup jetzt erstellen</button></div></div>';
+    return '<div class="card"><h2>' + App.ic('save') + ' Backup</h2><div class="mut" id="bkinfo" style="font-size:13px">' + bkText() + '</div>' +
+      '<div class="form" style="margin-top:12px"><button type="button" class="btn sec" data-ad="bk">' + App.ic('save') + ' Backup jetzt erstellen</button></div></div>';
   });
   function backup(){
     App.busy(true, 'Erstelle Backup …');

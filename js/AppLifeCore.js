@@ -244,7 +244,7 @@
     LF.check();
   }
 
-  /* ---------- Rückgängig pro Spieler (Handy ↶): nur die eigenen Aktionen, Schritt für Schritt ---------- */
+  /* ---------- Rückgängig pro Spieler (Handy): nur die eigenen Aktionen, Schritt für Schritt ---------- */
   LF.track = function(i, op){
     var G = LF.G; if(!G || !op) return;
     var ub = G.ub = G.ub || {}, L = ub[i] = ub[i] || [], last = L[L.length - 1], now = Date.now();

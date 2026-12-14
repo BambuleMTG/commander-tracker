@@ -47,29 +47,29 @@
   function ini(src){ var m = String(src).match(/^(.*?)\s*\((.*)\)$/); return m ? m[1].slice(0, 3) + '·' + m[2].slice(0, 3) : String(src).slice(0, 3); }
   function counters(i){
     var p = LF.G.p[i], v = p.vis || {}, h = '';
-    if(v.poi) h += chip('🧪 ' + p.poi + '<span class="ex">/10</span>', 'poi|' + i, p.poi >= 7, 'Gift');
+    if(v.poi) h += chip(App.ic('flask') + ' ' + p.poi + '<span class="ex">/10</span>', 'poi|' + i, p.poi >= 7, 'Gift');
     Object.keys(v).forEach(function(k){
       if(k.indexOf('c:') !== 0) return;
       var src = k.slice(2), js = String(v[k]).split('|'), val = p.cmd[src] || 0;
-      h += chip('⚔️ <span class="nm">' + esc(src) + '</span><span class="ini">' + esc(ini(src)) + '</span> ' + val,
+      h += chip(App.ic('swords') + ' <span class="nm">' + esc(src) + '</span><span class="ini">' + esc(ini(src)) + '</span> ' + val,
         'cmd|' + i + '|' + js[0] + '|' + (js[1] || 0), val >= 15, 'Commander-Schaden von ' + src);
     });
-    if(v.tax) h += chip('💠 ' + p.tax + '<span class="ex"> (+' + (2 * p.tax) + ')</span>', 'tax|' + i, false, 'Commander-Steuer');
-    if(v.en) h += chip('⚡ ' + p.en, 'en|' + i, false, 'Energie');
-    if(v.exp) h += chip('✦ ' + p.exp, 'exp|' + i, false, 'Erfahrung');
-    if(v.rad) h += chip('☢️ ' + p.rad, 'rad|' + i, false, 'Rad');
+    if(v.tax) h += chip(App.ic('tax') + ' ' + p.tax + '<span class="ex"> (+' + (2 * p.tax) + ')</span>', 'tax|' + i, false, 'Commander-Steuer');
+    if(v.en) h += chip(App.ic('bolt') + ' ' + p.en, 'en|' + i, false, 'Energie');
+    if(v.exp) h += chip(App.ic('spark') + ' ' + p.exp, 'exp|' + i, false, 'Erfahrung');
+    if(v.rad) h += chip(App.ic('rad') + ' ' + p.rad, 'rad|' + i, false, 'Rad');
     return h ? '<div class="lcnt">' + h + '</div>' : '';
   }
   function dyn(i){
     var G = LF.G, p = G.p[i], dl = LF.LD[i];
     var h = '<div class="lnm"><span class="pdot" style="background:' + App.pcolor(p.n) + '"></span>' + esc(p.n) +
-      (G.mon === i ? ' 👑' : '') + (G.ini === i ? ' 🗺️' : '') + (p.safe ? ' 🛡️' : '') + (G.win && G.win.i === i ? ' 🏆' : '') +
-      (LF.grudges(i) ? ' <span class="lgrl">🧂' + LF.grudges(i) + '</span>' : '') +
+      (G.mon === i ? ' ' + App.ic('crown') : '') + (G.ini === i ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + (G.win && G.win.i === i ? ' ' + App.ic('trophy') : '') +
+      (LF.grudges(i) ? ' <span class="lgrl">' + App.ic('salt','cur') + LF.grudges(i) + '</span>' : '') +
       H.badge.map(function(f){ return f(i) || ''; }).join('') + '</div>' +
       '<div class="lmain"><div class="lf">' + p.life + '</div>' +
       '<div class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '') + dl.v : '') + '</div>' +
-      counters(i) + (p.out ? '<div class="lwhy">☠ ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">🛡️ Kann nicht verlieren</div>' : '') + '</div>' +
-      '<button type="button" class="lb l" data-lx="cmd|' + i + '" aria-label="Commander-Schaden">⚔️</button>' +
+      counters(i) + (p.out ? '<div class="lwhy">' + App.ic('skull','cur') + ' ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">' + App.ic('shield','cur') + ' Kann nicht verlieren</div>' : '') + '</div>' +
+      '<button type="button" class="lb l" data-lx="cmd|' + i + '" aria-label="Commander-Schaden">' + App.ic('swords') + '</button>' +
       '<button type="button" class="lb r" data-lx="pl|' + i + '" aria-label="Mehr">⋯</button>';
     if(isAct(i)){
       var st = stage();
@@ -85,7 +85,7 @@
     var kills = G.p.filter(function(q){ return q.killer === p.n; }).length;
     var t = $('#life .lt[data-i="' + i + '"]'), rot = t && +t.getAttribute('data-rot') === 180 ? 180 : 0;
     return App.champHtml({n:p.n, deck:d ? d.Name : '', art:art, alt:!G.win.auto, round:G.round, time:u.clock((G.pauseAt || Date.now()) - G.t0), kills:kills, rot:rot,
-      btns:'<button type="button" class="btn" data-lx="send">🏁 Zur Zusammenfassung</button><button type="button" class="btn sec" data-lx="undo">↶ Rückgängig</button>'});
+      btns:'<button type="button" class="btn" data-lx="send">' + App.ic('finish') + ' Zur Zusammenfassung</button><button type="button" class="btn sec" data-lx="undo">' + App.ic('undo') + ' Rückgängig</button>'});
   }
   /* Overlay nur neu schreiben, wenn sich etwas geändert hat */
   function paintLov(){
@@ -122,7 +122,7 @@
   /* Schrift so wählen, dass der Stempel einzeilig in die Kachel passt (w = ungedrehte Breite) */
   /* w, h = ungedrehte Grösse der Kachel. Breit und niedrig: Porträt neben dem Schriftzug, sonst darüber */
   LF.fitStamp = function(d, w, max, h){
-    var B = d.querySelector('b'), big = B.textContent.length, pt, fs, cw = d.classList.contains('rg') ? 0.95 : 0.7;   /* SALZ hat weite Buchstabenabstände */
+    var B = d.querySelector('b'), big = B.textContent.length + (B.querySelector('svg') ? 3 : 0), pt, fs, cw = d.classList.contains('rg') ? 0.95 : 0.7;   /* SALZ hat weite Buchstabenabstände */
     h = h || w * 2;
     if(w > h * 1.3){
       d.classList.add('row');
@@ -139,9 +139,9 @@
   /* ps = Spieler [{n, art}]. Stempel liegt immer auf dem Getroffenen (e.t), das Porträt zeigt den Verursacher (e.f) */
   LF.stampHtml = function(e, ps){
     var a = ps[e.f] || {}, base = {n:a.n || '', art:a.art || '', col:App.pcolor(a.n || '')};
-    if(e.k === 'ctr') return Object.assign(base, {cls:'no', big:'🚫 NEIN!'});
+    if(e.k === 'ctr') return Object.assign(base, {cls:'no', big:'NEIN!', ic:'nein'});
     if(e.k === 'grl') return Object.assign(base, {cls:'rg', big:'SALZ'});
-    return Object.assign(base, {cls:'rv', big:'⚔️ RACHE!'});
+    return Object.assign(base, {cls:'rv', big:'RACHE!', ic:'swords'});
   };
   function players(){
     return LF.G.p.map(function(p){ var d = App.deck(p.deck); return {n:p.n, art:d && d.Commander ? App.artUrl(d.Commander) : ''}; });
@@ -165,13 +165,13 @@
     d.className = cls + ' ' + s.cls;
     var salt = '';
     if(s.cls === 'rg'){
-      salt = '<i class="shk">🧂</i>';
+      salt = '<i class="shk">' + App.ic('salt', 'ko') + '</i>';
       for(var g = 0; g < 18; g++) salt += '<span class="grn" style="left:' + (30 + Math.round(Math.random() * 40)) + '%;animation-delay:' + (0.55 + g * 0.06).toFixed(2) + 's"></span>';
     }
     var bg = s.art ? "background-image:url('" + s.art.replace(/'/g, '%27') + "');" : '';
     d.innerHTML = '<div class="spt" style="' + esc(bg + 'border-color:' + s.col + ';color:' + s.col) + '">' + (s.art ? '' : '<span>' + esc((s.n || '?').charAt(0)) + '</span>') + '</div>' +
       '<div class="sw">' + salt + '<b></b></div>';
-    d.querySelector('b').textContent = s.big;
+    var B = d.querySelector('b'); B.textContent = s.big; if(s.ic) B.insertAdjacentHTML('afterbegin', App.ic(s.ic, 'cur') + ' ');
     LF.fitStamp(d, w, max, h);
     return d;
   };
@@ -181,12 +181,12 @@
       var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "')" : '';
       return '<div class="dh ' + c + '" style="' + esc(bg) + '"><span style="color:' + App.pcolor(p.n) + '">' + esc(p.n) + '</span></div>';
     }
-    return '<div class="dwrap">' + half(a, 'a') + half(b, 'b') + '<div class="dx">⚔️</div>' +
+    return '<div class="dwrap">' + half(a, 'a') + half(b, 'b') + '<div class="dx">' + App.ic('swords', 'ky') + '</div>' +
       '<div class="dt"><b>RACHE IST SÜSS</b><small>' + esc(a.n) + ' rächt sich an ' + esc(b.n) + '</small></div></div>';
   };
   LF.showDuel = function(a, b){
     var o = document.createElement('div');
-    o.className = 'duel';
+    o.className = 'rduel';
     o.innerHTML = LF.duelHtml(a, b);
     document.body.appendChild(o);
     function rm(){ if(o.parentNode) o.parentNode.removeChild(o); }
@@ -202,7 +202,7 @@
 
   function overlay(){
     var G = LF.G;
-    if(G.pauseAt && !G.pauseAuto) return '<div class="lov"><div class="lovc"><div class="big">⏸</div><b>Pausiert</b>' + (G.pb ? '<span class="lpb">von ' + esc(G.pb) + '</span>' : '') +
+    if(G.pauseAt && !G.pauseAuto) return '<div class="lov"><div class="lovc"><div class="big">' + App.ic('pause') + '</div><b>Pausiert</b>' + (G.pb ? '<span class="lpb">von ' + esc(G.pb) + '</span>' : '') +
       '<button type="button" class="btn" data-lx="resume">Weiter</button></div></div>';
     if(G.win){
       var key = G.win.i + '|' + (G.win.auto ? 1 : 0);
@@ -228,9 +228,9 @@
         '<div class="lpad m" data-lp="' + i + '" data-d="-1"><i>−</i></div><div class="lpad p" data-lp="' + i + '" data-d="1"><i>+</i></div>' +
         '<div class="ldyn">' + dyn(i) + '</div></div></div>';
     });
-    h += '</div><div class="lhub" id="lhub"><button type="button" data-lx="undo" aria-label="Rückgängig">↶</button>' +
-      '<span class="lclk" data-lx="menu"><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ↺' : '') + '</small></span>' +
-      '<button type="button" data-lx="menu" aria-label="Menü">⚙︎</button>' + H.hub.map(function(f){ return f() || ''; }).join('') + '</div>' +
+    h += '</div><div class="lhub" id="lhub"><button type="button" data-lx="undo" aria-label="Rückgängig">' + App.ic('undo') + '</button>' +
+      '<span class="lclk" data-lx="menu"><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ' + App.ic('reverse') : '') + '</small></span>' +
+      '<button type="button" data-lx="menu" aria-label="Menü">' + App.ic('gear') + '</button>' + H.hub.map(function(f){ return f() || ''; }).join('') + '</div>' +
       '<div id="lov"></div>';
     el.innerHTML = h; LOVH = null;
     size(); hub(); fit(); paintLov(); fx(); iaFx();
@@ -253,7 +253,7 @@
   }
   function clk(){
     var c = $('#life .lclk'), G = LF.G; if(!c || !G) return;
-    c.innerHTML = '<b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ↺' : '') + '</small>';
+    c.innerHTML = '<b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ' + App.ic('reverse') : '') + '</small>';
     c.classList.toggle('rev', !!G.rev);
   }
   LF.render = render; LF.refresh = refresh;
@@ -334,27 +334,27 @@
   function playerSheet(i){
     var G = LF.G, p = G.p[i], d = App.deck(p.deck), mine = G.win && G.win.i === i && !G.win.auto;
     open('p', i, '<h2 style="margin-bottom:2px">' + esc(p.n) + '</h2><div class="mut" style="font-size:13px;margin-bottom:6px">' + (d ? esc(d.Name) : '') + '</div>' +
-      row('❤️ Leben', 'life|' + i, p.life) +
-      row('🧪 Gift', 'poi|' + i, p.poi + '<small class="mut">/10</small>') +
-      row('💠 Commander gewirkt', 'tax|' + i, p.tax, 'Steuer: +' + (2 * p.tax) + ' Mana') +
-      row('⚡ Energie', 'en|' + i, p.en) + row('✦ Erfahrung', 'exp|' + i, p.exp) + row('☢️ Rad', 'rad|' + i, p.rad) +
+      row(App.ic('heart') + ' Leben', 'life|' + i, p.life) +
+      row(App.ic('flask') + ' Gift', 'poi|' + i, p.poi + '<small class="mut">/10</small>') +
+      row(App.ic('tax') + ' Commander gewirkt', 'tax|' + i, p.tax, 'Steuer: +' + (2 * p.tax) + ' Mana') +
+      row(App.ic('bolt') + ' Energie', 'en|' + i, p.en) + row(App.ic('spark') + ' Erfahrung', 'exp|' + i, p.exp) + row(App.ic('rad') + ' Rad', 'rad|' + i, p.rad) +
       '<div style="height:10px"></div>' + H.player.map(function(f){ return f(i) || ''; }).join('') +
-      '<button type="button" class="opt" data-lx="cmd|' + i + '">⚔️ Commander-Schaden erhalten</button>' +
-      '<button type="button" class="opt' + (G.mon === i ? ' sel' : '') + '" data-lx="mon|' + i + '">👑 Monarch' + (G.mon === i ? ' ✓' : '') + '</button>' +
-      '<button type="button" class="opt' + (G.ini === i ? ' sel' : '') + '" data-lx="ini|' + i + '">🗺️ Initiative' + (G.ini === i ? ' ✓' : '') + '</button>' +
-      '<div class="liarow"><button type="button" class="opt liano" data-lx="iap|ctr|' + i + '">🚫 NEIN!<small>' + esc(p.n) + ' countert …</small></button>' +
-      '<button type="button" class="opt liarg" data-lx="iap|grl|' + i + '">😡 RACHE<small>Wer hat ' + esc(p.n) + ' was angetan?</small></button></div>' +
-      '<button type="button" class="opt" data-lx="act|' + i + '">▶ Ist jetzt am Zug</button>' +
-      '<button type="button" class="opt' + (p.safe ? ' sel' : '') + '" data-lx="safe|' + i + '">🛡️ Kann nicht verlieren' + (p.safe ? ' ✓' : '') +
+      '<button type="button" class="opt" data-lx="cmd|' + i + '">' + App.ic('swords') + ' Commander-Schaden erhalten</button>' +
+      '<button type="button" class="opt' + (G.mon === i ? ' sel' : '') + '" data-lx="mon|' + i + '">' + App.ic('crown') + ' Monarch' + (G.mon === i ? ' ✓' : '') + '</button>' +
+      '<button type="button" class="opt' + (G.ini === i ? ' sel' : '') + '" data-lx="ini|' + i + '">' + App.ic('map') + ' Initiative' + (G.ini === i ? ' ✓' : '') + '</button>' +
+      '<div class="liarow"><button type="button" class="opt liano" data-lx="iap|ctr|' + i + '">' + App.ic('nein') + ' NEIN!<small>' + esc(p.n) + ' countert …</small></button>' +
+      '<button type="button" class="opt liarg" data-lx="iap|grl|' + i + '">' + App.ic('rage') + ' RACHE<small>Wer hat ' + esc(p.n) + ' was angetan?</small></button></div>' +
+      '<button type="button" class="opt" data-lx="act|' + i + '">' + App.ic('play') + ' Ist jetzt am Zug</button>' +
+      '<button type="button" class="opt' + (p.safe ? ' sel' : '') + '" data-lx="safe|' + i + '">' + App.ic('shield') + ' Kann nicht verlieren' + (p.safe ? ' ✓' : '') +
         '<div class="mut" style="font-size:12px;font-weight:400">z. B. Platinum Angel, Phyrexian Unlife: Leben darf unter 0, kein Ausscheiden</div></button>' +
       '<button type="button" class="opt" data-lx="out|' + i + '">' +
-        (p.out === 'manual' ? '↩ Wieder ins Spiel' : p.out ? '☠ Ausgeschieden: ' + esc(p.why) : '🏳️ Aufgegeben / ausgeschieden') + '</button>' +
-      '<button type="button" class="opt" data-lx="win|' + i + '">🏆 ' + (mine ? 'Sieg zurücknehmen' : 'Hat gewonnen (z. B. Alternativsieg)') + '</button>');
+        (p.out === 'manual' ? App.ic('undo') + ' Wieder ins Spiel' : p.out ? App.ic('skull') + ' Ausgeschieden: ' + esc(p.why) : App.ic('concede') + ' Aufgegeben / ausgeschieden') + '</button>' +
+      '<button type="button" class="opt" data-lx="win|' + i + '">' + App.ic('trophy') + ' ' + (mine ? 'Sieg zurücknehmen' : 'Hat gewonnen (z. B. Alternativsieg)') + '</button>');
   }
   function cmdSheet(i){
     var G = LF.G, p = G.p[i];
-    var h = '<h2>⚔️ Schaden an ' + esc(p.n) + '</h2><div class="hint">Commander-Kampfschaden pro Commander. Ab 21 von einem Commander ist ' +
-      esc(p.n) + ' raus. ' + (G.cmdLife ? 'Wird auch vom Leben abgezogen.' : 'Wird nicht vom Leben abgezogen (⚙︎-Menü).') + '</div>';
+    var h = '<h2>' + App.ic('swords') + ' Schaden an ' + esc(p.n) + '</h2><div class="hint">Commander-Kampfschaden pro Commander. Ab 21 von einem Commander ist ' +
+      esc(p.n) + ' raus. ' + (G.cmdLife ? 'Wird auch vom Leben abgezogen.' : 'Wird nicht vom Leben abgezogen (Einstellungen im Menü).') + '</div>';
     G.p.forEach(function(q, j){
       if(j === i) return;
       LF.sources(j).forEach(function(src, s){
@@ -365,9 +365,9 @@
   }
   function tools(){
     function b(k, l){ return '<button type="button" class="btn sec" data-lr="' + k + '">' + l + '</button>'; }
-    open('tools', null, '<h2>🎲 Zufall</h2><div class="lres">' + (TOOL || '–') + '</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + b('d6', '🎲 W6') + b('d20', '🔷 W20') + b('coin', '🪙 Münze') + b('pl', '👤 Spieler') + '</div>' +
-      (LF.G.round === 1 ? '<button type="button" class="opt add" data-lr="first" style="margin-top:10px">▶ Startspieler auslosen</button>' : ''));
+    open('tools', null, '<h2>' + App.ic('dice') + ' Zufall</h2><div class="lres">' + (TOOL || '–') + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + b('d6', App.ic('dice') + ' W6') + b('d20', App.ic('tax') + ' W20') + b('coin', App.ic('coin') + ' Münze') + b('pl', App.ic('user') + ' Spieler') + '</div>' +
+      (LF.G.round === 1 ? '<button type="button" class="opt add" data-lr="first" style="margin-top:10px">' + App.ic('dice') + ' Startspieler auslosen</button>' : ''));
   }
   function menu(){
     var G = LF.G, rem = LF.opt.rem ? LF.opt.rem + ' Min' : 'aus';
@@ -376,18 +376,18 @@
     open('menu', null, '<h2 style="margin-bottom:4px">Lebenszähler</h2><div class="lmstat"><div><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><span>Gesamtzeit</span></div>' +
       '<div><b>' + G.round + '</b><span>Runde</span></div><div><b>' + G.turns.length + '</b><span>Züge</span></div></div>' +
       H.menu.map(function(f){ return f() || ''; }).join('') +
-      '<div class="lmgrid">' + q('undo', '↶', 'Rückgängig', false, !LF.canUndo()) + q('next', '▶', 'Zug weiter') +
-      q('revdir', G.rev ? '↺' : '↻', G.rev ? 'Richtung: umgekehrt' : 'Richtung umkehren', G.rev) + q('pause', '⏸', 'Pause') +
-      q('tools', '🎲', 'Zufall & Start') + q('rot', '🔄', 'Sitzplan drehen') + '</div>' +
+      '<div class="lmgrid">' + q('undo', App.ic('undo'), 'Rückgängig', false, !LF.canUndo()) + q('next', App.ic('play'), 'Zug weiter') +
+      q('revdir', App.ic('reverse'), G.rev ? 'Richtung: umgekehrt' : 'Richtung umkehren', G.rev) + q('pause', App.ic('pause'), 'Pause') +
+      q('tools', App.ic('dice'), 'Zufall & Start') + q('rot', App.ic('recycle'), 'Sitzplan drehen') + '</div>' +
       '<div class="lmsec">Einstellungen</div>' +
       sw('dir', 'Sitze gegen den Uhrzeigersinn', G.ccw ? 'an' : 'aus') +
       sw('cmdlife', 'Commander-Schaden zieht Leben ab', G.cmdLife ? 'an' : 'aus') +
       sw('rem', 'Erinnerung nach', rem) + sw('snd', 'Ton bei Erinnerung', LF.opt.snd ? 'an' : 'aus') +
       '<div class="lmsec">Spiel</div>' +
-      '<button type="button" class="opt add" data-lx="send">🏁 Spiel beenden → Zusammenfassung</button>' +
-      '<button type="button" class="opt" data-lx="hide">⤵ Schliessen (Spiel bleibt gespeichert)</button>' +
-      '<button type="button" class="opt" data-lx="reset">♻️ Neu starten (gleiche Spieler)</button>' +
-      '<button type="button" class="opt" data-lx="discard" style="color:var(--bad)">🗑 Spiel verwerfen</button>', upright());
+      '<button type="button" class="opt add" data-lx="send">' + App.ic('finish') + ' Spiel beenden → Zusammenfassung</button>' +
+      '<button type="button" class="opt" data-lx="hide">' + App.ic('save') + ' Schliessen (Spiel bleibt gespeichert)</button>' +
+      '<button type="button" class="opt" data-lx="reset">' + App.ic('recycle') + ' Neu starten (gleiche Spieler)</button>' +
+      '<button type="button" class="opt" data-lx="discard" style="color:var(--bad)">' + App.ic('trash','cur') + ' Spiel verwerfen</button>', upright());
   }
   /* Menü nie seitlich gedreht öffnen: sonst ist es auf dem Handy abgeschnitten */
   function upright(){ return POPROT === 180 ? 180 : 0; }
@@ -399,8 +399,8 @@
    
   App.openLife = function(st){
     var G = LF.G, seats = ((st && st.seats) || []).filter(function(s){ return App.playerExists(s.p); });
-    var h = '<h2>❤️ Lebenszähler</h2>';
-    if(G) h += '<button type="button" class="opt add" data-ls="cont"><span class="ot">↩ Laufendes Spiel fortsetzen<small>' +
+    var h = '<h2>' + App.ic('heart') + ' Lebenszähler</h2>';
+    if(G) h += '<button type="button" class="opt add" data-ls="cont"><span class="ot">' + App.ic('play') + ' Laufendes Spiel fortsetzen<small>' +
       esc(G.p.map(function(p){ return p.n; }).join(', ')) + ' · Runde ' + G.round + '</small></span></button>';
     if(seats.length < 2){
       h += '<div class="errtxt">Für ein neues Spiel zuerst unter „1 · Wer sitzt am Tisch?“ mindestens 2 Spieler antippen.</div>';
@@ -411,7 +411,7 @@
         }).join('') + '</div>' +
         '<label class="lchk"><input type="checkbox" id="lscmd"' + (LF.opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
         '<div class="hint">Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren. Sitz 1 sitzt unten bzw. links unten, dann im Uhrzeigersinn. ' +
-        'Im ⚙︎-Menü lässt sich der Sitzplan drehen.</div>' + H.setup.map(function(f){ return f() || ''; }).join('') +
+        'Im Menü (' + App.ic('gear') + ') lässt sich der Sitzplan drehen.</div>' + H.setup.map(function(f){ return f() || ''; }).join('') +
         '<button type="button" class="btn" data-ls="new" style="width:100%;margin-top:8px">' + (G ? 'Neues Spiel starten (altes verwerfen)' : 'Spiel starten') + '</button>';
     }
     SETUP = seats.map(function(s){ return {p:s.p, d:s.d}; });
@@ -547,7 +547,7 @@
           stop();
           if(!LF.G) return;
           LF.startWith(i);
-          App.toast('🎲 ' + LF.G.p[i].n + ' beginnt!');
+          App.toast(LF.G.p[i].n + ' beginnt!');
         }, 1100);
       }
       k++;
@@ -577,7 +577,7 @@
       case 'resume': LF.resume(); return refresh(true);
       case 'rot': G.off = (G.off + 1) % G.p.length; LF.save(); render(); return menu();
       case 'dir': G.ccw = !G.ccw; LF.save(); render(); return menu();
-      case 'revdir': LF.reverse(); App.toast(LF.G.rev ? '↺ Spielrichtung umgekehrt' : '↻ Spielrichtung wieder normal'); return menu();
+      case 'revdir': LF.reverse(); App.toast(LF.G.rev ? 'Spielrichtung umgekehrt' : 'Spielrichtung wieder normal'); return menu();
       case 'rem':
         var o = [0, 2, 3, 5, 8];
         LF.opt.rem = o[(o.indexOf(LF.opt.rem) + 1) % o.length]; LF.saveOpt(); refresh(true); return menu();
@@ -594,7 +594,7 @@
       case 'mon': case 'ini': return LF.toggle(x, n);
       case 'iap': {   /* iap|ctr|i oder iap|grl|i: Gegner auswählen */
         var k = a[1], me = +a[2], q = G.p[me];
-        return open('ia', me, '<h2>' + (k === 'ctr' ? '🚫 Wen countert ' + esc(q.n) + '?' : '😡 Wer hat ' + esc(q.n) + ' was angetan?') + '</h2>' +
+        return open('ia', me, '<h2>' + (k === 'ctr' ? App.ic('nein') + ' Wen countert ' + esc(q.n) + '?' : App.ic('rage') + ' Wer hat ' + esc(q.n) + ' was angetan?') + '</h2>' +
           G.p.map(function(o, j){
             if(j === me) return '';
             return '<button type="button" class="opt" data-lx="iax|' + k + '|' + me + '|' + j + '"><span class="pdot" style="background:' + App.pcolor(o.n) + '"></span> ' + esc(o.n) +
@@ -612,7 +612,7 @@
         return playerSheet(n);
       case 'act': if(!LF.setAct(n)) return App.toast(G.p[n].n + ' ist ausgeschieden.'); return App.sheet.close();
       case 'out':
-        if(!LF.concede(n)) App.toast(G.p[n].n + ' ist ausgeschieden (' + G.p[n].why + '). Zum Korrigieren den Wert ändern oder ↶ nutzen.');
+        if(!LF.concede(n)) App.toast(G.p[n].n + ' ist ausgeschieden (' + G.p[n].why + '). Zum Korrigieren den Wert ändern oder Rückgängig nutzen.');
         return;
       case 'win': return LF.toggleWin(n);
     }

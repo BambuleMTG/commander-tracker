@@ -1,6 +1,6 @@
 (function(){
   var ALLOW_OWN = false;    
-  var VT = {like:{i:'👍', l:'Gefällt mir'}, dislike:{i:'👎', l:'Gefällt mir nicht'}, ban:{i:'🚫', l:'Bitte bannen!'}};
+  var VT = {like:{i:App.ic('up'), l:'Gefällt mir'}, dislike:{i:App.ic('down'), l:'Gefällt mir nicht'}, ban:{i:App.ic('nein'), l:'Bitte bannen!'}};
   var KEYS = ['like', 'dislike', 'ban'], VM = {}, ME = App.store.get('ct_me'), VOPEN = null, PICK = null;
 
   function rebuild(){
@@ -51,7 +51,7 @@
     var open = me ? App.D.decks.filter(function(d){ return (ALLOW_OWN || d.Owner !== me) && !(VM[d.DeckID] || {})[me]; }).length : 0;
     return '<div class="card vbanner"><div><b>Decks bewerten</b><div class="mut" style="font-size:13px">' + (me
       ? 'Du stimmst ab als <b>' + esc(me) + '</b> · ' + (open ? open + ' Deck(s) noch nicht bewertet' : 'alle Decks bewertet ✓')
-      : 'Tippe auf 👍, 👎 oder 🚫. Beim ersten Mal wählst du deinen Namen.') +
+      : 'Tippe auf ' + App.ic('up') + ', ' + App.ic('down') + ' oder ' + App.ic('nein') + '. Beim ersten Mal wählst du deinen Namen.') +
       '</div></div><button type="button" class="btn sec" data-vme="1">' + (me ? 'Name ändern' : 'Namen wählen') + '</button></div>';
   };
 

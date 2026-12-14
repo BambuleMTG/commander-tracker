@@ -14,25 +14,26 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Commander">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="css/AppStyle.css?v=30">
-<link rel="stylesheet" href="css/AppStats.css?v=30">
-<link rel="stylesheet" href="css/AppDash.css?v=30">
-<link rel="stylesheet" href="css/AppAdmin.css?v=30">
-<link rel="stylesheet" href="css/AppDecks.css?v=30">
-<link rel="stylesheet" href="css/AppVotes.css?v=30">
-<link rel="stylesheet" href="css/AppListView.css?v=30">
-<link rel="stylesheet" href="css/AppEntry.css?v=30">
-<link rel="stylesheet" href="css/AppHist.css?v=30">
-<link rel="stylesheet" href="css/AppLife.css?v=30">
-<link rel="stylesheet" href="css/AppDamage.css?v=30">
-<link rel="stylesheet" href="css/AppRoom.css?v=30">
-<link rel="stylesheet" href="css/AppRoomClient.css?v=30">
-<link rel="stylesheet" href="css/AppProfile.css?v=30">
-<link rel="stylesheet" href="css/AppInsights.css?v=30">
+<link rel="stylesheet" href="css/AppStyle.css?v=31">
+<link rel="stylesheet" href="css/AppStats.css?v=31">
+<link rel="stylesheet" href="css/AppDash.css?v=31">
+<link rel="stylesheet" href="css/AppAdmin.css?v=31">
+<link rel="stylesheet" href="css/AppDecks.css?v=31">
+<link rel="stylesheet" href="css/AppVotes.css?v=31">
+<link rel="stylesheet" href="css/AppListView.css?v=31">
+<link rel="stylesheet" href="css/AppEntry.css?v=31">
+<link rel="stylesheet" href="css/AppHist.css?v=31">
+<link rel="stylesheet" href="css/AppLife.css?v=31">
+<link rel="stylesheet" href="css/AppDamage.css?v=31">
+<link rel="stylesheet" href="css/AppRoom.css?v=31">
+<link rel="stylesheet" href="css/AppRoomClient.css?v=31">
+<link rel="stylesheet" href="css/AppProfile.css?v=31">
+<link rel="stylesheet" href="css/AppInsights.css?v=31">
+<link rel="stylesheet" href="css/AppIcons.css?v=31">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/AppTheme.css?v=30">
+<link rel="stylesheet" href="css/AppTheme.css?v=31">
 </head>
 <body>
 <div id="load"><div><div class="spin"></div><div id="loadtxt">Lade Daten …</div></div></div>
@@ -41,8 +42,8 @@
     <div class="brand"><span class="logo"><img src="icons/icon.svg?v=2" alt=""></span><span>Commander Tracker</span></div>
     <nav id="nav" class="seg"></nav>
     <div class="right">
-      <button type="button" class="iconbtn" id="refreshBtn" title="Aktuellen Stand laden">↻</button>
-      <button type="button" class="adminbtn" id="adminBtn">🔒</button>
+      <button type="button" class="iconbtn" id="refreshBtn" title="Aktuellen Stand laden"><svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.93 8A8 8 0 0 0 5.07 8M8.7 6.3L5.07 8 4.7 4"/><path d="M5.07 16a8 8 0 0 0 13.86 0M15.3 17.7l3.63-1.7.37 4"/></svg></button>
+      <button type="button" class="adminbtn" id="adminBtn"><svg class="gi cur" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
     </div>
   </div>
 </header>
@@ -59,30 +60,31 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="js/AppStyle.js?v=30"></script>
-<script src="js/AppCore.js?v=30"></script>
-<script src="js/AppData.js?v=30"></script>
-<script src="js/AppNav.js?v=30"></script>
-<script src="js/AppStats.js?v=30"></script>
-<script src="js/AppDash.js?v=30"></script>
-<script src="js/AppPlayers.js?v=30"></script>
-<script src="js/AppAdmin.js?v=30"></script>
-<script src="js/AppDecks.js?v=30"></script>
-<script src="js/AppVotes.js?v=30"></script>
-<script src="js/AppListCore.js?v=30"></script>
-<script src="js/AppListView.js?v=30"></script>
-<script src="js/AppListImport.js?v=30"></script>
-<script src="js/AppEntry.js?v=30"></script>
-<script src="js/AppHist.js?v=30"></script>
-<script src="js/AppLifeCore.js?v=30"></script>
-<script src="js/AppLife.js?v=30"></script>
-<script src="js/AppDamage.js?v=30"></script>
-<script src="js/AppRoom.js?v=30"></script>
-<script src="js/AppRoomClient.js?v=30"></script>
-<script src="js/AppInstall.js?v=30"></script>
-<script src="js/AppProfile.js?v=30"></script>
-<script src="js/AppInsights.js?v=30"></script>
-<script src="js/AppAvatar.js?v=30"></script>
+<script src="js/AppStyle.js?v=31"></script>
+<script src="js/AppCore.js?v=31"></script>
+<script src="js/AppIcons.js?v=31"></script>
+<script src="js/AppData.js?v=31"></script>
+<script src="js/AppNav.js?v=31"></script>
+<script src="js/AppStats.js?v=31"></script>
+<script src="js/AppDash.js?v=31"></script>
+<script src="js/AppPlayers.js?v=31"></script>
+<script src="js/AppAdmin.js?v=31"></script>
+<script src="js/AppDecks.js?v=31"></script>
+<script src="js/AppVotes.js?v=31"></script>
+<script src="js/AppListCore.js?v=31"></script>
+<script src="js/AppListView.js?v=31"></script>
+<script src="js/AppListImport.js?v=31"></script>
+<script src="js/AppEntry.js?v=31"></script>
+<script src="js/AppHist.js?v=31"></script>
+<script src="js/AppLifeCore.js?v=31"></script>
+<script src="js/AppLife.js?v=31"></script>
+<script src="js/AppDamage.js?v=31"></script>
+<script src="js/AppRoom.js?v=31"></script>
+<script src="js/AppRoomClient.js?v=31"></script>
+<script src="js/AppInstall.js?v=31"></script>
+<script src="js/AppProfile.js?v=31"></script>
+<script src="js/AppInsights.js?v=31"></script>
+<script src="js/AppAvatar.js?v=31"></script>
 <script>App.start();
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>

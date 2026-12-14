@@ -1,0 +1,7 @@
+  /* Eigene Linien-Icons (js/AppIcons.js) */
+  .gi{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible;pointer-events:none}
+  .gi.km{color:#ff3bd4} .gi.ko{color:#ff8a3d} .gi.ky{color:#ffd23b} .gi.kc{color:#00e0ff}
+  .medal{display:inline-grid;place-items:center;width:1.45em;height:1.45em;border-radius:50%;font:700 .78em/1 var(--fd,inherit);color:#06080c;vertical-align:middle;flex:none}
+  .medal.m1{background:linear-gradient(135deg,#ffe58a,#d4a017)} .medal.m2{background:linear-gradient(135deg,#f1f4f8,#9aa6b2)} .medal.m3{background:linear-gradient(135deg,#f2b27a,#a65c22)}
+  .pip{display:inline-block;width:.85em;height:.85em;border-radius:50%;vertical-align:-.08em;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);flex:none}
+  .pip.pW{background:#f4eccf} .pip.pU{background:#3aa0ff} .pip.pB{background:#4a4258;box-shadow:inset 0 0 0 1px #8a7fa0} .pip.pR{background:#ff4b3a} .pip.pG{background:#2ecc71}
