@@ -152,6 +152,8 @@
     .grid{grid-template-columns:1fr 1fr;gap:10px}
     .stat{padding:12px 14px} .stat b{font-size:22px}
     td:first-child,th:first-child{position:sticky;left:0;z-index:1;background:var(--card)}
+    td:first-child::before,th:first-child::before{content:'';position:absolute;top:-1px;bottom:-1px;right:100%;width:18px;background:var(--card)}
+    .card > h2,.card > .cardhead,.card > .hint,.card > .empty{position:sticky;left:0}
     #mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--glass);border-top:.5px solid var(--line);
           padding:6px 4px calc(8px + env(safe-area-inset-bottom));
           -webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px)}

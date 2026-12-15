@@ -11,6 +11,7 @@
   .why{margin:8px 0 14px;padding-left:20px} .why li{margin:3px 0}
   .bchk{margin:6px 0 4px}
   .bchk td,.bchk th{white-space:normal;vertical-align:top;position:static!important}
+  .bchk td::before,.bchk th::before{content:none!important}
   .ownb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
   .ownb .btn{padding:6px 12px}
   .ownb .btn.on{background:var(--acc);color:#fff}
