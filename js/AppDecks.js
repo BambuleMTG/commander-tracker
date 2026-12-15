@@ -30,6 +30,12 @@
     var q = function(n){ return "url('" + App.artUrl(n).replace(/'/g, '%27') + "')"; };
     return 'background-image:' + q(p[0]) + (p[1] ? ';--a2:' + q(p[1]) : '');
   };
+  /* zwei Bild-Haelften, jedes Bild in seiner Haelfte zentriert (a, b = Bild-Adressen) */
+  App.ppImgs = function(a, b){
+    if(!a || !b) return '';
+    var q = function(x){ return "background-image:url('" + String(x).replace(/'/g, '%27') + "')"; };
+    return '<i class="pimg a" style="' + q(a) + '"></i><i class="pimg b" style="' + q(b) + '"></i>';
+  };
   App.ppCls = function(cmd){ return App.cmdParts(cmd).length > 1 ? ' pp' : ''; };
   var CMDC = {};
   function isCmdr(t, o){ return (/Legendary/.test(t) && /(Creature|Planeswalker)/.test(t)) || /can be your commander/i.test(o) || /Background/.test(t); }

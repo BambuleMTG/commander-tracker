@@ -22,6 +22,10 @@
   }
   function posOf(i, n){ var G = LF.G; return G.ccw ? ((G.off - i) % n + n) % n : (G.off + i) % n; }
   function isAct(i){ var G = LF.G, p = G.p[i]; return i === G.act && !p.out && !G.win && !G.pauseAt; }
+  function ppi(d){
+    var cp = d ? App.cmdParts(d.Commander) : [];
+    return cp[1] ? App.ppImgs(App.artUrl(cp[0]), App.artUrl(cp[1])) : '';
+  }
   function cls(i){
     var p = LF.G.p[i], k = Object.keys(p.vis || {}).length;
     var dk = App.deck(p.deck);
@@ -225,7 +229,7 @@
       var ps = L.pos[posOf(i, n)], d = App.deck(p.deck);
       var bg = d && d.Commander ? App.artStyle(d.Commander) : '';
       h += '<div class="lt" data-i="' + i + '" data-rot="' + ps.rot + '" style="grid-row:' + ps.r + ';grid-column:' + ps.c + '">' +
-        '<div class="' + cls(i) + '" style="' + esc(bg) + '"><div class="sh"></div>' +
+        '<div class="' + cls(i) + '" style="' + esc(bg) + '">' + ppi(d) + '<div class="sh"></div>' +
         '<div class="lpad m" data-lp="' + i + '" data-d="-1"><i>−</i></div><div class="lpad p" data-lp="' + i + '" data-d="1"><i>+</i></div>' +
         '<div class="ldyn">' + dyn(i) + '</div></div></div>';
     });
