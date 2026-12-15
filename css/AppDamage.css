@@ -30,3 +30,9 @@
   .dm2seg{display:flex;gap:6px;margin:0 0 10px;background:var(--fill);border-radius:14px;padding:4px}
   .dm2seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:600;padding:9px 6px;border-radius:11px;cursor:pointer}
   .dm2seg button.on{background:var(--acc-t);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}
+  /* Seitlich gedrehtes Schaden-Fenster: zweispaltig, damit Ziel und Knopf ohne Scrollen sichtbar sind */
+  .shf.side #sheetbox:has(> .dm2n){max-width:780px;display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-content:start}
+  .shf.side #sheetbox:has(> .dm2n) > .shd{grid-column:1 / -1}
+  .shf.side #sheetbox > .dm2h{grid-column:1;grid-row:2} .shf.side #sheetbox > .dm2n{grid-column:1;grid-row:3} .shf.side #sheetbox > .dm2seg{grid-column:1;grid-row:4}
+  .shf.side #sheetbox > .dm2row{grid-column:2;grid-row:2 / 4;align-self:center} .shf.side #sheetbox > .dm2t{grid-column:2;grid-row:4}
+  .shf.side #sheetbox > .dm2go{grid-column:1 / -1;grid-row:5}

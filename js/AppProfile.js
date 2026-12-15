@@ -35,7 +35,7 @@
     var d = App.deck(x.id);
     var img = d.Commander ? '<img alt="" loading="lazy" src="' + esc(App.artUrl(d.Commander)) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="ph"></span>';
     return '<div class="pfdeck">' + img + '<span class="t"><small>' + label + '</small><b>' + esc(d.Name) + '</b><small>' +
-      x.n + ' Spiele · ' + x.w + ' Siege · ' + u.pct(x.w / x.n) + (d.Owner !== CURN ? ' · von ' + esc(d.Owner) : '') + '</small></span></div>';
+      x.n + (x.n === 1 ? ' Spiel · ' : ' Spiele · ') + x.w + (x.w === 1 ? ' Sieg · ' : ' Siege · ') + u.pct(x.w / x.n) + (d.Owner !== CURN ? ' · von ' + esc(d.Owner) : '') + '</small></span></div>';
   }
 
   /* ---------- Profil-Ansicht ---------- */
@@ -91,7 +91,7 @@
     }
 
     h += '<div class="pfsec">' + App.ic('history') + ' Letzte Spiele</div>' + x.games.slice(-5).reverse().map(function(r){
-      return '<div class="pfgame"><span class="pl">' + (App.medal(r.pl) || r.pl + '.') + '</span><span class="t"><b>' + esc(r.d ? r.d.Name : '(gelöschtes Deck)') +
+      return '<div class="pfgame"><span class="pl">' + App.place(r.pl) + '</span><span class="t"><b>' + esc(r.d ? r.d.Name : '(gelöschtes Deck)') +
         '</b><small>' + esc(u.shortDate(r.g.Date)) + ' · ' + r.n + ' Spieler' + (r.g.Rounds ? ' · ' + esc(r.g.Rounds) + ' Runden' : '') + '</small></span></div>';
     }).join('');
     App.sheet.open(h, {key:'prof'});
@@ -111,7 +111,7 @@
       .sort(function(a, b){ return ((S.P[b] || {}).elo || 0) - ((S.P[a] || {}).elo || 0) || a.localeCompare(b); });
     return '<div class="card"><h2>Spielerprofile</h2><div class="pfchips">' + names.map(function(n){
       var v = S.P[n];
-      return '<button type="button" class="pfchip" data-prof="' + esc(n) + '">' + App.avatar(n, 'sm') + '<span><b>' + esc(n) + '</b><small>' + (v && v.games ? Math.round(v.elo) + ' Elo · ' + u.pct(v.wins / v.games) : 'keine Spiele') +
+      return '<button type="button" class="pfchip" data-prof="' + esc(n) + '">' + App.avatar(n, 'sm') + '<span><b>' + esc(n) + '</b><small>' + (v && v.games ? Math.round(v.elo) + ' Elo · ' + Math.round(100 * v.wins / v.games) + '%' : 'keine Spiele') +
         '</small></span></button>';
     }).join('') + '</div></div>';
   });

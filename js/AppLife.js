@@ -49,7 +49,7 @@
       '<span>' + label + '</span>' +
       '<button type="button" class="h p" data-la="' + act + '|1" aria-label="' + esc(aria) + ' erhöhen">+</button></span>';
   }
-  function ini(src){ var m = String(src).match(/^(.*?)\s*\((.*)\)$/); return m ? m[1].slice(0, 3) + '·' + m[2].slice(0, 3) : String(src).slice(0, 3); }
+  function ini(src){ var m = String(src).match(/^(.*?)\s*\((.*)\)$/); return m ? m[1].slice(0, 4) + '·' + m[2].slice(0, 3) : String(src).slice(0, 4); }
   function counters(i){
     var p = LF.G.p[i], v = p.vis || {}, h = '';
     if(v.poi) h += chip(App.ic('flask') + ' ' + p.poi + '<span class="ex">/10</span>', 'poi|' + i, p.poi >= 7, 'Gift');

@@ -7,7 +7,7 @@
   function partsOf(id){ return (App.S.byGame[id] || []).slice().sort(function(a, b){ return a.Seat - b.Seat; }); }
   function sec(t){ return '<div class="pfsec">' + t + '</div>'; }
   function pct(a, b){ return b ? u.pct(a / b) : '–'; }
-  function sgn(x){ x = Math.round(x); return (x > 0 ? '+' : '') + x; }
+  function sgn(x){ x = Math.round(x); return x > 0 ? '+' + x : x < 0 ? '−' + (-x) : '0'; }
   function hdmg(k){ return k === 'dmg' || String(k).indexOf('cmd') === 0; }   /* Lebens- und Commander-Schaden */
 
   /* ---------- Liniendiagramm als SVG (passt sich der Breite an) ---------- */
@@ -83,7 +83,7 @@
 
     h += sec(App.ic('finish') + ' Ergebnis') + rows.map(function(r){
       var p = r.p, d = App.deck(p.DeckID), de = eloD(p.Player);
-      var medal = gp.known ? (App.medal(r.pl) || r.pl + '.') : (p.Result === 'win' || p.Result === 'draw' ? App.ic('trophy') : '');
+      var medal = gp.known ? App.place(r.pl) : (p.Result === 'win' || p.Result === 'draw' ? App.ic('trophy') : '');
       return '<div class="gdrow"><span class="pl">' + medal + '</span>' + App.avatar(p.Player, 'sm') +
         '<span class="nm" data-prof="' + esc(p.Player) + '"><b>' + esc(p.Player) + '</b><small>' + esc(d ? d.Name : '(gelöschtes Deck)') + ' · Sitz ' + esc(p.Seat) +
         (p.Player === first ? ' · ' + App.ic('dice') + ' begann' : '') + '</small></span>' +
@@ -218,7 +218,7 @@
     }).slice(0, 5);
     if(last.length) h += sec(App.ic('history') + ' Letzte Spiele') + last.map(function(p){
       var ps = partsOf(p.GameID), gp = App.gamePlaces(ps), pl = gp.places[ps.indexOf(p)];
-      return '<div class="gdrow link" data-gd="' + esc(p.GameID) + '"><span class="pl">' + (gp.known ? (App.medal(pl) || pl + '.') : (p.Result === 'win' ? App.ic('trophy') : '')) + '</span>' +
+      return '<div class="gdrow link" data-gd="' + esc(p.GameID) + '"><span class="pl">' + (gp.known ? App.place(pl) : (p.Result === 'win' ? App.ic('trophy') : '')) + '</span>' +
         '<span class="nm"><b>' + esc(fdate(gm[p.GameID].Date)) + '</b><small>' + esc(p.Player) + ' · ' + ps.length + ' Spieler</small></span><span class="mut">›</span></div>';
     }).join('');
     return h;

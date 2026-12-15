@@ -21,10 +21,10 @@
         '<button type="button" class="ico" data-h="del" data-id="' + esc(g.GameID) + '" title="Löschen">' + App.ic('trash') + '</button>' : '') + '</div>' +
       rows.map(function(r){
         var p = r.p, d = App.deck(p.DeckID), de = dl[p.Player];
-        var medal = gp.known ? (App.medal(r.pl) || r.pl + '.') : (p.Result === 'win' || p.Result === 'draw' ? App.ic('trophy') : '');
+        var medal = gp.known ? App.place(r.pl) : (p.Result === 'win' || p.Result === 'draw' ? App.ic('trophy') : '');
         return '<div class="hp"><span class="pl">' + medal + '</span><span class="nm">' + App.pname(p.Player) +
           '<small>' + esc(d ? d.Name : '(gelöschtes Deck)') + ' · Sitz ' + esc(p.Seat) + '</small></span>' +
-          (de !== undefined ? '<span class="de ' + (de >= 0 ? 'pos' : 'neg') + '">' + (de >= 0 ? '+' : '') + Math.round(de) + '</span>' : '') + '</div>';
+          (de !== undefined ? '<span class="de ' + (de >= 0 ? 'pos' : 'neg') + '">' + (Math.round(de) >= 0 ? '+' + Math.round(de) : '−' + Math.abs(Math.round(de))) + '</span>' : '') + '</div>';
       }).join('') + (g.Notes ? '<div class="hnote">' + App.ic('notes') + ' ' + esc(g.Notes) + '</div>' : '') + '</div>';
   }
   function render(sec){
@@ -34,7 +34,7 @@
     var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
     var h = '<div class="hfil"><select id="hfil"><option value="">Alle Spieler</option>' + names.map(function(n){
       return '<option' + (n === FIL ? ' selected' : '') + '>' + esc(n) + '</option>';
-    }).join('') + '</select><span class="mut" style="font-size:13px">' + list.length + ' Spiele</span></div>';
+    }).join('') + '</select><span class="mut" style="font-size:13px">' + list.length + (list.length === 1 ? ' Spiel' : ' Spiele') + '</span></div>';
     h += list.length
       ? '<div class="hlist">' + list.slice(0, LIMIT).map(function(x){ return card(x.g, dl[x.gi] || {}); }).join('') + '</div>'
       : '<div class="card"><div class="empty">Noch keine Spiele.</div></div>';

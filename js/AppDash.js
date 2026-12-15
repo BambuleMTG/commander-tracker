@@ -38,7 +38,7 @@
       var i = k + 1, n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
       return '<div class="mr' + (open[n] ? ' open' : '') + '" data-mr="' + esc(n) + '"><div class="mrh"><span class="mrk r' + (i + 1) + '">' + (i + 1) + '</span>' +
         '<div class="mrn"><b>' + App.avatar(n, 'xs') + esc(n) + '</b>' +
-        '<small>' + u.pct(wr) + ' Siege · ' + v.games + ' Spiele</small><div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
+        '<small>' + u.pct(wr) + ' Siege · ' + v.games + (v.games === 1 ? ' Spiel' : ' Spiele') + '</small><div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
         '<div class="mre"><b>' + Math.round(v.elo) + '</b><small>Elo</small></div><span class="chev">›</span></div>' +
         '<div class="mrd"><div><span>Siege</span><br><b>' + v.wins + '</b></div>' +
         '<div><span>Platz-Score</span><br><b>' + App.score(v) + '</b></div>' +

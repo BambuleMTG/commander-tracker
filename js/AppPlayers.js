@@ -152,10 +152,10 @@
     if(sz.length && sz.indexOf(seatSize) < 0) seatSize = sz[0];
     var sd = App.S.seats[seatSize] || {};
     return '<div class="card"><div class="cardhead"><h2>Siegquote nach Sitzplatz</h2>' + sel('ssz', sz, seatSize) + '</div>' +
-      '<table><tr><th>Platz</th><th class="n">Spiele</th><th class="n">Siege</th><th class="n">Siegquote</th></tr>' +
+      '<table><tr><th>Sitz</th><th class="n">Spiele</th><th class="n">Siege</th><th class="n">Siegquote</th></tr>' +
       (Object.keys(sd).map(function(s){
         var v = sd[s];
-        return '<tr><td>' + s + (s == 1 ? ' (Start)' : '') + '</td><td class="n">' + v.games + '</td><td class="n">' + v.wins + '</td>' +
+        return '<tr><td>' + s + '</td><td class="n">' + v.games + '</td><td class="n">' + v.wins + '</td>' +
           '<td class="n">' + u.pct(v.wins / v.games) + App.bar(v.wins / v.games) + '</td></tr>';
       }).join('') || '<tr><td colspan="4" class="empty">Keine Daten.</td></tr>') + '</table></div>';
   }, function(sec){ var s = $('#ssz', sec); if(s) s.onchange = function(){ seatSize = +s.value; App.refreshTab('players'); }; });

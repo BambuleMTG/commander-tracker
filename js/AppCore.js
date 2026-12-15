@@ -203,6 +203,7 @@ App.sheet = (function(){
     f.style.width = (side ? H : W) + 'px';
     f.style.height = (side ? W : H) + 'px';
     f.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'deg)';
+    f.classList.toggle('side', side);   /* seitlich gedreht: wenig Höhe, z. B. Schaden-Fenster zweispaltig */
   }
   function head(){
     return '<div class="shd"><span class="grab"></span>' +

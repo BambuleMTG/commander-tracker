@@ -84,5 +84,7 @@
     return '<svg class="gi' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
   };
   App.medal = function(n){ return n >= 1 && n <= 3 ? '<span class="medal m' + n + '">' + n + '</span>' : ''; };
+  /* Platz als Abzeichen: 1–3 Medaille, ab 4 neutral (gleiche Grösse, damit Zeilen bündig sind) */
+  App.place = function(n){ return App.medal(n) || (+n >= 4 ? '<span class="medal mx">' + n + '</span>' : ''); };
   App.pip = function(c){ return '<span class="pip p' + c + '"></span>'; };
 })();

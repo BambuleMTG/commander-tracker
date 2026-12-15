@@ -22,7 +22,7 @@
   .pfgame b,.pfgame small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pfgame small{font-size:12px;color:var(--mut)}
   .pfchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
   .pfchip{display:flex;align-items:center;gap:10px;border:0;background:var(--fill);color:var(--txt);border-radius:14px;padding:8px 10px;font:inherit;cursor:pointer;text-align:left}
-  .pfchip b,.pfchip small{display:block} .pfchip small{font-size:12px;color:var(--mut)}
+  .pfchip b,.pfchip small{display:block} .pfchip small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pfchip > span{min-width:0}
   .pfchip:active{transform:scale(.97)}
   .plink{cursor:pointer;text-decoration:underline dotted var(--line2);text-underline-offset:3px}
   .pfav{position:relative;overflow:hidden}

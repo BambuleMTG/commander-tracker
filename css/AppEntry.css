@@ -20,14 +20,14 @@
   .tieb{border:1.5px solid var(--line2);background:none;color:var(--mut);border-radius:980px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer}
   .tieb.on{border-color:var(--warn);color:var(--warn);background:rgba(255,159,10,.12)}
   .egrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-  .egrid label{display:flex;flex-direction:column;gap:5px}
+  .egrid label{display:flex;flex-direction:column;justify-content:flex-end;gap:5px}
   .egrid input{width:100%}
   .esave{width:100%;padding:15px;font-size:17px}
   .lres{font-size:34px;font-weight:700;text-align:center;margin:8px 0 4px}
   .ehead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
   .ehead h2{margin:0}
   .emode{display:flex;width:100%;margin-bottom:14px;padding:3px;border-radius:12px}
-  .emode button{flex:1;padding:10px 6px;font-size:15px;font-weight:600;border-radius:10px}
+  .emode button{flex:1;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 4px;font-size:clamp(12.5px,3.7vw,15px);font-weight:600;border-radius:10px}
   .ehd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;min-height:28px}
   .ehd .estep{margin:0}
   .etl{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 6px}

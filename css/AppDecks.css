@@ -24,9 +24,9 @@
   .dtable .ico:hover{background:var(--fill)}
 
   .dsearch{position:relative;display:flex;align-items:center;gap:8px}
-  .dsearch input{flex:1;padding-left:40px;min-height:44px}
+  .dsearch input{flex:1;padding-left:40px;padding-right:46px;min-height:44px}
   .dsearch .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.6}
-  .dsearch .x{flex:none;border:0;background:var(--fill);color:var(--txt);border-radius:50%;width:38px;height:38px;font-size:14px;cursor:pointer}
+  .dsearch .x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:var(--fill);color:var(--txt);border-radius:50%;width:36px;height:36px;font-size:14px;cursor:pointer}
   .dsinfo{font-size:12.5px;color:var(--mut);margin-top:8px} .dsinfo:empty{display:none}
   .dshit{font-size:12.5px;color:var(--acc);margin-top:3px;white-space:normal}
   .mtool{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px} .mtool .btn{padding:8px 14px;font-size:14px}

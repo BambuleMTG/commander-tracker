@@ -107,7 +107,7 @@
   function reason(p){
     if(p.safe) return '';   /* „Kann nicht verlieren“ (z. B. Platinum Angel): kein automatisches Ausscheiden */
     if(p.life <= 0) return 'Leben auf 0';
-    if(p.poi >= 10) return '10 Giftmarken';
+    if(p.poi >= 10) return '10 Gift-Marken';
     for(var k in p.cmd){ if(p.cmd[k] >= 21) return '21 Commander-Schaden von ' + k; }
     return '';
   }

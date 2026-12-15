@@ -66,7 +66,7 @@
   function playersCard(st, E, lv, nr){
     var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
     return '<div class="card">' + head(nr, 'Wer spielt mit?') + '<div class="hint">' +
-      (lv ? 'In Sitzreihenfolge antippen (im Uhrzeigersinn).' : 'In Sitzreihenfolge antippen. Sitz 1 hat begonnen.') + '</div><div class="pchips">' +
+      'In Sitzreihenfolge antippen (im Uhrzeigersinn).' + '</div><div class="pchips">' +
       names.map(function(nm){
         var i = idx(st, nm);
         return '<button type="button" class="pc' + (i >= 0 ? ' on' : '') + '" data-e="tp" data-n="' + esc(nm) + '">' +
@@ -81,7 +81,7 @@
       '<div class="seats">' + st.seats.map(function(s, i){
         return '<div class="seat" data-i="' + i + '"><span class="hdl" data-i="' + i + '" aria-label="Verschieben">☰</span><span class="sn">' + (i + 1) + '</span>' +
           '<div class="sb"><div class="sp"><span class="pdot" style="background:' + App.pcolor(s.p) + '"></span>' + esc(s.p) +
-          (!lv && i === 0 ? ' <small class="mut">hat begonnen</small>' : '') + '</div>' + deckBtn(s, E) + '</div></div>';
+          (!lv && st.first === s.p ? ' <small class="mut">hat begonnen</small>' : '') + '</div>' + deckBtn(s, E) + '</div></div>';
       }).join('') + '</div>' + (E.decks ? '<div class="errtxt">' + esc(E.decks) + '</div>' : '');
     return h + '</div>';
   }
@@ -170,7 +170,7 @@
         }).join('') + '</div>' : '') +
         st.rank.map(function(nm, i){
           var p = pl[nm];
-          return '<div class="rkrow"><span class="pl">' + (App.medal(p) || p + '.') + '</span><span class="rn"><span class="pdot" style="background:' +
+          return '<div class="rkrow"><span class="pl">' + App.place(p) + '</span><span class="rn"><span class="pdot" style="background:' +
             App.pcolor(nm) + '"></span>' + esc(nm) + '</span>' +
             (i ? '<button type="button" class="tieb' + (st.tie[nm] ? ' on' : '') + '" data-e="tie" data-n="' + esc(nm) + '">= gleichauf</button>' : '') +
             '<button type="button" class="mv" data-e="unrk" data-n="' + esc(nm) + '" aria-label="entfernen">✕</button></div>';
@@ -236,6 +236,7 @@
           else st[k] = inp.value;
           persist(st);
         });
+        if(inp.getAttribute('data-f') === 'first') inp.addEventListener('change', rr);   /* „hat begonnen“ beim Sitz nachführen */
       });
       persist(st);
     }
