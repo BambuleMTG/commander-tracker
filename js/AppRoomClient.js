@@ -751,9 +751,9 @@
     App.sheet.open('<div class="dm2h">' + App.ic('burst') + ' ' + esc(me.n) + ' → ' + (RD.all ? 'alle Gegner' : esc(v.p[RD.to].n)) + '</div>' +
       '<div class="dm2n"><button type="button" data-rdn="-1" aria-label="weniger">−</button><b>' + RD.n + '</b>' +
       '<button type="button" data-rdn="1" aria-label="mehr">+</button></div>' +
-      '<div class="dm2seg"><button type="button"' + (RD.k !== 'poi' ? ' class="on"' : '') + ' data-rd="k|dmg">' + App.ic('heart','cur') + ' Schaden</button>' +
+      '<div class="dm2seg"><button type="button"' + (RD.k !== 'poi' ? ' class="on"' : '') + ' data-rd="k|dmg">' + App.ic('burst','cur') + ' Schaden</button>' +
       '<button type="button"' + (RD.k === 'poi' ? ' class="on"' : '') + ' data-rd="k|poi">' + App.ic('flask','cur') + ' Gift-Marken</button></div>' +
-      '<div class="dm2row">' + (RD.k === 'poi' ? '' : ic('k|dmg', App.ic('heart'), 'Schaden', '', RD.k === 'dmg') +
+      '<div class="dm2row">' + (RD.k === 'poi' ? '' : ic('k|dmg', App.ic('burst'), 'Schaden', '', RD.k === 'dmg') +
       srcs.map(function(s, si){
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
         return ic('k|cmd' + si, App.ic('swords'), lbl, '', RD.k === 'cmd' + si);
@@ -782,12 +782,10 @@
       stop(); SKIP = false;
       var d = +b.getAttribute('data-rdn'); HD = {held:false};
       HD.t = setTimeout(function(){
-        if(!HD) return; HD.held = true; var c = 0;
-        HD.r = setInterval(function(){
-          if(!HD || !RD || ++c > 200) return stop();
-          RD.n = Math.max(1, Math.min(999, RD.n + d)); inPlace();
-        }, 110);
-      }, 400);
+        if(!HD) return; HD.held = true; var c = 0;   /* Halten = 10er-Schritte wie beim Leben */
+        var step = function(){ if(!HD || !RD || ++c > 100) return stop(); RD.n = Math.max(1, Math.min(999, RD.n + 10 * d)); inPlace(); vibr(8); };
+        step(); HD.r = setInterval(step, 600);
+      }, 450);
     }, true);
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function(ev){ document.addEventListener(ev, stop, true); });
     window.addEventListener('blur', stop);
