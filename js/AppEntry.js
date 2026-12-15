@@ -132,10 +132,8 @@
     var E = st.tried ? problems(st) : {}, pl = places(st), n = st.seats.length, lv = live(st, o), nr = 0;
     var h = '';
     if(o.edit) h += '<div class="ehead"><h2>Spiel bearbeiten</h2><button type="button" class="shx" data-e="cancel" aria-label="Abbrechen">✕</button></div>';
-    else {
-      h += '<div class="seg emode"><button type="button" data-e="mode" data-m="live"' + (lv ? ' class="on"' : '') + '>' + App.ic('play') + ' Spiel starten</button>' +
-        '<button type="button" data-e="mode" data-m="post"' + (lv ? '' : ' class="on"') + '>' + App.ic('pencil') + ' Ergebnis nachtragen</button></div>';
-    }
+    else if(!lv) h += '<div class="ehead epost"><button type="button" class="lnk eback" data-e="mode" data-m="live">‹ Zum Spielstart</button>' +
+      '<h2>' + App.ic('pencil') + ' Ergebnis nachtragen</h2></div>';
 
     if(lv){
       var G = App.LF && App.LF.G;
@@ -189,7 +187,8 @@
         (E.dur ? '<div class="errtxt">' + esc(E.dur) + '</div>' : '') + '</div>';
       h += '<div class="ebar"><button type="button" class="btn esave" data-e="submit">Weiter zur Zusammenfassung</button></div>';
     }
-    if(!o.edit && !empty(st) && !(lv && st.step === 4)) h += '<div style="text-align:center;margin-top:10px"><button type="button" class="lnk" data-e="reset">Formular leeren</button></div>';
+    if(lv && st.step === 1) h += '<div class="epostl"><button type="button" class="lnk" data-e="mode" data-m="post">' + App.ic('pencil','cur') + ' Schon gespielt? Ergebnis nachtragen</button></div>';
+    if(!o.edit && !empty(st) && !(lv && st.step === 4)) h +='<div style="text-align:center;margin-top:10px"><button type="button" class="lnk" data-e="reset">Formular leeren</button></div>';
     return h;
   }
 

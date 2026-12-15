@@ -26,6 +26,12 @@
   .lres{font-size:34px;font-weight:700;text-align:center;margin:8px 0 4px}
   .ehead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
   .ehead h2{margin:0}
+  .epost{justify-content:flex-start;flex-wrap:wrap;gap:4px 12px}
+  .epost h2{display:flex;align-items:center;gap:8px}
+  .eback{padding:4px 0}
+  .epostl{text-align:center;margin-top:14px}
+  .epostl .lnk{display:inline-flex;align-items:center;gap:6px;color:var(--mut,#8a93a3);font-size:13.5px}
+  .epostl .lnk:hover{color:var(--acc)}
   .emode{display:flex;width:100%;margin-bottom:14px;padding:3px;border-radius:12px}
   .emode button{flex:1;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 4px;font-size:clamp(12.5px,3.7vw,15px);font-weight:600;border-radius:10px}
   .ehd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;min-height:28px}
