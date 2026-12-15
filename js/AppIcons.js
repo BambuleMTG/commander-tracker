@@ -70,7 +70,9 @@
     plus: "<path d=\"M12 5v14M5 12h14\"/>",
     keyboard: "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2\"/><path d=\"M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10\"/>",
     recycle: "<path d=\"M18.93 8A8 8 0 0 0 5.07 8M8.7 6.3L5.07 8 4.7 4\"/><path d=\"M5.07 16a8 8 0 0 0 13.86 0M15.3 17.7l3.63-1.7.37 4\"/>",
-    shuffle: "<path d=\"M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3\"/>"
+    shuffle: "<path d=\"M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3\"/>",
+    bell: "<path d=\"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0\"/>",
+    belloff: "<path d=\"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0M3.5 3.5l17 17\"/>"
   };
   var COL = {
     heart:'m', hurt:'m', nein:'m', drop:'m', target:'m', trash:'m', down:'m', nemesis:'m', trenddn:'m', sparkles:'m',

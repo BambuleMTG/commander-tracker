@@ -900,7 +900,12 @@
   function boot(j){
     if(BOOTED) return; BOOTED = true;
     var sv = saved();
-    if(j && !(sv && sv.on && sv.code === j)) return setTimeout(function(){ join(j); }, 900);
+    /* ?join=CODE (z. B. aus einer Push-Nachricht): mit bekanntem Namen direkt beitreten, sonst Auswahl */
+    if(j && !(sv && sv.on && sv.code === j)) return setTimeout(function(){
+      var done = false;
+      function go(){ if(done) return; done = true; var me = App.me && App.me(); if(me) App.joinGame.as(j, me); else join(j); }
+      if(App.dataReady) go(); else App.on('data', go);   /* Namen sind erst nach dem Laden bekannt */
+    }, 900);
     setTimeout(resume, 900);
   }
   var j = '';

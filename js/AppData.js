@@ -609,6 +609,14 @@
     }
   };
 
+  /* ---------- Push-Nachrichten: push/{Spieler}/{k} = {t: FCM-Token, ts}; Senden übernimmt der Helfer ---------- */
+  App.pushApi = {
+    save:function(name, k, token){ return db.ref('push/' + key(name) + '/' + k).set({t:token, ts:TS()}).catch(function(e){ throw nice(e); }); },
+    remove:function(name, k){ return db.ref('push/' + key(name) + '/' + k).remove().catch(function(){}); },
+    lobby:function(code, k){ return helper('pushLobby', [code, k || ''], 'Die Push-Nachricht'); },
+    test:function(k){ return helper('pushTest', [k], 'Die Test-Nachricht'); }
+  };
+
   /* ---------- Google-Login für den Admin ---------- */
   function authErr(e){
     var c = (e && e.code) || '';

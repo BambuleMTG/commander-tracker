@@ -159,6 +159,18 @@
       }
     },
 
+    "push": {
+      "$player": {
+        "$k": {
+          ".write": true,
+          ".validate": "root.child('players').child($player).exists() && $k.matches(/^k[a-z0-9]{6,20}$/) && newData.hasChildren(['t', 'ts'])",
+          "t": { ".validate": "newData.isString() && newData.val().length >= 20 && newData.val().length <= 600" },
+          "ts": { ".validate": "newData.val() === now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
     "lobbies": {
       ".read": true,
       ".indexOn": ["c"],

@@ -1,0 +1,15 @@
+/* Push-Nachrichten (AppPush.js): Glocke in der Kopfzeile und Fenster „Benachrichtigungen“ */
+.pshbtn{position:relative}
+.pshbtn .gi{width:20px;height:20px}
+.pshbtn.on{color:var(--acc)}
+.pshbtn:not(.on){color:var(--mut)}
+.pshdot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 8px var(--acc2)}
+.pshon{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:6px 0 14px;border:1px solid var(--acc);border-radius:14px;background:var(--acc-t)}
+.pshon>.gi{flex:none;width:26px;height:26px;color:var(--acc)}
+.pshon b{display:block;font-family:var(--fd),sans-serif;font-size:18px}
+.pshon small{color:var(--mut);font-size:13px;line-height:1.35}
+.pshq{margin:14px 0 8px;font-family:var(--fd),sans-serif;font-weight:700;font-size:16px;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+.pshnames{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.pshnames .opt{display:flex;align-items:center;gap:10px;margin:0}
+.pshwarn{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,197,61,.1);color:var(--warn);font-size:14px;line-height:1.4}
+.pshwarn .gi{flex:none;width:18px;height:18px;margin-top:1px}

@@ -207,7 +207,8 @@
     if(want === LOB) return;
     if(LOB) R.lobby(LOB, null);
     LOB = want;
-    if(want) R.lobby(want, {p:names(), h:(App.me && App.me()) || ''});
+    /* danach Push-Nachrichten an die eingeladenen Spieler (der Helfer sendet pro Lobby nur einmal) */
+    if(want) R.lobby(want, {p:names(), h:(App.me && App.me()) || ''}).then(function(){ if(LOB === want && App.push) App.push.lobby(want); });
   }
   /* Jede Sekunde: Herzschlag, Abo prüfen, "verbunden"-Anzeige aktualisieren */
   setInterval(function(){ if(RM){ push(); listen(); if(process()) push(); } else listen(); lobbySync(); }, 1000);

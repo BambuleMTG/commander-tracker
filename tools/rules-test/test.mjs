@@ -211,6 +211,17 @@ await no('Lobby mit ungültigem Code', () => up(who.gast(), { 'lobbies/ab1': lob
 await yes('Lobby entfernen (Spielstart)', async () => { await withRoom(who.gast(), { 'lobbies/AB23': lob() }); return up(who.gast(), { 'lobbies/AB23': null }); });
 await yes('Lobbys abfragen', () => who.gast().ref('lobbies').orderByChild('c').startAt(Date.now() - 10800000).once('value'));
 
+console.log('\nPush-Anmeldung');
+const TOK = 'fcmtoken:' + 'x'.repeat(140);
+await yes('Gerät meldet sich für Push an', () => up(who.gast(), { 'push/Joel/kabc123def': { t: TOK, ts: TSV } }));
+await no('Push für unbekannten Spieler', () => up(who.gast(), { 'push/Niemand/kabc123def': { t: TOK, ts: TSV } }));
+await no('Push mit ungültigem Schlüssel', () => up(who.gast(), { 'push/Joel/ABC': { t: TOK, ts: TSV } }));
+await no('Push-Token zu kurz', () => up(who.gast(), { 'push/Joel/kabc123def': { t: 'kurz', ts: TSV } }));
+await no('Push mit falscher Zeit', () => up(who.gast(), { 'push/Joel/kabc123def': { t: TOK, ts: 5 } }));
+await no('Push mit Zusatzfeld', () => up(who.gast(), { 'push/Joel/kabc123def': { t: TOK, ts: TSV, x: 1 } }));
+await yes('Push abmelden', async () => { await up(who.gast(), { 'push/Joel/kabc123def': { t: TOK, ts: TSV } }); return up(who.gast(), { 'push/Joel/kabc123def': null }); });
+await no('Push-Tokens lesen (nur der Helfer)', () => who.gast().ref('push').once('value'));
+
 console.log('\nSonstiges');
 await no('Gast schreibt meta', () => up(who.gast(), { 'meta/schema': 2 }));
 await no('Gast schreibt unbekannten Bereich', () => up(who.gast(), { 'hack/x': 1 }));

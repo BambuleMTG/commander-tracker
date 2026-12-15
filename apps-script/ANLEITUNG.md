@@ -30,3 +30,15 @@ Später Code ändern: **Bereitstellen → Bereitstellungen verwalten → ✏️ 
 1. Funktion `installBackupTrigger` wählen → **Ausführen**.
 2. In Google Drive erscheint der Ordner **Commander Tracker Backups** mit einer JSON-Datei und einer Tabelle. Ab dann jeden Montag ca. 4 Uhr, die letzten 8 bleiben.
 3. Wiederherstellen: Firebase-Konsole → Realtime Database → ⋮ → **JSON importieren** → die JSON-Datei wählen (ersetzt die ganze Datenbank; der Admin-Eintrag ist im Backup enthalten).
+
+## 6. Push-Nachrichten (Lobby-Einladung)
+Der Helfer schickt eine Nachricht an alle eingeladenen Spieler, sobald ein Anzeige-Gerät eine Lobby erstellt. Kostenlos (Firebase Cloud Messaging).
+1. Den ganzen Inhalt von `Helfer.gs` **und** `appsscript.json` neu einfügen (beide haben sich geändert). Speichern.
+2. Funktion `testPush` wählen → **Ausführen**. Google fragt nach der neuen Berechtigung „Firebase Cloud Messaging“ → **Zulassen**.
+3. Im Protokoll steht, wie viele Geräte angemeldet sind. Am Anfang sind es 0; schalte zuerst auf deinem Handy die 🔔 in der App ein und führe `testPush` dann nochmals aus.
+4. **Bereitstellen → Bereitstellungen verwalten → ✏️ → Version: Neue Version → Bereitstellen** (URL bleibt gleich).
+
+**Falls `testPush` einen Fehler 403 meldet** (Google lässt dein Konto nicht direkt senden), mit Dienstkonto:
+1. Firebase-Konsole → ⚙️ Projekteinstellungen → **Dienstkonten** → **Neuen privaten Schlüssel generieren** → JSON-Datei wird heruntergeladen.
+2. Apps Script → ⚙️ Projekteinstellungen → **Skripteigenschaft hinzufügen** → Name `FCM_SA`, Wert = der **ganze Inhalt** der JSON-Datei → Speichern.
+3. Die JSON-Datei danach löschen (sie ist geheim und gehört nie ins Repo oder in einen Chat). `testPush` nochmals ausführen.

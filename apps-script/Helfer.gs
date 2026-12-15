@@ -4,6 +4,7 @@
    - Combo-Prüfung über Commander Spellbook (blockiert direkte Browser-Abfragen)
    - Ersatzweg zu Scryfall, falls die direkte Abfrage scheitert
    - Wöchentliches Backup der Firebase-Datenbank nach Google Drive (JSON + Tabelle)
+   - Push-Nachrichten (Firebase Cloud Messaging), wenn eine Lobby erstellt wird
 
    Einrichten: siehe apps-script/ANLEITUNG.md. Hier stehen keine Geheimnisse. */
 
@@ -22,7 +23,9 @@ const API = {
   describe: (meta, strict) => describe_(cleanMeta_(meta), !!strict),
   combos: (cmd, main) => findCombos_(cmd, main),
   sfCollection: (ids) => sfCollection_(ids),
-  sfGameChangers: () => sfGameChangers_()
+  sfGameChangers: () => sfGameChangers_(),
+  pushLobby: (code, skip) => pushLobby_(code, skip),
+  pushTest: (k) => pushTest_(k)
 };
 
 function doPost(e) {
@@ -355,6 +358,122 @@ function installBackupTrigger() {
   ScriptApp.newTrigger('backupNow').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).create();
   Logger.log('Wöchentliches Backup eingerichtet (montags ca. 4 Uhr).');
   backupNow();
+}
+
+/* ================= Push-Nachrichten (Firebase Cloud Messaging) =================
+   Die App speichert pro Gerät push/{Spieler}/{k} = {t: FCM-Token, ts}. Erstellt ein Anzeige-Gerät eine Lobby
+   (lobbies/{CODE} = {c, p:"Name|Name", h}), ruft es pushLobby auf. Der Helfer prüft die Lobby in der Datenbank
+   und schickt jedem eingeladenen Spieler eine Nachricht (pro Lobby nur einmal).
+   Berechtigung: dein Google-Konto (Projektinhaber, Bereich firebase.messaging). Klappt das nicht, kann ein
+   Dienstkonto-Schlüssel in der Skripteigenschaft FCM_SA hinterlegt werden (siehe ANLEITUNG.md). */
+const FCM_PROJECT = 'commander-tracker-368d9';
+const PUSH_MAX_AGE = 120000;   // Lobby älter als 2 Minuten: keine Nachricht mehr
+
+const dbKey_ = n => String(n).replace(/[.#$\[\]\/]/g, '_');
+function dbGet_(path) {
+  const res = UrlFetchApp.fetch(DB_URL + '/' + path + '.json', {
+    muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Firebase antwortet mit Status ' + res.getResponseCode());
+  return JSON.parse(res.getContentText());
+}
+function dbDelete_(path) {
+  UrlFetchApp.fetch(DB_URL + '/' + path + '.json', {
+    method: 'delete', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+  });
+}
+
+// Zugang für FCM: Dienstkonto (falls FCM_SA gesetzt), sonst dein eigenes Google-Konto
+function fcmAuth_() {
+  const sa = PropertiesService.getScriptProperties().getProperty('FCM_SA');
+  if (!sa) return { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': FCM_PROJECT };
+  const cache = CacheService.getScriptCache(), hit = cache.get('FCM_TOKEN');
+  if (hit) return { Authorization: 'Bearer ' + hit };
+  const key = JSON.parse(sa), now = Math.floor(Date.now() / 1000);
+  const b64 = o => Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, '');
+  const head = b64({ alg: 'RS256', typ: 'JWT' });
+  const body = b64({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const sig = Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head + '.' + body, key.private_key)).replace(/=+$/, '');
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + body + '.' + sig } });
+  const j = JSON.parse(res.getContentText() || '{}');
+  if (!j.access_token) throw new Error('Dienstkonto-Anmeldung fehlgeschlagen: ' + res.getContentText().slice(0, 200));
+  cache.put('FCM_TOKEN', j.access_token, 3000);
+  return { Authorization: 'Bearer ' + j.access_token };
+}
+
+// list = [{player, k, token, data}] → schickt alles gleichzeitig, entfernt ungültige Tokens
+function fcmSend_(list) {
+  if (!list.length) return { sent: 0, failed: 0 };
+  const auth = fcmAuth_();
+  const reqs = list.map(m => ({
+    url: 'https://fcm.googleapis.com/v1/projects/' + FCM_PROJECT + '/messages:send',
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: auth,
+    payload: JSON.stringify({ message: { token: m.token, data: m.data,
+      webpush: { headers: { Urgency: 'high', TTL: '900' } } } })
+  }));
+  const out = { sent: 0, failed: 0, error: '' };
+  UrlFetchApp.fetchAll(reqs).forEach((res, i) => {
+    const code = res.getResponseCode();
+    if (code === 200) { out.sent++; return; }
+    out.failed++;
+    const txt = res.getContentText();
+    if (code === 404 || /UNREGISTERED|registration-token-not-registered/.test(txt)) dbDelete_('push/' + dbKey_(list[i].player) + '/' + list[i].k);
+    else if (!out.error) out.error = code + ': ' + txt.slice(0, 200);
+  });
+  return out;
+}
+
+// Alle gespeicherten Geräte: [{player, k, token}]
+function pushTargets_(names) {
+  const all = dbGet_('push') || {}, out = [];
+  Object.keys(all).forEach(pk => {
+    if (names && names.map(dbKey_).indexOf(pk) < 0) return;
+    const devs = all[pk] || {};
+    Object.keys(devs).forEach(k => { if (devs[k] && devs[k].t) out.push({ player: names ? names.find(n => dbKey_(n) === pk) : pk, k: k, token: devs[k].t }); });
+  });
+  return out;
+}
+
+function pushLobby_(code, skip) {
+  code = String(code || '').toUpperCase();
+  if (!/^[A-Z2-9]{4}$/.test(code)) throw new Error('Ungültiger Raumcode');
+  const lob = dbGet_('lobbies/' + code);
+  if (!lob || !lob.p) return { sent: 0, why: 'keine Lobby' };
+  if (Date.now() - Number(lob.c || 0) > PUSH_MAX_AGE) return { sent: 0, why: 'Lobby zu alt' };
+  const cache = CacheService.getScriptCache(), once = 'lob:' + code + ':' + lob.c;
+  if (cache.get(once)) return { sent: 0, why: 'schon gesendet' };
+  cache.put(once, '1', 21600);
+  const names = String(lob.p).split('|').filter(Boolean);
+  const list = pushTargets_(names).filter(t => t.k !== skip).map(t => {
+    const others = names.filter(n => n !== t.player);
+    return Object.assign(t, { data: { t: 'lobby', code: code, tag: 'lobby-' + code,
+      title: 'Lobby offen – du bist dabei',
+      body: (others.length ? 'Mit ' + others.join(', ') + '. ' : '') + 'Tippen zum Beitreten.' } });
+  });
+  return fcmSend_(list);
+}
+
+function pushTest_(k) {
+  k = String(k || '');
+  const cache = CacheService.getScriptCache();
+  if (cache.get('test:' + k)) throw new Error('Bitte kurz warten, bevor du nochmals testest.');
+  const t = pushTargets_(null).filter(x => x.k === k)[0];
+  if (!t) throw new Error('Dieses Gerät ist nicht angemeldet. Schalte die Benachrichtigungen aus und wieder ein.');
+  cache.put('test:' + k, '1', 20);
+  const r = fcmSend_([Object.assign(t, { data: { t: 'test', tag: 'test', title: 'Commander Tracker',
+    body: 'Benachrichtigungen funktionieren. So meldet sich die App, wenn eine Lobby mit dir erstellt wird.' } })]);
+  if (!r.sent) throw new Error('Senden fehlgeschlagen' + (r.error ? ' (' + r.error + ')' : ''));
+  return r;
+}
+
+// Im Editor ausführen: schickt eine Test-Nachricht an alle angemeldeten Geräte
+function testPush() {
+  const list = pushTargets_(null);
+  Logger.log('Angemeldete Geräte: ' + list.length + ' (' + list.map(t => t.player).join(', ') + ')');
+  const r = fcmSend_(list.map(t => Object.assign(t, { data: { t: 'test', tag: 'test', title: 'Commander Tracker', body: 'Test vom Helfer: Push funktioniert.' } })));
+  Logger.log('Gesendet: ' + r.sent + ', fehlgeschlagen: ' + r.failed + (r.error ? ', Fehler: ' + r.error : ''));
 }
 
 /* ================= Tests im Editor ================= */
