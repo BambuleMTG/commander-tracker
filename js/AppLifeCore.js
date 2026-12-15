@@ -213,6 +213,7 @@
     var G = LF.G, att = G && G.p[from]; if(!att || G.win) return false;
     var tg = LF.targets(from, a); if(!tg.length) return false;
     var n = Math.max(1, Math.min(999, Math.round(+a.n) || 1)), k = String(a.k || 'dmg');
+    var px = k === 'poi' ? 0 : Math.max(0, Math.min(99, Math.round(+a.px) || 0));   /* Gift zusätzlich zum Schaden (Toxic, Poisonous) */
     var si = k.indexOf('cmd') === 0 ? +k.slice(3) : -1, src = si >= 0 ? LF.sources(from)[si] : null;
     LF.snap();
     var x = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -225,6 +226,7 @@
         if(G.cmdLife){ p.life -= n; bump(j, -n); }
       } else { p.life -= n; bump(j, -n); }
       G.dmg.push({f:att.n, t:p.n, n:n, k:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', r:G.round, x:x});
+      if(px){ p.poi += px; p.vis.poi = 1; G.dmg.push({f:att.n, t:p.n, n:px, k:'poi', r:G.round, x:x}); }
       p.lastBy = att.n;
     });
     if(a.ll && k !== 'poi'){
@@ -232,7 +234,7 @@
       G.dmg.push({f:att.n, t:att.n, n:n * tg.length, k:'ll', r:G.round, x:x});   /* Lebensgewinn durch Lifelink (f = t) */
     }
     LF.check();
-    return {t:'dmg', x:x, tg:tg, n:n, kk:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', src:src || '', cl:!!G.cmdLife, ll:!!a.ll && k !== 'poi'};
+    return {t:'dmg', x:x, tg:tg, n:n, kk:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', src:src || '', cl:!!G.cmdLife, ll:!!a.ll && k !== 'poi', px:px};
   };
   function unDeal(i, op){
     var G = LF.G, att = G.p[i];
@@ -242,6 +244,7 @@
       if(op.kk === 'poi') p.poi = Math.max(0, (p.poi || 0) - op.n);
       else if(op.kk === 'cmd'){ p.cmd[op.src] = Math.max(0, (p.cmd[op.src] || 0) - op.n); if(!p.cmd[op.src]) delete p.cmd[op.src]; if(op.cl){ p.life += op.n; bump(j, op.n); } }
       else { p.life += op.n; bump(j, op.n); }
+      if(op.px) p.poi = Math.max(0, (p.poi || 0) - op.px);
     });
     if(op.ll && att){ att.life -= op.n * op.tg.length; bump(i, -op.n * op.tg.length); }
     G.dmg = G.dmg.filter(function(e){ return e.x !== op.x; });

@@ -405,6 +405,7 @@
         if(a.k === 'poi') p.poi += a.n;
         else if(s2){ p.cmd[s2] = (p.cmd[s2] || 0) + a.n; if(v.cmdLife) p.life -= a.n; }
         else p.life -= a.n;
+        if(a.px && a.k !== 'poi') p.poi += a.px;
       });
       if(a.ll) me.life += a.n * tg.length;
     }
@@ -732,16 +733,17 @@
   function label(v){
     var n = RD.n, tg = targets(v);
     var what = RD.k === 'poi' ? n + (n === 1 ? ' Gift-Marke' : ' Gift-Marken') : RD.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
+    if(RD.px && RD.k !== 'poi') what += ' + ' + RD.px + ' Gift';
     return what + (RD.all ? ' für ' + tg.length + ' Gegner' : ' für ' + v.p[RD.to].n) + (RD.ll && RD.k !== 'poi' ? ' · Lifelink' : '');
   }
   function dmg(to, all){
     var v = view(), me = v.p[RC.seat], opp = [];
     v.p.forEach(function(p, j){ if(j !== RC.seat && !p.out) opp.push(j); });
     if(!opp.length) return App.toast('Kein Gegner mehr im Spiel.');
-    var L = Object.assign({n:1, k:'dmg', ll:false}, RDL || {});
+    var L = Object.assign({n:1, k:'dmg', ll:false, px:0}, RDL || {});
     if(L.k.indexOf('cmd') === 0 && !(me.src || [])[+L.k.slice(3)]) L.k = 'dmg';
     RS = null;
-    RD = {to:(to !== null && opp.indexOf(to) >= 0) ? to : opp[0], all:!!all, n:L.n, k:L.k, ll:L.ll};
+    RD = {to:(to !== null && opp.indexOf(to) >= 0) ? to : opp[0], all:!!all, n:L.n, k:L.k, ll:L.ll, px:L.px || 0};
     dmgSheet();
   }
   function dmgSheet(){
@@ -759,8 +761,10 @@
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
         return ic('k|cmd' + si, App.ic('swords'), lbl, '', RD.k === 'cmd' + si);
       }).join('') + '<span class="dm2sep"></span>' +
+      ic('px', App.ic('flask'), '+Gift', 'px', !!RD.px) +
       ic('ll', App.ic('drop'), RD.ll ? '+' + (RD.n * tg.length) : 'Lifelink', 'll', RD.ll)) +
-      (v.p.length >= 3 ? (RD.k === 'poi' ? '' : '<span class="dm2sep"></span>') + ic('all', App.ic('target'), 'Alle', 'tg', RD.all) : '') + '</div>' +
+      (v.p.length >= 3 ? (RD.k === 'poi' ? '' : '<span class="dm2sep"></span>') + ic('all', App.ic('target'), 'Alle', 'tg', RD.all) : '') +
+      (RD.px && RD.k !== 'poi' ? '<div class="dm2p">' + App.ic('flask') + '<span>dazu Gift-Marken</span><button type="button" data-rd="pd|-1" aria-label="weniger Gift">−</button><b>' + RD.px + '</b><button type="button" data-rd="pd|1" aria-label="mehr Gift">+</button></div>' : '') + '</div>' +
       '<div class="dm2t' + (RD.all ? ' off' : '') + '"><span>Ziel:</span>' + v.p.map(function(p, j){
         if(j === RC.seat || p.out) return '';
         return '<button type="button" data-rd="to|' + j + '"' + (!RD.all && j === RD.to ? ' class="on"' : '') + '>' + esc(p.n) + '</button>';
@@ -841,14 +845,16 @@
     if(r !== null && RD){
       var q = r.split('|');
       if(q[0] === 'go'){
-        act({t:'dmg', to:RD.to, all:RD.all, n:RD.n, k:RD.k, ll:RD.ll});
-        RDL = {n:RD.n, k:RD.k, ll:RD.ll};
+        act({t:'dmg', to:RD.to, all:RD.all, n:RD.n, k:RD.k, ll:RD.ll, px:RD.k === 'poi' ? 0 : RD.px});
+        RDL = {n:RD.n, k:RD.k, ll:RD.ll, px:RD.px};
         return App.sheet.close();
       }
       if(q[0] === 'k'){ RD.k = q[1]; if(RD.k === 'poi') RD.ll = false; }
       else if(q[0] === 'to'){ RD.to = +q[1]; RD.all = false; }
       else if(q[0] === 'all') RD.all = !RD.all;
       else if(q[0] === 'll') RD.ll = !RD.ll;
+      else if(q[0] === 'px') RD.px = RD.px ? 0 : 1;
+      else if(q[0] === 'pd') RD.px = Math.max(1, Math.min(99, RD.px + (+q[1])));
       dmgSheet();
     }
   });

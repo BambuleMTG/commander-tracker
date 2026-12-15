@@ -36,3 +36,9 @@
   .shf.side #sheetbox > .dm2h{grid-column:1;grid-row:2} .shf.side #sheetbox > .dm2n{grid-column:1;grid-row:3} .shf.side #sheetbox > .dm2seg{grid-column:1;grid-row:4}
   .shf.side #sheetbox > .dm2row{grid-column:2;grid-row:2 / 4;align-self:center} .shf.side #sheetbox > .dm2t{grid-column:2;grid-row:4}
   .shf.side #sheetbox > .dm2go{grid-column:1 / -1;grid-row:5}
+  /* Gift zusätzlich zum Schaden (Toxic) */
+  .dm2i.px.on{border-color:#a3e635;background:rgba(163,230,53,.16)} .dm2i.px.on small{color:#a3e635}
+  .dm2p{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:3px;color:#a3e635;font-size:13.5px;font-weight:600}
+  .dm2p .gi{width:18px;height:18px}
+  .dm2p button{width:38px;height:38px;border-radius:50%;border:0;background:var(--fill);color:var(--txt);font-size:20px;cursor:pointer;touch-action:manipulation}
+  .dm2p b{min-width:30px;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}

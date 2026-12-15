@@ -147,7 +147,7 @@
     if(a.t === 'life'){ if(d){ LF.addLife(i, d); LF.track(i, {t:'life', d:d}); } }
     else if(a.t === 'cnt'){ if(d && ['poi', 'tax', 'en', 'exp', 'rad'].indexOf(a.k) >= 0){ LF.addCnt(i, a.k, d); LF.track(i, {t:'cnt', k:a.k, d:d}); } }
     else if(a.t === 'cmd'){ var j = +a.j, s = +a.s || 0; if(d && G.p[j] && j !== i){ LF.addCmd(i, j, s, d); LF.track(i, {t:'cmd', j:j, s:s, d:d}); } }
-    else if(a.t === 'dmg') LF.track(i, LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll}) || null);
+    else if(a.t === 'dmg') LF.track(i, LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll, px:+a.px || 0}) || null);
     else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())){ var pre = LF.turnState(); LF.next(); LF.track(i, {t:'next', pre:pre, post:LF.G.act}); } }
     else if(a.t === 'out'){ if(LF.concede(i)) LF.track(i, {t:'out'}); }
     else if(a.t === 'safe'){ LF.toggleSafe(i); LF.track(i, {t:'safe'}); }

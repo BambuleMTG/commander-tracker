@@ -81,15 +81,16 @@
     var opp = LF.alive().filter(function(j){ return j !== from; });
     if(!opp.length) return App.toast('Kein Gegner mehr im Spiel.');
     if(to === null || to === undefined) to = opp[0];
-    var last = LAST[from] || {n:1, k:'dmg', ll:false};
+    var last = LAST[from] || {n:1, k:'dmg', ll:false, px:0};
     var k = last.k;
     if(k.indexOf('cmd') === 0 && !LF.sources(from)[+k.slice(3)]) k = 'dmg';
-    DMG = {from:from, to:to, n:last.n, k:k, ll:last.ll, all:!!all};
+    DMG = {from:from, to:to, n:last.n, k:k, ll:last.ll, px:last.px || 0, all:!!all};
     sheet();
   }
   function label(){
     var G = LF.G, tg = LF.targets(DMG.from, DMG), n = DMG.n;
     var what = DMG.k === 'poi' ? n + (n === 1 ? ' Gift-Marke' : ' Gift-Marken') : DMG.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
+    if(DMG.px && DMG.k !== 'poi') what += ' + ' + DMG.px + ' Gift';
     return what + (DMG.all ? ' für ' + tg.length + ' Gegner' : ' für ' + G.p[DMG.to].n) + (DMG.ll && DMG.k !== 'poi' ? ' · Lifelink' : '');
   }
   function sheet(){
@@ -111,8 +112,10 @@
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
         return ic('k|cmd' + si, App.ic('swords'), lbl, '', DMG.k === 'cmd' + si);
       }).join('') + '<span class="dm2sep"></span>' +
+      ic('px', App.ic('flask'), '+Gift', 'px', !!DMG.px) +
       ic('ll', App.ic('drop'), DMG.ll ? '+' + (DMG.n * tg.length) : 'Lifelink', 'll', DMG.ll)) +
-      (G.p.length >= 3 ? (DMG.k === 'poi' ? '' : '<span class="dm2sep"></span>') + ic('all', App.ic('target'), 'Alle', 'tg', DMG.all) : '') + '</div>' +
+      (G.p.length >= 3 ? (DMG.k === 'poi' ? '' : '<span class="dm2sep"></span>') + ic('all', App.ic('target'), 'Alle', 'tg', DMG.all) : '') +
+      (DMG.px && DMG.k !== 'poi' ? '<div class="dm2p">' + App.ic('flask') + '<span>dazu Gift-Marken</span><button type="button" data-dm="pd|-1" aria-label="weniger Gift">−</button><b>' + DMG.px + '</b><button type="button" data-dm="pd|1" aria-label="mehr Gift">+</button></div>' : '') + '</div>' +
       '<div class="dm2t' + (DMG.all ? ' off' : '') + '"><span>Ziel:</span>' + G.p.map(function(p, j){
         if(j === DMG.from) return '';
         return '<button type="button" data-dm="to|' + j + '"' + (!DMG.all && j === DMG.to ? ' class="on"' : '') + '>' + esc(p.n) + (p.out ? ' ' + App.ic('skull','cur') : '') + '</button>';
@@ -128,10 +131,10 @@
   function apply(){
     var d = DMG; if(!d) return;
     if(!LF.targets(d.from, d).length) return App.toast('Kein Ziel mehr im Spiel.');
-    LAST[d.from] = {n:d.n, k:d.k, ll:d.ll};
+    LAST[d.from] = {n:d.n, k:d.k, ll:d.ll, px:d.px};
     DMG = null;
     App.sheet.close();
-    LF.deal(d.from, {to:d.to, all:d.all, n:d.n, k:d.k, ll:d.ll});
+    LF.deal(d.from, {to:d.to, all:d.all, n:d.n, k:d.k, ll:d.ll, px:d.k === 'poi' ? 0 : d.px});
   }
 
    
@@ -179,6 +182,8 @@
     else if(k === 'to'){ DMG.to = +v[1]; DMG.all = false; }
     else if(k === 'all') DMG.all = !DMG.all;
     else if(k === 'll') DMG.ll = !DMG.ll;
+    else if(k === 'px') DMG.px = DMG.px ? 0 : 1;
+    else if(k === 'pd') DMG.px = Math.max(1, Math.min(99, DMG.px + (+v[1])));
     else if(k === 'go') return apply();
     sheet();
   });

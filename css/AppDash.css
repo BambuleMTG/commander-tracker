@@ -4,7 +4,7 @@
   .mrh{display:flex;align-items:center;gap:12px;padding:12px 2px;cursor:pointer}
   .mrk{width:30px;text-align:center;font-size:20px;flex:none}
   .mrn{flex:1;min-width:0}
-  .mrn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mrn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0 3px 3px;margin:-3px 0 -3px -3px}
   .mrn small{color:var(--mut);font-size:12.5px}
   .mre{text-align:right} .mre b{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em}
   .mre small{color:var(--mut);font-size:11px}
