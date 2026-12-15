@@ -23,6 +23,66 @@
   App.cmdShort = function(s){ var p = String(s || '').split(' & '); return p.length > 2 ? p[0] : String(s || ''); };
   App.cmdJoin = function(a, b){ a = String(a || '').trim(); b = String(b || '').trim(); return b ? (a ? a + ' & ' + b : b) : a; };
   App.cmdSplit = function(s){ var p = String(s || '').split(' & '); return [p[0] || '', p.slice(1).join(' & ')]; };
+  /* Partner / Background: zweiter Commander, Bilder diagonal geteilt */
+  App.cmdParts = function(s){ return String(s || '').split(' & ').map(function(x){ return x.trim(); }).filter(Boolean); };
+  App.artStyle = function(cmd){
+    var p = App.cmdParts(cmd); if(!p.length) return '';
+    var q = function(n){ return "url('" + App.artUrl(n).replace(/'/g, '%27') + "')"; };
+    return 'background-image:' + q(p[0]) + (p[1] ? ';--a2:' + q(p[1]) : '');
+  };
+  App.ppCls = function(cmd){ return App.cmdParts(cmd).length > 1 ? ' pp' : ''; };
+  var CMDC = {};
+  function isCmdr(t, o){ return (/Legendary/.test(t) && /(Creature|Planeswalker)/.test(t)) || /can be your commander/i.test(o) || /Background/.test(t); }
+  /* Scryfall-Pruefung: {ok:true, name, legal} | {ok:false} (nicht gefunden) | {err:true} (nicht erreichbar) */
+  App.cmdLookup = function(n){
+    var k = String(n).toLowerCase();
+    if(CMDC[k]) return Promise.resolve(CMDC[k]);
+    return fetch('https://api.scryfall.com/cards/named?fuzzy=' + encodeURIComponent(n)).then(function(r){
+      if(r.status === 404 || r.status === 422) return {ok:false};
+      if(!r.ok) return {err:true};
+      return r.json().then(function(c){
+        var f = (c.card_faces && c.card_faces[0]) || {};
+        var t = String(c.type_line || f.type_line || '').split(' // ')[0], o = String(c.oracle_text || f.oracle_text || '');
+        return {ok:true, name:String(c.name || n).split(' // ')[0], legal:isCmdr(t, o)};
+      });
+    }).catch(function(){ return {err:true}; }).then(function(r){ if(!r.err) CMDC[k] = r; return r; });
+  };
+  /* Pruefen beim Speichern: gibt die offiziellen Namen zurueck oder null (nach Fehlermeldung) */
+  App.cmdVerify = function(names){
+    var todo = names.map(function(n){ return String(n || '').trim(); });
+    App.busy(true, 'Prüfe Commander …');
+    return Promise.all(todo.map(function(n){ return n ? App.cmdLookup(n) : null; })).then(function(rs){
+      App.busy(false);
+      var out = [];
+      for(var i = 0; i < todo.length; i++){
+        var r = rs[i], lab = i ? 'Partner / Background' : 'Commander';
+        if(!todo[i]){ out.push(''); continue; }
+        if(r.err){ out.push(todo[i]); continue; }   /* Scryfall nicht erreichbar: nicht blockieren */
+        if(!r.ok){ App.toast(lab + ' „' + todo[i] + '“ gibt es bei Scryfall nicht. Bitte den englischen Namen prüfen.', true); return null; }
+        if(!r.legal){ App.toast(lab + ' „' + r.name + '“ kann nicht Commander sein (keine legendäre Kreatur, kein Partner/Background).', true); return null; }
+        out.push(r.name);
+      }
+      if(out[0] && out[1] && out[0].toLowerCase() === out[1].toLowerCase()){ App.toast('Commander und Partner sind dieselbe Karte', true); return null; }
+      if(!out[0] && out[1]){ App.toast('Partner / Background braucht zuerst einen Commander', true); return null; }
+      return out;
+    }).catch(function(){ App.busy(false); return todo; });
+  };
+  /* Rahmen gruen/rot, sobald ein Feld verlassen wird */
+  App.cmdBind = function(root, ids){
+    ids.forEach(function(id){
+      var el = $('#' + id, root); if(!el) return;
+      el.addEventListener('change', function(){
+        el.classList.remove('cmdok', 'cmdbad'); el.title = '';
+        var v = el.value.trim(); if(!v) return;
+        App.cmdLookup(v).then(function(r){
+          if(el.value.trim() !== v || r.err) return;
+          if(!r.ok){ el.classList.add('cmdbad'); el.title = 'Nicht bei Scryfall gefunden'; }
+          else if(!r.legal){ el.classList.add('cmdbad'); el.title = 'Kann nicht Commander sein'; }
+          else { el.classList.add('cmdok'); el.title = r.name; }
+        });
+      });
+    });
+  };
   App.colorBoxes = function(cls, cur){
     return C.COLORS.map(function(c){
       return '<label class="c"><input type="checkbox" class="' + cls + '" value="' + c + '"' +
@@ -215,6 +275,7 @@
       '<button type="button" class="x" id="dqx" aria-label="Suche leeren">✕</button></div><div class="dsinfo" id="dqi"></div></div>' +
       '<div id="dres"></div>';
     App.bindColorPreview(sec, 'dcol', $('#dcprev', sec));
+    App.cmdBind(sec, ['dc', 'dc2']);
     var inp = $('#dq', sec);
     inp.value = Q;
     inp.addEventListener('input', function(){ Q = inp.value; paintRes(); runHits(); });
@@ -231,8 +292,11 @@
   function add(){
     var box = $('#dadd'), owner = $('#do').value, name = $('#dn').value.trim();
     if(!owner || !name) return App.toast('Besitzer und Deckname sind Pflicht');
-    App.save('addDeck', [{id:u.newId(), owner:owner, name:name, commander:App.cmdJoin($('#dc').value, $('#dc2').value), colors:App.checkedColors(box, 'dcol')}])
-      .then(function(d){ if(d){ App.toast('Deck „' + name + '“ angelegt ✓'); ADD = false; } });
+    App.cmdVerify([$('#dc').value, $('#dc2').value]).then(function(c){
+      if(!c) return;
+      return App.save('addDeck', [{id:u.newId(), owner:owner, name:name, commander:App.cmdJoin(c[0], c[1]), colors:App.checkedColors(box, 'dcol')}])
+        .then(function(d){ if(d){ App.toast('Deck „' + name + '“ angelegt ✓'); ADD = false; } });
+    });
   }
   App.editDeck = function(id){
     var d = App.deck(id); if(!d) return;
@@ -243,13 +307,18 @@
       App.colorBoxes('ecol', d.Colors) + '<b id="ecprev" class="mut"></b></div>' +
       '<div class="form"><button type="button" class="btn" id="edok">Speichern</button><button type="button" class="btn sec" id="edno">Abbrechen</button></div>');
     App.bindColorPreview(box, 'ecol', $('#ecprev', box));
+    App.cmdBind(box, ['edc', 'edc2']);
     $('#edno', box).onclick = function(){ App.modal.close(); };
     $('#edok', box).onclick = function(){
       var name = $('#edn', box).value.trim();
       if(!name) return App.toast('Deckname ist Pflicht');
-      var data = {id:id, owner:$('#edo', box).value, name:name, commander:App.cmdJoin($('#edc', box).value, $('#edc2', box).value), colors:App.checkedColors(box, 'ecol')};
-      App.modal.close();
-      App.save('updateDeck', [App.PIN, data]).then(function(r){ if(r) App.toast('Deck gespeichert ✓'); });
+      var o = $('#edo', box).value, cols = App.checkedColors(box, 'ecol');
+      App.cmdVerify([$('#edc', box).value, $('#edc2', box).value]).then(function(c){
+        if(!c) return;
+        var data = {id:id, owner:o, name:name, commander:App.cmdJoin(c[0], c[1]), colors:cols};
+        App.modal.close();
+        App.save('updateDeck', [App.PIN, data]).then(function(r){ if(r) App.toast('Deck gespeichert ✓'); });
+      });
     };
   };
   App.deleteDeck = function(id){

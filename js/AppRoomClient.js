@@ -465,8 +465,8 @@
       opp.map(function(j, x){
         var p = v.p[j], mx = 0;
         Object.keys(p.cmd || {}).forEach(function(s){ if(p.cmd[s] > mx) mx = p.cmd[s]; });
-        var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" : '';
-        return '<div class="rco' + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
+        var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" + (p.art2 ? "--a2:url('" + p.art2.replace(/'/g, '%27') + "');" : '') : '';
+        return '<div class="rco' + (p.art2 ? ' pp' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '"><div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
           App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' ' + App.ic('crown') : '') + (v.ini === j ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + ((v.con || {})[j] ? ' ' + App.ic('phone') : '') + '</div>' +
           (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + ' ' + grl(v, j) + '</span>' : '') +
@@ -502,8 +502,8 @@
     } else if(isNext){
       band = '<button type="button" class="rcband sec" data-rcx="next"><b>' + App.ic('play') + ' Ich bin dran</b><small>' + esc(v.p[v.act].n) + ' ist noch am Zug</small></button>';
     }
-    var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" : '';
-    h += '<div class="rcme' + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '"><div class="sh"></div>' +
+    var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" + (me.art2 ? ";--a2:url('" + me.art2.replace(/'/g, '%27') + "')" : '') : '';
+    h += '<div class="rcme' + (me.art2 ? ' pp' : '') + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '"><div class="sh"></div>' +
       '<div class="rcpad m" data-rcl="-1"><i>−</i></div><div class="rcpad p" data-rcl="1"><i>+</i></div>' +
       '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' ' + App.ic('crown') : '') + (v.ini === RC.seat ? ' ' + App.ic('map') : '') + (me.safe ? ' ' + App.ic('shield') : '') +
       (grl(v, RC.seat) ? ' <button type="button" class="rcgrl me" data-rcx="salt">' + App.ic('salt','cur') + ' ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +

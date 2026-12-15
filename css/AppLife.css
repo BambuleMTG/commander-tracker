@@ -210,3 +210,8 @@
   #life .lstamp.row,.rcstamp.row{flex-direction:row;gap:16px}
   .lstamp.row.rg .sw,.rcstamp.row.rg .sw{margin-top:0;margin-left:calc(var(--fs) * .5)}
   .row .sw .shk{left:calc(var(--fs) * -.35);bottom:55%}
+
+  /* Partner / Background: zweites Commander-Bild, diagonal geteilt */
+  #life .lr.pp::before,.rco.pp::before,.rcme.pp::before{content:'';position:absolute;inset:0;background:var(--a2) center 30% / cover no-repeat;clip-path:polygon(58% 0,100% 0,100% 100%,42% 100%)}
+  #life .lr.pp .sh::before,.rco.pp .sh::before,.rcme.pp .sh::before{content:'';position:absolute;inset:0;background:rgba(255,255,255,.9);clip-path:polygon(57.6% 0,58.4% 0,42.4% 100%,41.6% 100%)}
+  input.cmdok{border-color:#30d158!important} input.cmdbad{border-color:#ff453a!important}

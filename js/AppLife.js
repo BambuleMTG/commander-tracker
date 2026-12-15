@@ -24,7 +24,8 @@
   function isAct(i){ var G = LF.G, p = G.p[i]; return i === G.act && !p.out && !G.win && !G.pauseAt; }
   function cls(i){
     var p = LF.G.p[i], k = Object.keys(p.vis || {}).length;
-    return 'lr' + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') + (k ? ' hasc' : '') +
+    var dk = App.deck(p.deck);
+    return 'lr' + (dk ? App.ppCls(dk.Commander) : '') + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') + (k ? ' hasc' : '') +
       (FLASH.i === i && Date.now() < FLASH.until ? ' flash' : '');
   }
   function stage(){
@@ -222,7 +223,7 @@
     var h = '<div class="lgrid" style="grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr));grid-template-rows:' + L.rows.join(' ') + '">';
     G.p.forEach(function(p, i){
       var ps = L.pos[posOf(i, n)], d = App.deck(p.deck);
-      var bg = (d && d.Commander) ? "background-image:url('" + App.artUrl(d.Commander).replace(/'/g, '%27') + "')" : '';
+      var bg = d && d.Commander ? App.artStyle(d.Commander) : '';
       h += '<div class="lt" data-i="' + i + '" data-rot="' + ps.rot + '" style="grid-row:' + ps.r + ';grid-column:' + ps.c + '">' +
         '<div class="' + cls(i) + '" style="' + esc(bg) + '"><div class="sh"></div>' +
         '<div class="lpad m" data-lp="' + i + '" data-d="-1"><i>−</i></div><div class="lpad p" data-lp="' + i + '" data-d="1"><i>+</i></div>' +

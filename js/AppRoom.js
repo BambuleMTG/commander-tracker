@@ -48,7 +48,7 @@
       ia:(G.ia || []).slice(-40).map(function(e){ return [e.f, e.t, e.k, e.id]; }),
       p:G.p.map(function(p, i){
         var d = App.deck(p.deck);
-        return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', life:p.life,
+        return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', art2:(d && App.cmdParts(d.Commander)[1]) ? App.artUrl(App.cmdParts(d.Commander)[1]) : '', life:p.life,
           poi:p.poi || 0, tax:p.tax || 0, en:p.en || 0, exp:p.exp || 0, rad:p.rad || 0, cmd:p.cmd || {},
           out:p.out || null, why:p.why || '', k:p.killer || '', safe:!!p.safe, src:LF.sources(i)};
       })};

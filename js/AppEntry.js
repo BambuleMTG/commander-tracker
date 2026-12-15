@@ -350,19 +350,23 @@
       '<button type="button" class="btn" data-es="create" style="width:100%">Anlegen und wählen</button>' +
       '<div class="hint" style="margin-top:10px">Die Deckliste kannst du später im Tab „Decks“ hochladen.</div>', {key:'enew'});
     App.bindColorPreview(box, 'encol', $('#enprev', box));
+    App.cmdBind(box, ['endc', 'endc2']);
     setTimeout(function(){ var i = $('#endn'); if(i) i.focus(); }, 60);
   }
   function createDeck(){
     var box = App.sheet.box(), name = $('#endn', box).value.trim();
     if(!name) return App.toast('Deckname ist Pflicht');
-    var c = CUR, id = u.newId();
-    var data = {id:id, owner:c.n, name:name, commander:App.cmdJoin($('#endc', box).value, $('#endc2', box).value), colors:App.checkedColors(box, 'encol')};
-    App.sheet.close();
-    App.save('addDeck', [data]).then(function(d){
+    var c = CUR, id = u.newId(), cols = App.checkedColors(box, 'encol');
+    App.cmdVerify([$('#endc', box).value, $('#endc2', box).value]).then(function(cm){
+      if(!cm) return;
+      var data = {id:id, owner:c.n, name:name, commander:App.cmdJoin(cm[0], cm[1]), colors:cols};
+      App.sheet.close();
+      return App.save('addDeck', [data]).then(function(d){
       if(!d) return;
       var s = c.st.seats[idx(c.st, c.n)]; if(s) s.d = id;
       c.rr();
       App.toast('Deck „' + name + '“ angelegt ✓');
+      });
     });
   }
 
