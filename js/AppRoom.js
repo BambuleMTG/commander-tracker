@@ -200,6 +200,15 @@
   App.on('lifeTurn', function(){ if(RM) push(); });
   App.on('lifeEnded', function(){ if(RM){ RM.stop = true; save(); push(); } });
   document.addEventListener('visibilitychange', function(){ if(RM && document.visibilityState === 'visible'){ push(); listen(); } });
+  /* Offene Lobby unter lobbies/{CODE} melden (für das Banner auf den anderen Handys), beim Spielstart wieder entfernen */
+  var LOB = '';
+  function lobbySync(){
+    var want = active() && LF.G && LF.G.lobby ? RM.code : '';
+    if(want === LOB) return;
+    if(LOB) R.lobby(LOB, null);
+    LOB = want;
+    if(want) R.lobby(want, {p:names(), h:(App.me && App.me()) || ''});
+  }
   /* Jede Sekunde: Herzschlag, Abo prüfen, "verbunden"-Anzeige aktualisieren */
-  setInterval(function(){ if(RM){ push(); listen(); if(process()) push(); } else listen(); }, 1000);
+  setInterval(function(){ if(RM){ push(); listen(); if(process()) push(); } else listen(); lobbySync(); }, 1000);
 })();

@@ -158,7 +158,20 @@
     i.oninput = function(){ var c = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); if(c !== i.value) i.value = c; if(c.length === 4) peek(); };
     if(pref && pref.length === 4) peek();
   }
-  App.joinGame = function(){ join(); };
+  App.joinGame = function(code){ join(typeof code === 'string' ? code : ''); };
+  /* Raum, mit dem dieses Handy gerade in einem laufenden Spiel verbunden ist ('' nach Spielende) */
+  App.joinGame.code = function(){ return RC && !RC.gone && !(RC.st && RC.st.ended) ? RC.code : ''; };
+  /* Direkt als „name“ beitreten (Lobby-Banner); klappt das nicht, öffnet sich die normale Auswahl */
+  App.joinGame.as = function(code, name){
+    App.busy(true, 'Verbinde …');
+    R.peek(code).then(function(r){
+      App.busy(false);
+      var p = r && r.s && !r.s.ended && r.s.p ? r.s.p : [], i = -1;
+      p.forEach(function(x, k){ if(x.n === name) i = k; });
+      if(i >= 0 && !(r.s.con || {})[i]) return start(code, i, name);
+      join(code);
+    }, function(){ App.busy(false); join(code); });
+  };
 
   /* ---------- QR-Code scannen: BarcodeDetector (Android/Chrome), sonst jsQR (wird nur dann geladen) ---------- */
   var SCAN = null;

@@ -541,6 +541,9 @@
     db.ref('rooms').orderByChild('c').endAt(App.rooms.now() - ROOM_TTL).once('value').then(function(s){
       s.forEach(function(c){ c.ref.remove().catch(function(){}); });
     }).catch(function(){});
+    db.ref('lobbies').orderByChild('c').endAt(App.rooms.now() - 3 * 3600000).once('value').then(function(s){
+      s.forEach(function(c){ c.ref.remove().catch(function(){}); });
+    }).catch(function(){});
   }
   App.rooms = {
     now:function(){ info(); return Date.now() + OFF; },
@@ -581,6 +584,23 @@
     },
     send:function(code, seat, dev, json){
       return rref(code, 'q/' + seat).set({dev:dev, ts:TS(), a:json}).catch(function(e){ throw nice(e); });
+    },
+    /* Offene Lobbys: lobbies/{CODE} = {c, p:"Name|Name", h:Ersteller}; o = null entfernt den Eintrag */
+    lobby:function(code, o){
+      var r = db.ref('lobbies/' + code);
+      return (o ? r.set({c:TS(), p:o.p, h:o.h || ''}) : r.remove()).catch(function(){});
+    },
+    /* cb({CODE:{c, p, h}}) mit allen Lobbys der letzten 3 Stunden, live */
+    watchLobbies:function(cb){
+      info();
+      var q = db.ref('lobbies').orderByChild('c').startAt(App.rooms.now() - 3 * 3600000);
+      var f = q.on('value', function(x){ cb(x.val() || {}); }, function(){ cb({}); });
+      return function(){ q.off('value', f); };
+    },
+    /* cb(ts) = letzter Herzschlag des Anzeige-Geräts (0 = Raum weg) */
+    watchBeat:function(code, cb){
+      var r = rref(code, 's/ts'), f = r.on('value', function(x){ cb(Number(x.val()) || 0); }, function(){ cb(0); });
+      return function(){ r.off('value', f); };
     },
     online:function(f){
       info(); ONL.f.push(f);

@@ -199,6 +199,18 @@ await yes('Gast löscht abgelaufenen Raum (> 6 h)', async () => {
 await yes('Aufräum-Abfrage alter Räume', () => who.gast().ref('rooms').orderByChild('c').endAt(Date.now() - 21600000).once('value'));
 await yes('Admin löscht laufenden Raum', () => withRoom(who.admin(), { 'rooms/AB23': null }));
 
+console.log('\nLobbys (Banner)');
+const lob = (over = {}) => Object.assign({ c: TSV, p: 'Joel|Nino|Gil', h: 'Joel' }, over);
+await yes('Anzeige-Gerät meldet Lobby', () => withRoom(who.gast(), { 'lobbies/AB23': lob() }));
+await yes('Lobby ohne Ersteller', () => withRoom(who.gast(), { 'lobbies/AB23': lob({ h: null }) }));
+await no('Lobby ohne Raum', () => up(who.gast(), { 'lobbies/ZZ99': lob() }));
+await no('Lobby mit falscher Zeit', () => withRoom(who.gast(), { 'lobbies/AB23': lob({ c: Date.now() - 5000 }) }));
+await no('Lobby ohne Spieler', () => withRoom(who.gast(), { 'lobbies/AB23': lob({ p: '' }) }));
+await no('Lobby mit Zusatzfeld', () => withRoom(who.gast(), { 'lobbies/AB23': lob({ x: 1 }) }));
+await no('Lobby mit ungültigem Code', () => up(who.gast(), { 'lobbies/ab1': lob() }));
+await yes('Lobby entfernen (Spielstart)', async () => { await withRoom(who.gast(), { 'lobbies/AB23': lob() }); return up(who.gast(), { 'lobbies/AB23': null }); });
+await yes('Lobbys abfragen', () => who.gast().ref('lobbies').orderByChild('c').startAt(Date.now() - 10800000).once('value'));
+
 console.log('\nSonstiges');
 await no('Gast schreibt meta', () => up(who.gast(), { 'meta/schema': 2 }));
 await no('Gast schreibt unbekannten Bereich', () => up(who.gast(), { 'hack/x': 1 }));

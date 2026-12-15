@@ -159,6 +159,19 @@
       }
     },
 
+    "lobbies": {
+      ".read": true,
+      ".indexOn": ["c"],
+      "$code": {
+        ".write": true,
+        ".validate": "$code.matches(/^[A-Z2-9]{4}$/) && newData.hasChildren(['c', 'p']) && root.child('rooms').child($code).exists()",
+        "c": { ".validate": "newData.val() === now" },
+        "p": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 400" },
+        "h": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "$other": { ".validate": false }
+      }
+    },
+
     "rooms": {
       ".read": true,
       ".indexOn": ["c"],

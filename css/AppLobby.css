@@ -1,0 +1,18 @@
+/* Lobby-Banner (AppLobby.js): schwebt unter der Kopfzeile, auch über dem Ende-Bildschirm der Handy-Ansicht (#rmc 33), unter Fenstern (35+) */
+#lobban{position:fixed;left:50%;z-index:34;width:min(560px,calc(100vw - 20px));display:none;align-items:center;gap:10px;
+  padding:10px 10px 10px 12px;border-radius:16px;background:color-mix(in srgb,var(--card) 92%,transparent);
+  border:1px solid var(--acc);box-shadow:0 0 0 1px var(--glow),0 0 24px var(--glow),0 10px 30px rgba(0,0,0,.5);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transform:translateX(-50%)}
+#lobban.on{display:flex;animation:lbin .35s cubic-bezier(.2,.9,.3,1.2)}
+#lobban .lbi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--acc);
+  background:var(--acc-t);animation:lbpulse 1.6s ease-in-out infinite}
+#lobban .lbi .gi{width:20px;height:20px}
+#lobban .lbt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+#lobban .lbt b{font-family:var(--fd),sans-serif;font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobban .lbt small{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobban .lbgo{flex:none;padding:0 14px;height:38px;white-space:nowrap}
+#lobban .lbx{flex:none;width:30px;height:30px;border:0;background:none;color:var(--mut);font-size:16px;cursor:pointer;border-radius:50%}
+#lobban .lbx:hover{background:var(--fill);color:var(--txt)}
+@keyframes lbin{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes lbpulse{0%,100%{box-shadow:0 0 0 0 var(--glow)}50%{box-shadow:0 0 0 7px transparent}}
+@media (prefers-reduced-motion:reduce){ #lobban.on,#lobban .lbi{animation:none} }
