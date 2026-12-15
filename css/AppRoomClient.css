@@ -150,6 +150,9 @@
   .rcpick .rco.psel{outline-width:4px;box-shadow:inset 0 0 0 100vmax rgba(255,138,61,.28)}
   .rcwho{white-space:nowrap;font-size:17px} .rcwho span{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .rcwho button{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:5px} .rcwho button{margin-left:auto}
+  .rcno.on{background:#ff3bd4;color:#111;animation:rcpulsm 1.2s ease-in-out infinite} .rcno.on small{opacity:.8}
+  @keyframes rcpulsm{50%{box-shadow:0 0 26px rgba(255,59,212,.7)}}
+  .rcno.on b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .rcrg.on{background:#ff8a3d;color:#111;animation:rcpulse 1.2s ease-in-out infinite} .rcrg.on small{opacity:.8}
   @keyframes rcpulse{50%{box-shadow:0 0 26px rgba(255,138,61,.7)}}
-  @media (prefers-reduced-motion:reduce){ .rcrg.on{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .rcrg.on,.rcno.on{animation:none} }

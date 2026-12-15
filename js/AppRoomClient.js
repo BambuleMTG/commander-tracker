@@ -26,8 +26,9 @@
   function grl(v, j){ return (v.ia || []).filter(function(e){ return e[2] === 'grl' && e[1] === j; }).length; }
   function nein(){
     var v = view();
-    if(v.act === RC.seat || !v.p[v.act] || v.p[v.act].out) return pickStart('ctr');   /* im eigenen Zug: Ziel wählen */
-    sendIa('ctr', v.act);
+    /* 1. Tipp: Ziel wählen (Gegner antippen); 2. Tipp auf NEIN! = Spieler am Zug */
+    if(RC.pick === 'ctr' && v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out){ pickEnd(); return sendIa('ctr', v.act); }
+    pickStart('ctr');
   }
   function sendIa(k, to){ act({t:k, to:to}); vibr(40); }
   /* Antippen der eigenen Salz-Anzeige: wegen wem bin ich salzig? */
@@ -92,7 +93,7 @@
     if(App.store.get('ct_iaintro') || App.sheet.isOpen()) return;
     App.store.set('ct_iaintro', '1');
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
-      '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
+      '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Danach den Spieler antippen, den du counterst, oder <b>NEIN! nochmals</b> für den Spieler am Zug.</p></div>' +
       '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, oder <b>SALZ nochmals</b> für alle Gegner, z. B. bei einem Wipe.</p></div>' +
       '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
       '<div class="hint">Wer wegen dir salzig ist und dich später rausnimmt: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
@@ -519,12 +520,13 @@
       (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
       '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">' + App.ic('swords') + '</button>' +
       '<button type="button" class="rcb r" data-rcx="menu" aria-label="Mehr">⋯</button>' + band + '</div>';
-    if(!me.out && !v.win && RC.pick === 'grl'){   /* SALZ nochmals = alle Gegner (Wipe) */
+    var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
+    if(!me.out && !v.win && RC.pick === 'ctr' && tgt){   /* NEIN! nochmals = Spieler am Zug */
+      h += '<div class="rcact"><button type="button" class="rcno on" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN! → ' + esc(tgt) + '</b><small>Nochmals tippen = Spieler am Zug</small></button></div>';
+    } else if(!me.out && !v.win && RC.pick === 'grl'){   /* SALZ nochmals = alle Gegner (Wipe) */
       h += '<div class="rcact"><button type="button" class="rcrg on" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ AN ALLE</b><small>Nochmals tippen, z. B. bei einem Wipe</small></button></div>';
     } else if(!me.out && !v.win && !RC.pick){
-      var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
-      h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>' +
-        (tgt ? 'Ich countere → <strong>' + esc(tgt) + '</strong>' : 'Ich countere …') + '</small></button>' +
+      h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>Ich countere …</small></button>' +
         '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ</b><small>Ich habe was zerstört</small></button></div>';
     }
     return h + (me.out || v.win ? '' : '<div class="rchint">' + App.ic('burst') + ' Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
