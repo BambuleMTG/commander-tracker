@@ -345,6 +345,7 @@
     var box = App.sheet.open('<h2>Neues Deck für ' + esc(CUR.n) + '</h2>' +
       '<div class="form-row"><input id="endn" placeholder="Deckname" style="width:100%" autocomplete="off"></div>' +
       '<div class="form-row"><input id="endc" placeholder="Commander (engl. Name, für Bild)" style="width:100%" autocomplete="off"></div>' +
+      '<div class="form-row"><input id="endc2" placeholder="Partner / Background (optional)" style="width:100%" autocomplete="off"></div>' +
       '<div class="form form-row">' + App.colorBoxes('encol') + '<b id="enprev" class="mut"></b></div>' +
       '<button type="button" class="btn" data-es="create" style="width:100%">Anlegen und wählen</button>' +
       '<div class="hint" style="margin-top:10px">Die Deckliste kannst du später im Tab „Decks“ hochladen.</div>', {key:'enew'});
@@ -355,7 +356,7 @@
     var box = App.sheet.box(), name = $('#endn', box).value.trim();
     if(!name) return App.toast('Deckname ist Pflicht');
     var c = CUR, id = u.newId();
-    var data = {id:id, owner:c.n, name:name, commander:$('#endc', box).value.trim(), colors:App.checkedColors(box, 'encol')};
+    var data = {id:id, owner:c.n, name:name, commander:App.cmdJoin($('#endc', box).value, $('#endc2', box).value), colors:App.checkedColors(box, 'encol')};
     App.sheet.close();
     App.save('addDeck', [data]).then(function(d){
       if(!d) return;

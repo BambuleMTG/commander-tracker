@@ -21,6 +21,8 @@
     return n ? '<span class="bk b' + n + '" title="Bracket ' + n + ' – ' + esc(C.BNAME[n] || '') + '">B' + n + '</span>' : '';
   };
   App.cmdShort = function(s){ var p = String(s || '').split(' & '); return p.length > 2 ? p[0] : String(s || ''); };
+  App.cmdJoin = function(a, b){ a = String(a || '').trim(); b = String(b || '').trim(); return b ? (a ? a + ' & ' + b : b) : a; };
+  App.cmdSplit = function(s){ var p = String(s || '').split(' & '); return [p[0] || '', p.slice(1).join(' & ')]; };
   App.colorBoxes = function(cls, cur){
     return C.COLORS.map(function(c){
       return '<label class="c"><input type="checkbox" class="' + cls + '" value="' + c + '"' +
@@ -197,6 +199,7 @@
       '<select id="do"><option value="">Besitzer …</option>' + opts + '</select>' +
       '<input id="dn" placeholder="Deckname" autocomplete="off">' +
       '<input id="dc" placeholder="Commander (engl. Name, für Bild)" style="min-width:220px" autocomplete="off">' +
+      '<input id="dc2" placeholder="Partner / Background (optional)" style="min-width:220px" autocomplete="off">' +
       App.colorBoxes('dcol') + '<b id="dcprev" class="mut"></b>' +
       '<button type="button" class="btn" data-dk="add">Hinzufügen</button></div>' +
       '<div class="hint" style="margin:10px 0 0">Eine Deckliste kannst du danach hochladen. Farben und Commander werden daraus übernommen.</div></div>';
@@ -228,14 +231,15 @@
   function add(){
     var box = $('#dadd'), owner = $('#do').value, name = $('#dn').value.trim();
     if(!owner || !name) return App.toast('Besitzer und Deckname sind Pflicht');
-    App.save('addDeck', [{id:u.newId(), owner:owner, name:name, commander:$('#dc').value.trim(), colors:App.checkedColors(box, 'dcol')}])
+    App.save('addDeck', [{id:u.newId(), owner:owner, name:name, commander:App.cmdJoin($('#dc').value, $('#dc2').value), colors:App.checkedColors(box, 'dcol')}])
       .then(function(d){ if(d){ App.toast('Deck „' + name + '“ angelegt ✓'); ADD = false; } });
   }
   App.editDeck = function(id){
     var d = App.deck(id); if(!d) return;
     var owners = App.D.players.map(function(p){ return '<option' + (p.Name === d.Owner ? ' selected' : '') + '>' + esc(p.Name) + '</option>'; }).join('');
     var box = App.modal.open('<h2>Deck bearbeiten</h2><div class="form form-row"><select id="edo">' + owners + '</select>' +
-      '<input id="edn" placeholder="Deckname" value="' + esc(d.Name) + '"><input id="edc" placeholder="Commander (engl. Name)" value="' + esc(d.Commander) + '">' +
+      '<input id="edn" placeholder="Deckname" value="' + esc(d.Name) + '"><input id="edc" placeholder="Commander (engl. Name)" value="' + esc(App.cmdSplit(d.Commander)[0]) + '">' +
+      '<input id="edc2" placeholder="Partner / Background (optional)" value="' + esc(App.cmdSplit(d.Commander)[1]) + '">' +
       App.colorBoxes('ecol', d.Colors) + '<b id="ecprev" class="mut"></b></div>' +
       '<div class="form"><button type="button" class="btn" id="edok">Speichern</button><button type="button" class="btn sec" id="edno">Abbrechen</button></div>');
     App.bindColorPreview(box, 'ecol', $('#ecprev', box));
@@ -243,7 +247,7 @@
     $('#edok', box).onclick = function(){
       var name = $('#edn', box).value.trim();
       if(!name) return App.toast('Deckname ist Pflicht');
-      var data = {id:id, owner:$('#edo', box).value, name:name, commander:$('#edc', box).value.trim(), colors:App.checkedColors(box, 'ecol')};
+      var data = {id:id, owner:$('#edo', box).value, name:name, commander:App.cmdJoin($('#edc', box).value, $('#edc2', box).value), colors:App.checkedColors(box, 'ecol')};
       App.modal.close();
       App.save('updateDeck', [App.PIN, data]).then(function(r){ if(r) App.toast('Deck gespeichert ✓'); });
     };
