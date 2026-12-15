@@ -40,15 +40,16 @@
     }).join('') : '<div class="empty">Noch nichts.</div>') + '<div class="hint">Nimmst du einen davon raus: ' + App.ic('swords','ky') + ' Rache ist süss!</div>', {key:'rc-salt'});
   }
   function pickStart(k){
-    RC.pick = k; RC.sel = {}; RC.html = ''; paint();
-    clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, k === 'grl' ? 20000 : 8000);
+    RC.pick = k; RC.html = ''; paint();
+    clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, 8000);
   }
-  function pickEnd(){ if(!RC) return; clearTimeout(RC.pickT); RC.pick = null; RC.sel = null; RC.html = ''; paint(); }
-  /* Salz: alle gewählten Betroffenen bekommen Salz */
-  function pickDone(){
-    var sel = RC.sel || {}, js = Object.keys(sel).filter(function(j){ return sel[j]; });
+  function pickEnd(){ if(!RC) return; clearTimeout(RC.pickT); RC.pick = null; RC.html = ''; paint(); }
+  /* Salz auf alle Gegner (z. B. Wipe) */
+  function pickAll(){
+    var v = view(), js = [];
+    v.p.forEach(function(p, j){ if(j !== RC.seat && !p.out) js.push(j); });
     pickEnd();
-    js.forEach(function(j){ sendIa('grl', +j); });
+    js.forEach(function(j){ sendIa('grl', j); });
   }
   /* Antippen eines Gegners im Auswahl-Modus = Ziel */
   document.addEventListener('click', function(e){
@@ -57,10 +58,6 @@
     var j = +o.getAttribute('data-oi'), v = view();
     if(!v.p[j] || v.p[j].out) return;
     e.stopPropagation();
-    if(RC.pick === 'grl'){   /* Mehrfachauswahl: an-/abwählen */
-      RC.sel[j] = !RC.sel[j]; clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, 20000);
-      RC.html = ''; paint(); return;
-    }
     var k = RC.pick; pickEnd(); sendIa(k, j);
   }, true);
   function iaCheck(){
@@ -96,7 +93,7 @@
     App.store.set('ct_iaintro', '1');
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
-      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach die <b>betroffenen Spieler</b> antippen (mehrere möglich) und „Salz streuen“.</p></div>' +
+      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, oder „Alle Gegner“, z. B. bei einem Wipe.</p></div>' +
       '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
       '<div class="hint">Wer wegen dir salzig ist und dich später rausnimmt: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
@@ -465,9 +462,9 @@
 
     if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">' + App.ic('pause') + '</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
       '<button type="button" class="btn" data-rcx="resume">' + App.ic('play','cur') + ' Weiter</button></div>';
-    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? App.ic('salt','cur') + ' Wen hast du getroffen?' : App.ic('nein','cur') + ' Wen counterst du?') + '</span>' +
-      (RC.pick === 'grl' ? '<button type="button" data-rcx="pickok" class="go">Salz streuen</button>' : '') +
-      '<button type="button" data-rcx="pickx">Abbrechen</button></div>';
+    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? App.ic('salt','cur') + ' Wen getroffen?' : App.ic('nein','cur') + ' Wen counterst du?') + '</span>' +
+      (RC.pick === 'grl' ? '<button type="button" data-rcx="pickall" class="go">' + App.ic('target','cur') + ' Alle</button>' : '') +
+      '<button type="button" data-rcx="pickx" aria-label="Abbrechen">✕</button></div>';
     /* Gegner ohne Luecken verteilen */
     var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
     var rows = ROWS[opp.length] || [opp.length], Lc = rows.reduce(function(a, b){ return a * b / gcd(a, b); }, 1), span = [];
@@ -477,7 +474,7 @@
         var p = v.p[j], mx = 0;
         Object.keys(p.cmd || {}).forEach(function(s){ if(p.cmd[s] > mx) mx = p.cmd[s]; });
         var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" + (p.art2 ? "--a2:url('" + p.art2.replace(/'/g, '%27') + "');" : '') : '';
-        return '<div class="rco' + (p.art2 ? ' pp' : '') + (RC.sel && RC.sel[j] ? ' psel' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
+        return '<div class="rco' + (p.art2 ? ' pp' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '">' + App.ppImgs(p.art, p.art2) + '<div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
           App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' ' + App.ic('crown') : '') + (v.ini === j ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + ((v.con || {})[j] ? ' ' + App.ic('phone') : '') + '</div>' +
           (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + ' ' + grl(v, j) + '</span>' : '') +
@@ -819,7 +816,7 @@
       if(x === 'ctr') return nein();
       if(x === 'grl') return pickStart('grl');
       if(x === 'pickx') return pickEnd();
-      if(x === 'pickok') return pickDone();
+      if(x === 'pickall') return pickAll();
       if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();
       if(x === 'cmd') return cmdSheet();
