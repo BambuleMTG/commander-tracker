@@ -1,5 +1,5 @@
 /* Service Worker: macht die App installierbar und startet sie schneller.
-   - Seite (index.html): zuerst Netz, ohne Netz die gespeicherte Version
+   - Seite (index.html): zuerst Netz (immer frisch, ohne Browser-Zwischenspeicher), ohne Netz die gespeicherte Version
    - js/css/icons und Firebase-SDK: aus dem Speicher (Dateien tragen ?v=N, neue Version = neue Adresse)
    - Daten (Firebase, Scryfall, Helfer) laufen nie über den Speicher */
 var CACHE = 'ct-1';
@@ -32,7 +32,8 @@ self.addEventListener('fetch', function(e){
   var u = new URL(req.url), same = u.origin === self.location.origin;
 
   if(req.mode === 'navigate'){
-    e.respondWith(fetch(req).then(function(res){
+    /* no-cache: immer beim Server nachfragen (GitHub Pages erlaubt sonst 10 Min. alte Startseiten → Updates kämen verspätet) */
+    e.respondWith(fetch(req.url, {cache:'no-cache', credentials:'same-origin'}).then(function(res){
       if(res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put('./', copy); }); }
       return res;
     }).catch(function(){ return caches.match('./'); }));
