@@ -54,22 +54,28 @@
       }).join('') : '') + '</table></div>';
   }
   function list(r){
-    var rest = r.slice(1);
-    if(!rest.length) return r.length ? '' : '<div class="card"><div class="empty">Noch keine Spiele eingetragen.</div></div>';
-    return '<div class="card"><h2>Verfolger</h2>' + (rest.map(function(e, k){
-      var i = k + 1, n = e[0], v = e[1], wr = v.wins / v.games, ex = v.exp / v.games;
+    if(!r.length) return '<div class="card"><div class="empty">Noch keine Spiele eingetragen.</div></div>';
+    var n0 = r[0][0];
+    return '<div class="card rlist"><div class="mr top' + (open[n0] ? ' open' : '') + '" data-mr="' + esc(n0) + '">' + hero(r, true) + det(n0, r[0][1]) + '</div>' +
+      (r.slice(1).map(function(e, k){
+      var i = k + 1, n = e[0], v = e[1], wr = v.wins / v.games;
       return '<div class="mr' + (open[n] ? ' open' : '') + '" data-mr="' + esc(n) + '"><div class="mrh"><span class="mrk r' + (i + 1) + '">' + (i + 1) + '</span>' +
         '<div class="mrn"><b>' + App.avatar(n, 'xs') + esc(n) + '</b>' +
         '<small>' + u.pct(wr) + ' Siege · ' + v.games + (v.games === 1 ? ' Spiel' : ' Spiele') + '</small><div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
         '<div class="mre"><b>' + Math.round(v.elo) + '</b><small>Elo</small></div><span class="chev">›</span></div>' +
-        '<div class="mrd"><div><span>Siege</span><br><b>' + v.wins + '</b></div>' +
-        '<div><span>Platz-Score</span><br><b>' + App.score(v) + '</b></div>' +
-        '<div><span>Erwartet</span><br><b>' + u.pct(ex) + '</b></div>' +
-        '<div><span>Δ zur Erwartung</span><br><b class="' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</b></div>' +
-        '<div class="full"><button type="button" class="btn sec" data-prof="' + esc(n) + '" style="width:100%">' + App.ic('user','cur') + ' Profil von ' + esc(n) + ' ansehen</button></div>' +
-        '<div class="full mut" style="font-size:12px">Erwartet = Siegquote bei gleich starken Spielern (z. B. 25 % im 4er). ' +
-        'Platz-Score: 100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert.</div></div></div>';
-    }).join('') || '<div class="empty">Noch keine Spiele eingetragen.</div>') + '</div>';
+        det(n, v) + '</div>';
+    }).join('')) + '</div>';
+  }
+  /* Ausklappbare Kennzahlen (Erster und Verfolger gleich) */
+  function det(n, v){
+    var wr = v.wins / v.games, ex = v.exp / v.games;
+    return '<div class="mrd"><div><span>Siege</span><br><b>' + v.wins + '</b></div>' +
+      '<div><span>Platz-Score</span><br><b>' + App.score(v) + '</b></div>' +
+      '<div><span>Erwartet</span><br><b>' + u.pct(ex) + '</b></div>' +
+      '<div><span>Δ zur Erwartung</span><br><b class="' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</b></div>' +
+      '<div class="full"><button type="button" class="btn sec" data-prof="' + esc(n) + '" style="width:100%">' + App.ic('user','cur') + ' Profil von ' + esc(n) + ' ansehen</button></div>' +
+      '<div class="full mut" style="font-size:12px">Erwartet = Siegquote bei gleich starken Spielern (z. B. 25 % im 4er). ' +
+      'Platz-Score: 100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert.</div></div>';
   }
   /* Spitzenreiter mit dem Bild seines meistgespielten Decks */
   function favDeck(n){
@@ -78,11 +84,11 @@
     Object.keys(c).forEach(function(id){ if(!best || c[id] > c[best]) best = id; });
     return best ? App.deck(best) : null;
   }
-  function hero(r){
+  function hero(r, fold){
     if(!r.length) return '';
     var n = r[0][0], v = r[0][1], d = favDeck(n), art = d && d.Commander ? App.artUrl(d.Commander) : '';
-    return '<div class="hero" data-prof="' + esc(n) + '"' + (art ? ' style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"' : '') + '>' +
-      '<div class="hsh"></div><div class="hin2"><div class="htag">#1 · Spitzenreiter</div>' +
+    return '<div class="hero' + (fold ? ' mrh' : '') + '"' + (fold ? '' : ' data-prof="' + esc(n) + '"') + (art ? ' style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"' : '') + '>' +
+      '<div class="hsh"></div>' + (fold ? '<span class="chev">›</span>' : '') + '<div class="hin2"><div class="htag">#1 · Spitzenreiter</div>' +
       '<div class="hrow">' + App.avatar(n, 'lg') + '<div class="hname"><b>' + esc(n) + '</b><small>' + (d ? esc(d.Name) : '') + '</small></div></div>' +
       '<div class="hstats"><div><b>' + Math.round(v.elo) + '</b><span>Elo</span></div><div><b>' + u.pct(v.wins / v.games) + '</b><span>Siegquote</span></div>' +
       '<div><b>' + v.games + '</b><span>Spiele</span></div><div class="hform">' + App.form(v.form) + '</div></div></div></div>';
@@ -96,7 +102,7 @@
   function render(sec){
     if(range === null) range = App.mobile() ? 20 : 0;
     var rk = ranked(), r = rk.r;
-    sec.innerHTML = '<div class="dashgrid"><div>' + hero(r) + (App.mobile() ? list(r) + newbies(rk.nw) : table(r, rk.nw)) + '</div><div>' + chartCard() + '</div></div>' + stats();
+    sec.innerHTML = '<div class="dashgrid"><div>' + (App.mobile() ? list(r) + newbies(rk.nw) : hero(r) + table(r, rk.nw)) + '</div><div>' + chartCard() + '</div></div>' + stats();
     draw();
   }
 

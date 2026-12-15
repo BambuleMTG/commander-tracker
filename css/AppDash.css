@@ -46,3 +46,7 @@
   .eleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:10px}
   .eleg button{background:none;border:0;padding:4px 2px;cursor:pointer;font:inherit;font-size:14px;transition:opacity .2s}
   .eleg button.off{opacity:.3}
+  /* Handy: Erster sitzt oben in der Karte "Rangliste", direkt über Platz 2, und klappt wie die anderen aus */
+  .rlist .mr.top .hero{display:block;padding:0;margin:0 0 4px;gap:0}
+  .rlist .mr.top .mrd{padding:12px 2px 14px}
+  .hero > .chev{position:absolute;top:8px;right:12px;z-index:1;color:#fff;font-size:24px;text-shadow:0 1px 4px rgba(0,0,0,.7)}
