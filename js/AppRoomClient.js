@@ -93,7 +93,7 @@
     App.store.set('ct_iaintro', '1');
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
-      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, oder „Alle Gegner“, z. B. bei einem Wipe.</p></div>' +
+      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, oder <b>SALZ nochmals</b> für alle Gegner, z. B. bei einem Wipe.</p></div>' +
       '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
       '<div class="hint">Wer wegen dir salzig ist und dich später rausnimmt: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
@@ -463,8 +463,7 @@
     if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">' + App.ic('pause') + '</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
       '<button type="button" class="btn" data-rcx="resume">' + App.ic('play','cur') + ' Weiter</button></div>';
     if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? App.ic('salt','cur') + ' Wen getroffen?' : App.ic('nein','cur') + ' Wen counterst du?') + '</span>' +
-      (RC.pick === 'grl' ? '<button type="button" data-rcx="pickall" class="go">' + App.ic('target','cur') + ' Alle</button>' : '') +
-      '<button type="button" data-rcx="pickx" aria-label="Abbrechen">✕</button></div>';
+            '<button type="button" data-rcx="pickx" aria-label="Abbrechen">✕</button></div>';
     /* Gegner ohne Luecken verteilen */
     var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
     var rows = ROWS[opp.length] || [opp.length], Lc = rows.reduce(function(a, b){ return a * b / gcd(a, b); }, 1), span = [];
@@ -520,7 +519,9 @@
       (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
       '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">' + App.ic('swords') + '</button>' +
       '<button type="button" class="rcb r" data-rcx="menu" aria-label="Mehr">⋯</button>' + band + '</div>';
-    if(!me.out && !v.win && !RC.pick){
+    if(!me.out && !v.win && RC.pick === 'grl'){   /* SALZ nochmals = alle Gegner (Wipe) */
+      h += '<div class="rcact"><button type="button" class="rcrg on" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ AN ALLE</b><small>Nochmals tippen, z. B. bei einem Wipe</small></button></div>';
+    } else if(!me.out && !v.win && !RC.pick){
       var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
       h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>' +
         (tgt ? 'Ich countere → <strong>' + esc(tgt) + '</strong>' : 'Ich countere …') + '</small></button>' +
@@ -814,10 +815,9 @@
       if(x === 'resume') return act({t:'resume'});
       if(x === 'salt') return saltSheet();
       if(x === 'ctr') return nein();
-      if(x === 'grl') return pickStart('grl');
+      if(x === 'grl') return RC.pick === 'grl' ? pickAll() : pickStart('grl');
       if(x === 'pickx') return pickEnd();
-      if(x === 'pickall') return pickAll();
-      if(x === 'dmg') return dmg(null, false);
+            if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();
       if(x === 'cmd') return cmdSheet();
       return;
