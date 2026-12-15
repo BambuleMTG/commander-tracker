@@ -30,6 +30,12 @@
     if(RC.pick === 'ctr' && v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out){ pickEnd(); return sendIa('ctr', v.act); }
     pickStart('ctr');
   }
+  /* SALZ: 1. Tipp = Ziel wählen (Gegner oder „Alle Gegner“); 2. Tipp = Spieler am Zug */
+  function salz(){
+    var v = view();
+    if(RC.pick === 'grl' && v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out){ pickEnd(); return sendIa('grl', v.act); }
+    pickStart('grl');
+  }
   function sendIa(k, to){ act({t:k, to:to}); vibr(40); }
   /* Antippen der eigenen Salz-Anzeige: wegen wem bin ich salzig? */
   function saltSheet(){
@@ -55,6 +61,7 @@
   /* Antippen eines Gegners im Auswahl-Modus = Ziel */
   document.addEventListener('click', function(e){
     if(!RC || !RC.pick || !e.target.closest) return;
+    if(RC.pick === 'grl' && e.target.closest('#rmc .rcall')){ e.stopPropagation(); return pickAll(); }   /* Salz an alle Gegner */
     var o = e.target.closest('#rmc .rco[data-oi]:not(.rcall)'); if(!o) return;
     var j = +o.getAttribute('data-oi'), v = view();
     if(!v.p[j] || v.p[j].out) return;
@@ -94,7 +101,7 @@
     App.store.set('ct_iaintro', '1');
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Danach den Spieler antippen, den du counterst, oder <b>NEIN! nochmals</b> für den Spieler am Zug.</p></div>' +
-      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, oder <b>SALZ nochmals</b> für alle Gegner, z. B. bei einem Wipe.</p></div>' +
+      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, <b>SALZ nochmals</b> für den Spieler am Zug oder „Alle Gegner“, z. B. bei einem Wipe.</p></div>' +
       '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
       '<div class="hint">Wer wegen dir salzig ist und dich später rausnimmt: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
@@ -523,8 +530,8 @@
     var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
     if(!me.out && !v.win && RC.pick === 'ctr' && tgt){   /* NEIN! nochmals = Spieler am Zug */
       h += '<div class="rcact"><button type="button" class="rcno on" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN! → ' + esc(tgt) + '</b><small>Nochmals tippen = Spieler am Zug</small></button></div>';
-    } else if(!me.out && !v.win && RC.pick === 'grl'){   /* SALZ nochmals = alle Gegner (Wipe) */
-      h += '<div class="rcact"><button type="button" class="rcrg on" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ AN ALLE</b><small>Nochmals tippen, z. B. bei einem Wipe</small></button></div>';
+    } else if(!me.out && !v.win && RC.pick === 'grl' && tgt){   /* SALZ nochmals = Spieler am Zug */
+      h += '<div class="rcact"><button type="button" class="rcrg on" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ → ' + esc(tgt) + '</b><small>Nochmals tippen = Spieler am Zug</small></button></div>';
     } else if(!me.out && !v.win && !RC.pick){
       h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>Ich countere …</small></button>' +
         '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ</b><small>Ich habe was zerstört</small></button></div>';
@@ -817,7 +824,7 @@
       if(x === 'resume') return act({t:'resume'});
       if(x === 'salt') return saltSheet();
       if(x === 'ctr') return nein();
-      if(x === 'grl') return RC.pick === 'grl' ? pickAll() : pickStart('grl');
+      if(x === 'grl') return salz();
       if(x === 'pickx') return pickEnd();
             if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();

@@ -103,6 +103,7 @@
   .rcpick .rco:not(.rcall):not(.out){outline:2.5px solid #ff8a3d;outline-offset:-2px;animation:rcpk 1s ease-in-out infinite;cursor:pointer}
   .rcpick .rcwho.ctr ~ .rcopp .rco:not(.rcall):not(.out){outline-color:#ff3bd4}
   @keyframes rcpk{50%{outline-color:transparent}}
+  .rcpick .rcwho.grl ~ .rcall{opacity:1;pointer-events:auto;cursor:pointer;outline:2.5px solid #ff8a3d;outline-offset:-2px;animation:rcpk 1s ease-in-out infinite}
   .rcpick .rcall,.rcpick .rcme,.rcpick .rchint{opacity:.35;pointer-events:none}
   #rcia{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:350;background:#121821;border:1px solid #2a3846;border-radius:14px;
     padding:10px 12px 10px 14px;align-items:center;gap:10px;font-size:15px;color:#e8eef6;box-shadow:0 8px 24px rgba(0,0,0,.5)}
