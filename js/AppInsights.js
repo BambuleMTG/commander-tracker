@@ -316,7 +316,7 @@
       });
       var nm = App.D.players.map(function(p){ return p.Name; }).filter(App.playerExists).sort(function(a, b){ return a.localeCompare(b); });
       if(!any) return '<div class="card"><h2>' + App.ic('target') + ' Wer haut wen?</h2>' + mxSeg() + '<div class="empty">Noch keine ' + (MXM === 'ctr' ? 'Counter' : 'Salz-Einträge') +
-        ' erfasst. Sie entstehen über die Knöpfe ' + App.ic('nein') + ' NEIN! und ' + App.ic('rage') + ' RACHE im Lebenszähler.</div></div>';
+        ' erfasst. Sie entstehen über die Knöpfe ' + App.ic('nein') + ' NEIN! und ' + App.ic('salt') + ' SALZ im Lebenszähler.</div></div>';
       return '<div class="card"><h2>' + App.ic('target') + ' Wer haut wen?</h2>' + mxSeg() + matrix(nm, function(a, b){
         var v = cnt[a + '|' + b] || 0, rv = rev[a + '|' + b] || 0;
         if(!v) return null;
@@ -436,7 +436,10 @@
     /* Salz (grl): From hat To etwas angetan → To ist salzig */
     var sz = {}, ms = {};
     (D.damage || []).forEach(function(r){ if(r[3] === 'grl'){ var n = +r[4] || 0; sz[r[2]] = (sz[r[2]] || 0) + n; ms[r[1]] = (ms[r[1]] || 0) + n; } });
-    function top(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b ? {n:b, v:o[b]} : null; }
+    function top(o){   /* bei Gleichstand alle Namen */
+      var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; });
+      return b ? {n:Object.keys(o).filter(function(k){ return o[k] === o[b]; }).sort().join(' & '), v:o[b]} : null;
+    }
     var s1 = top(sz); if(s1) add(App.ic('salt'), 'Salzigster Spieler', s1.v + '× salzig', s1.n);
     var s2 = top(ms); if(s2) add(App.ic('target'), 'Macht am meisten salzig', s2.v + '× Salz verursacht', s2.n);
     var bk = best(kg); if(bk && bk.v > 1) add(App.ic('skull'), 'Meiste Kills in einem Spiel', bk.v, bk.p, bk.id);

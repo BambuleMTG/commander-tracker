@@ -1,7 +1,7 @@
 (function(){
   var u = App.u;
   var C = App.C = {
-    COLORS:['W','U','B','R','G'], ELO_K:80, TURN_MAX:1800, DECK_MIN:5, NEM_KILL:15, NEM_POI:4, NEM_MIN:2,
+    COLORS:['W','U','B','R','G'], ELO_K:80, RANK_MIN:3, TURN_MAX:1800, DECK_MIN:5, NEM_KILL:15, NEM_POI:4, NEM_MIN:2,
     PAL:['#0a84ff','#30d158','#ff9f0a','#bf5af2','#ff453a','#64d2ff','#ffd60a','#ff375f','#ac8e68','#8e8e93'],
     FONT:'-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,"Segoe UI",Roboto,sans-serif',
     NAMES:{

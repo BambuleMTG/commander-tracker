@@ -135,3 +135,5 @@
 
   /* klebende Knopfleiste: Zurück-Knopf deckend, sonst schimmert die Liste durch */
   .ebar.two > .sec{background:#151c26;border:1px solid #2a3846}
+  /* Höhepunkte: Icons einheitlich in der Zweitfarbe */
+  .smci .gi{color:var(--acc2)}

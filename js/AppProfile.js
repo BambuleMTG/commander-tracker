@@ -23,7 +23,9 @@
     var td = null, dm = null;
     try { td = App.turnData().per[n]; } catch(e){}
     try { dm = App.dmgStats(); } catch(e){}
-    var ranked = Object.keys(S.P).filter(function(k){ return S.P[k].games > 0; }).sort(function(a, b){ return S.P[b].elo - S.P[a].elo; });
+    var played = Object.keys(S.P).filter(function(k){ return S.P[k].games > 0; }).sort(function(a, b){ return S.P[b].elo - S.P[a].elo; });
+    var ranked = played.filter(function(k){ return S.P[k].games >= App.C.RANK_MIN; });
+    if(!ranked.length) ranked = played;   /* wie in der Rangliste: ohne genug Spiele werden alle gewertet */
     var durs = games.map(function(x){ return App.gameDur(x.g.GameID); }).filter(function(s){ return s > 0; });
     return {v:v, decks:dl, fav:fav, top:top, cols:cols, colN:colN, games:games, best:best, cur:streak, seats:seats, td:td,
       nem:dm && dm.nem[n], vic:dm && dm.vic[n], dmg:dm && dm.P[n], rank:ranked.indexOf(n),
@@ -44,7 +46,7 @@
     CURN = n;
     var x = collect(n), v = x.v, h = '';
     h += '<div class="pfhd"><button type="button" class="pfavbtn" data-avpick="' + esc(n) + '" aria-label="Bild ändern">' + App.avatar(n) + '<span class="cam">' + App.ic('camera') + '</span></button>' +
-      '<div class="pfn"><h2>' + esc(n) + '</h2><div class="mut">' + (x.rank >= 0 ? (x.rank < 3 ? App.medal(x.rank + 1) + ' ' : '') + (x.rank + 1) + '. Platz in der Rangliste' : 'Noch keine Spiele') +
+      '<div class="pfn"><h2>' + esc(n) + '</h2><div class="mut">' + (x.rank >= 0 ? (x.rank < 3 ? App.medal(x.rank + 1) + ' ' : '') + (x.rank + 1) + '. Platz in der Rangliste' : x.v && x.v.games ? 'Neu dabei · in der Rangliste ab ' + App.C.RANK_MIN + ' Spielen' : 'Noch keine Spiele') +
       '</div></div><div class="pfelo"><b>' + (v.games ? Math.round(v.elo) : '–') + '</b><span>Elo</span></div></div>';
     if(!v.games) return App.sheet.open(h + '<div class="empty">' + esc(n) + ' hat noch keine Spiele.</div>', {key:'prof'});
 

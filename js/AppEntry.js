@@ -477,7 +477,7 @@
     if(long) lines.push('<div>' + App.ic('snail') + ' Längster Zug: <b>' + esc(long.p) + '</b> mit ' + App.dur(long.s) + ' (Runde ' + long.r + ')</div>');
     if(top) lines.push('<div>' + App.ic('burst') + ' Meister Schaden: <b>' + esc(top) + '</b> (' + dealt[top] + ')</div>');
     kills.forEach(function(k){ lines.push('<div>' + App.ic('skull') + ' <b>' + esc(k.f) + '</b> hat ' + esc(k.t) + ' rausgenommen</div>'); });
-    if(top) card(App.ic('burst'), 'Meister Schaden', esc(top), dealt[top] + ' Schaden');
+    if(top) card(App.ic('burst'), 'Meister Schaden', esc(Object.keys(dealt).filter(function(k){ return dealt[k] === dealt[top]; }).join(' & ')), dealt[top] + ' Schaden');
     if(long) card(App.ic('snail'), 'Längster Zug', esc(long.p), App.dur(long.s) + ' · Runde ' + long.r);
     var fast = null;
     Object.keys(per).forEach(function(n){ var q = per[n]; if(q.n && (!fast || q.s / q.n < fast.v)) fast = {n:n, v:q.s / q.n}; });
@@ -485,14 +485,16 @@
     var kc = {};
     kills.forEach(function(k){ (kc[k.f] = kc[k.f] || []).push(k.t); });
     Object.keys(kc).forEach(function(n){ card(App.ic('skull'), kc[n].length > 1 ? 'Killer' : 'Kill', esc(n), 'hat ' + esc(kc[n].join(', ')) + ' rausgenommen'); });
+    /* Bester Wert; bei Gleichstand alle Namen („Joel & Nino“) */
     function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b; }
+    function who(o, b){ return esc(Object.keys(o).filter(function(k){ return o[k] === o[b]; }).join(' & ')); }
     var bp = best(poi), bl = best(ll), bcm = best(cmdd);
-    if(bcm) card(App.ic('swords'), 'Meister Commander-Schaden', esc(bcm), cmdd[bcm] + ' Commander-Schaden');
-    if(bp) card(App.ic('flask'), 'Meiste Gift-Marken', esc(bp), poi[bp] + ' verteilt');
-    if(bl) card(App.ic('drop'), 'Lifelink', esc(bl), '+' + ll[bl] + ' Leben');
+    if(bcm) card(App.ic('swords'), 'Meister Commander-Schaden', who(cmdd, bcm), cmdd[bcm] + ' Commander-Schaden');
+    if(bp) card(App.ic('flask'), 'Meiste Gift-Marken', who(poi, bp), poi[bp] + ' verteilt');
+    if(bl) card(App.ic('drop'), 'Lifelink', who(ll, bl), '+' + ll[bl] + ' Leben');
     var bc = best(ctr), bs = best(salt);
-    if(bc) card(App.ic('nein'), 'Meiste NEIN!', esc(bc), ctr[bc] + '× gecountert');
-    if(bs) card(App.ic('salt'), 'Am salzigsten', esc(bs), salt[bs] + '× Salz');
+    if(bc) card(App.ic('nein'), 'Meiste NEIN!', who(ctr, bc), ctr[bc] + '× gecountert');
+    if(bs) card(App.ic('salt'), 'Am salzigsten', who(salt, bs), salt[bs] + '× Salz');
     revs.forEach(function(r){ card(App.ic('swords','ky'), 'Rache ist süss', esc(r.f), 'hat sich an ' + esc(r.t) + ' gerächt'); });
     return {per:per, lines:lines, cards:cards};
   }

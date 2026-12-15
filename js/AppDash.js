@@ -1,10 +1,26 @@
 (function(){
   var u = App.u, chart = null, range = null, open = {}, libState = 0;
   
+  /* Gewertet erst ab C.RANK_MIN Spielen; wer weniger hat, steht unter „Neu dabei“.
+     Hat noch niemand genug Spiele (neue Datenbank), werden alle gewertet. */
   function ranked(){
-    return Object.keys(App.S.P).map(function(k){ return [k, App.S.P[k]]; })
+    var all = Object.keys(App.S.P).map(function(k){ return [k, App.S.P[k]]; })
       .filter(function(e){ return e[1].games > 0; })
       .sort(function(a, b){ return b[1].elo - a[1].elo; });
+    var min = App.C.RANK_MIN, r = all.filter(function(e){ return e[1].games >= min; });
+    if(!r.length) return {r:all, nw:[]};
+    return {r:r, nw:all.filter(function(e){ return e[1].games < min; })};
+  }
+  function left(v){ var k = App.C.RANK_MIN - v.games; return 'noch ' + k + (k === 1 ? ' Spiel' : ' Spiele') + ' bis zur Wertung'; }
+  function newbies(nw){
+    if(!nw.length) return '';
+    return '<div class="card"><h2>Neu dabei</h2>' + nw.map(function(e){
+      var n = e[0], v = e[1];
+      return '<div class="mr nw" data-prof="' + esc(n) + '"><div class="mrh"><span class="mrk">' + App.ic('sparkles', 'cur') + '</span>' +
+        '<div class="mrn"><b>' + App.avatar(n, 'xs') + esc(n) + '</b><small>' + v.wins + ' von ' + v.games + (v.games === 1 ? ' Spiel' : ' Spielen') + ' gewonnen · ' + left(v) + '</small>' +
+        '<div style="margin-top:4px">' + App.form(v.form) + '</div></div>' +
+        '<div class="mre"><b>' + Math.round(v.elo) + '</b><small>Elo</small></div><span class="chev">›</span></div></div>';
+    }).join('') + '</div>';
   }
   function stats(){
     var S = App.S, D = App.D, sizes = {};
@@ -18,7 +34,7 @@
       '<div><b>' + (top ? top + 'er' : '–') + '</b><span>Häufigste Grösse</span></div></div>';
   }
   function medal(i){ return App.medal(i + 1) || '<span class="mut" style="font-size:14px">' + (i + 1) + '</span>'; }
-  function table(r){
+  function table(r, nw){
     return '<div class="card"><h2>Rangliste</h2><table><tr><th></th><th>Spieler</th><th class="n">Elo</th><th class="n">Spiele</th>' +
       '<th class="n">Siege</th><th class="n">Siegquote</th><th class="n x" title="Erwartung bei Gleichstand, z. B. 25 % im 4er">Erwartet</th>' +
       '<th class="n x">Δ</th><th class="n" title="100 % = immer Erster, 0 % = immer Letzter, 50 % = Zufallswert">Platz-Score</th><th>Form</th></tr>' +
@@ -29,7 +45,13 @@
           '<td class="n">' + v.wins + '</td><td class="n">' + u.pct(wr) + App.bar(wr) + '</td><td class="n mut x">' + u.pct(ex) + '</td>' +
           '<td class="n x ' + (wr >= ex ? 'pos' : 'neg') + '">' + u.sign(wr - ex) + '</td><td class="n">' + App.score(v) + '</td>' +
           '<td>' + App.form(v.form) + '</td></tr>';
-      }).join('') || '<tr><td colspan="10" class="empty">Noch keine Spiele eingetragen.</td></tr>') + '</table></div>';
+      }).join('') || '<tr><td colspan="10" class="empty">Noch keine Spiele eingetragen.</td></tr>') +
+      (nw && nw.length ? '<tr class="nwh"><td></td><td colspan="9">Neu dabei · in der Rangliste ab ' + App.C.RANK_MIN + ' Spielen</td></tr>' + nw.map(function(e){
+        var n = e[0], v = e[1], wr = v.wins / v.games;
+        return '<tr class="nw"><td class="rk">' + App.ic('sparkles', 'cur') + '</td><td><span class="plink" data-prof="' + esc(n) + '">' + App.avatar(n, 'xs') + '<b>' + esc(n) + '</b></span></td>' +
+          '<td class="n">' + Math.round(v.elo) + '</td><td class="n">' + v.games + '</td><td class="n">' + v.wins + '</td><td class="n">' + u.pct(wr) + '</td>' +
+          '<td class="n mut x"></td><td class="n x"></td><td class="n">' + App.score(v) + '</td><td>' + App.form(v.form) + '</td></tr>';
+      }).join('') : '') + '</table></div>';
   }
   function list(r){
     var rest = r.slice(1);
@@ -73,8 +95,8 @@
   }
   function render(sec){
     if(range === null) range = App.mobile() ? 20 : 0;
-    var r = ranked();
-    sec.innerHTML = '<div class="dashgrid"><div>' + hero(r) + (App.mobile() ? list(r) : table(r)) + '</div><div>' + chartCard() + '</div></div>' + stats();
+    var rk = ranked(), r = rk.r;
+    sec.innerHTML = '<div class="dashgrid"><div>' + hero(r) + (App.mobile() ? list(r) + newbies(rk.nw) : table(r, rk.nw)) + '</div><div>' + chartCard() + '</div></div>' + stats();
     draw();
   }
 
@@ -107,6 +129,11 @@
     var S = App.S, n = S.games.length, from = range > 0 ? Math.max(0, n - range) : 0;
     var full = ['Start'].concat(S.games.map(function(g, i){ return 'Spiel ' + (i + 1) + ' · ' + u.shortDate(g.Date); }));
     var axis = ['Start'].concat(S.games.map(function(g){ return u.shortDate(g.Date); })).slice(from);
+    /* Achse: jedes Datum nur einmal (erstes Spiel des Abends), höchstens 6 Beschriftungen gleichmässig verteilt */
+    var firsts = []; axis.forEach(function(l, i){ if(!i || l !== axis[i - 1]) firsts.push(i); });
+    var step = Math.max(1, Math.ceil(firsts.length / 6)), keep = {};
+    firsts.forEach(function(i, k){ if(k % step === 0) keep[i] = 1; });
+    axis = axis.map(function(l, i){ return keep[i] ? l : ''; });
     var ds = Object.keys(S.P).filter(function(k){ return S.P[k].games > 0; }).map(function(name){
       var data = []; for(var j = 0; j <= n; j++) data.push(null);
       data[0] = 1000;
@@ -139,7 +166,7 @@
             }
           },
           scales:{
-            x:{grid:{display:false}, border:{display:false}, ticks:{color:mut, maxTicksLimit:6, maxRotation:0}},
+            x:{grid:{display:false}, border:{display:false}, ticks:{color:mut, autoSkip:false, maxRotation:0}},
             y:{grace:'10%', grid:{color:line}, border:{display:false}, ticks:{color:mut, padding:8, maxTicksLimit:6, callback:function(v){ return Math.round(v); }}}
           }
         }

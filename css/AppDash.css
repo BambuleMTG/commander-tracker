@@ -40,3 +40,6 @@
   .hero .hform{margin-left:auto}
   .mrk{font-weight:800;font-size:19px;color:var(--mut);font-variant-numeric:tabular-nums}
   .mrk.r2{color:#c0c7d2} .mrk.r3{color:#d08a4e}
+  /* Neu dabei (unter C.RANK_MIN Spielen) */
+  .mr.nw{cursor:pointer} .mr.nw .mrk{color:var(--acc2,#ff3bd4);font-size:18px} .mr.nw .mre b{opacity:.6}
+  tr.nwh td{padding-top:14px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2,#ff3bd4)} tr.nw td{opacity:.75} tr.nw .rk{color:var(--acc2,#ff3bd4)}

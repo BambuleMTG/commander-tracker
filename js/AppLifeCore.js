@@ -126,14 +126,15 @@
   /* ---------- Interaktionen: NEIN! (Counter), RACHE (Salz), Rache ist süss ---------- */
   var IA_SAME = 30000;   /* NEIN! und RACHE zum selben Paar innerhalb 30 s = ein Ereignis */
   /* f = wer es getan hat, t = wen es traf. k: ctr = gecountert, grl = Salz (t ist salzig wegen f) */
-  LF.interact = function(f, t, k, id){
+  /* noMerge: Salz an mehrere (z. B. Wipe) wird nie mit einem NEIN! zusammengelegt */
+  LF.interact = function(f, t, k, id, noMerge){
     var G = LF.G; if(!G || !G.p[f] || !G.p[t] || f === t || (k !== 'ctr' && k !== 'grl')) return null;
     if(id && G.ia.some(function(e){ return e.id === id; })) return null;
     var now = Date.now();
     /* NEIN! des Täters und RACHE des Opfers zum selben Ereignis = ein Eintrag (Counter ist genauer als Salz).
        Dieselbe Art mehrfach (z. B. zweimal gecountert) zählt jedes Mal. */
     var other = k === 'ctr' ? 'grl' : 'ctr';
-    var same = G.ia.filter(function(e){ return e.f === f && e.t === t && e.k === other && !e.merged && now - e.ts < IA_SAME; })[0];
+    var same = noMerge ? null : G.ia.filter(function(e){ return e.f === f && e.t === t && e.k === other && !e.merged && now - e.ts < IA_SAME; })[0];
     if(same){
       LF.snap(); same.merged = true;
       var was = same.k;

@@ -56,7 +56,8 @@
     var v = view(), js = [];
     v.p.forEach(function(p, j){ if(j !== RC.seat && !p.out) js.push(j); });
     pickEnd();
-    js.forEach(function(j){ sendIa('grl', j); });
+    js.forEach(function(j){ act({t:'grl', to:j, all:1}); });   /* all = nicht mit NEIN! zusammenlegen */
+    vibr(40);
   }
   /* Antippen eines Gegners im Auswahl-Modus = Ziel */
   document.addEventListener('click', function(e){

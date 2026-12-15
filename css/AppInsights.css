@@ -103,3 +103,5 @@
   .gdir.no{border-left-color:#ff3bd4} .gdir.rg{border-left-color:#ff8a3d} .gdir.rv{border-left-color:#ffd23b}
   .gdir > span:nth-child(2){flex:1;min-width:0}
   .gdii{font-size:18px} .gdin{font-family:var(--fd);font-weight:700;color:var(--mut)}
+  /* Rekord-Icons einheitlich in der Zweitfarbe (statt gemischt weiss/gelb/orange) */
+  .rec .ric .gi{color:var(--acc2)}

@@ -615,8 +615,8 @@
         return action('iap|grl|' + a[1] + '|x');
       }
       case 'iag': {   /* Salz auf alle Gewählten */
-        var gm = +a[1], any = false;
-        Object.keys(SALT).forEach(function(j){ if(SALT[j] && +j !== gm){ LF.interact(gm, +j, 'grl'); any = true; } });
+        var gm = +a[1], any = false, sel = Object.keys(SALT).filter(function(j){ return SALT[j] && +j !== gm; });
+        sel.forEach(function(j){ LF.interact(gm, +j, 'grl', null, sel.length > 1); any = true; });   /* mehrere = nie zusammenlegen */
         SALT = {};
         if(!any) return App.toast('Niemanden gewählt.');
         App.sheet.close(); return;

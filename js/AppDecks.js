@@ -115,7 +115,7 @@
       case 'colors':
         var key = App.colorKey(d.Colors);
         return key ? key.length + ':' + key.split('').map(function(c){ return C.COLORS.indexOf(c); }).join('') : null;
-      case 'elo': return v.games ? v.elo : null;
+      case 'elo': return v.games >= App.C.RANK_MIN ? v.elo : null;   /* unter RANK_MIN Spielen: hinten, als „Neu“ */
       case 'games': return v.games;
       case 'wins': return v.wins;
       case 'wr': return v.games ? v.wins / v.games : null;
@@ -130,6 +130,9 @@
     }
     return null;
   }
+  /* Nach Elo sortiert: Decks mit 1–2 Spielen tragen „Neu“ statt einer Platznummer */
+  function isNew(r){ return SORT.k === 'elo' && r.v.games > 0 && r.v.games < App.C.RANK_MIN; }
+  function pos(r, i){ return isNew(r) ? 'Neu' : String(i + 1); }
   function sorted(){
     var list = App.D.decks.map(function(d){ return {d:d, v:App.S.K[d.DeckID] || App.mk()}; });
     list.sort(function(a, b){
@@ -137,7 +140,7 @@
       if(x === null && y !== null) return 1;
       if(y === null && x !== null) return -1;
       if(x !== null && y !== null) c = (typeof x === 'string' ? x.localeCompare(y) : x - y) * SORT.dir;
-      return c || (b.v.elo - a.v.elo) || String(a.d.Name).localeCompare(String(b.d.Name));
+      return c || ((b.v.games ? 1 : 0) - (a.v.games ? 1 : 0)) || (b.v.elo - a.v.elo) || String(a.d.Name).localeCompare(String(b.d.Name));
     });
     return list;
   }
@@ -206,7 +209,7 @@
         var cn = App.colorName(d.Colors), cmd = App.cmdShort(d.Commander);
         var img = d.Commander ? '<img class="art" alt="" loading="lazy" src="' + esc(App.artUrl(d.Commander)) + '" onerror="this.style.visibility=\'hidden\'">' : '<span class="art"></span>';
         var meta = [App.dots(d.Colors) + (cn ? esc(cn) : ''), cmd ? esc(cmd) : ''].filter(function(x){ return x; }).join(' · ');
-        return '<tr><td class="mut">' + (i + 1) + '</td>' +
+        return '<tr><td class="mut">' + pos(r, i) + '</td>' +
           '<td><div class="deckcell">' + img + '<div class="dn"><b class="plink" data-dk="card" data-id="' + esc(d.DeckID) + '">' + esc(d.Name) + '</b>' + App.bk(App.bracketOf(d.DeckID)) +
             (meta ? '<div class="meta">' + meta + '</div>' : '') + hitHtml(r) +
             '<button type="button" class="lnk" data-dk="list" data-id="' + esc(d.DeckID) + '">' +
@@ -227,7 +230,7 @@
     return toolbar() + '<div class="dgrid">' + (list.map(function(r, i){
       var d = r.d, v = r.v, wr = v.games ? v.wins / v.games : 0, cn = App.colorName(d.Colors), cmd = App.cmdShort(d.Commander);
       var bg = d.Commander ? "background-image:url('" + App.artUrl(d.Commander).replace(/'/g, '%27') + "')" : '';
-      return '<div class="dk" data-dk="card" data-id="' + esc(d.DeckID) + '" style="' + esc(bg) + '"><span class="dpos">#' + (i + 1) + '</span>' +
+      return '<div class="dk" data-dk="card" data-id="' + esc(d.DeckID) + '" style="' + esc(bg) + '"><span class="dpos' + (isNew(r) ? ' nw' : '') + '">' + (isNew(r) ? 'Neu' : '#' + (i + 1)) + '</span>' +
         '<div class="ov"><h3>' + esc(d.Name) + App.bk(App.bracketOf(d.DeckID)) + '</h3>' +
         '<div class="sub">' + esc(d.Owner) + (cn ? ' · ' + esc(cn) : '') + ' ' + App.dots(d.Colors) + '</div>' +
         (cmd ? '<div class="sub">' + esc(cmd) + '</div>' : '') +
