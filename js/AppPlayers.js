@@ -98,7 +98,7 @@
     if(s.rival) h += '<div class="hint">' + App.ic('flame') + ' Grösste Rivalität: <b>' + esc(s.rival.a) + '</b> ↔ <b>' + esc(s.rival.b) + '</b></div>';
     var names = Object.keys(s.P).sort(function(a, b){ return s.P[b].dealt / s.P[b].games - s.P[a].dealt / s.P[a].games; });
     return h + '<table><tr><th>Spieler</th><th class="n">Spiele</th><th class="n">Ø ausgeteilt</th><th class="n">Ø erhalten</th>' +
-      '<th class="n">' + App.ic('skull') + ' Rausgenommen</th><th>' + App.ic('nemesis') + ' Erzfeind</th><th>' + App.ic('target') + ' Lieblingsopfer</th></tr>' +
+      '<th class="n">' + App.ic('skull') + ' Rausgenommen</th><th>' + App.ic('nemesis') + ' Erzfeind</th><th>' + App.ic('grave') + ' Lieblingsopfer</th></tr>' +
       names.map(function(n){
         var x = s.P[n], nm = s.nem[n], vc = s.vic[n];
         return '<tr><td>' + App.pname(n) + '</td><td class="n">' + x.games + '</td><td class="n"><b>' + Math.round(x.dealt / x.games) + '</b></td>' +

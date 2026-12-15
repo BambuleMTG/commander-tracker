@@ -78,7 +78,7 @@
     var bs = Object.keys(x.seats).filter(function(s){ return x.seats[s].n >= 2; }).sort(function(a, b){ return x.seats[b].w / x.seats[b].n - x.seats[a].w / x.seats[a].n; })[0];
     if(bs) facts.push([App.ic('seat'), 'Bester Sitzplatz', 'Sitz ' + bs + ' <span class="mut">(' + u.pct(x.seats[bs].w / x.seats[bs].n) + ' Siege)</span>']);
     if(x.nem) facts.push([App.ic('nemesis'), 'Erzfeind', esc(x.nem.p)]);
-    if(x.vic) facts.push([App.ic('target'), 'Lieblingsopfer', esc(x.vic.p)]);
+    if(x.vic) facts.push([App.ic('grave'), 'Lieblingsopfer', esc(x.vic.p)]);
     if(x.dmg && x.dmg.games) facts.push([App.ic('burst'), 'Ø Schaden ausgeteilt', Math.round(x.dmg.dealt / x.dmg.games) + ' <span class="mut">· ' + App.ic('skull') + ' ' + x.dmg.kills + ' rausgenommen</span>']);
     if(facts.length) h += '<div class="pfsec">' + App.ic('bars') + ' Weitere Werte</div>' + facts.map(function(f){
       return '<div class="pffact"><span>' + f[0] + '</span><span class="l">' + f[1] + '</span><b>' + f[2] + '</b></div>';

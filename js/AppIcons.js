@@ -6,6 +6,7 @@
     swords: "<path d=\"M9.13 17.13L19.29 6.97 20 4l-2.97.71L6.87 14.87\"/><path d=\"M17.13 14.87l-1.92-1.92M11.05 8.79L6.97 4.71 4 4l.71 2.97 4.08 4.08M12.95 15.21l1.92 1.92\"/><path d=\"M5.6 13.6l4.8 4.8M18.4 13.6l-4.8 4.8M8 16l-2.6 2.6M16 16l2.6 2.6\"/><circle cx=\"4.5\" cy=\"19.5\" r=\"1.2\"/><circle cx=\"19.5\" cy=\"19.5\" r=\"1.2\"/>",
     skull: "<path d=\"M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.6 1.3 4.6 3 5.8V19a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-2.7c1.7-1.2 3-3.2 3-5.8A7.5 7.5 0 0 0 12 3z\"/><circle cx=\"9\" cy=\"11\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"11\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 13.6l-1 1.9h2z\" fill=\"currentColor\"/><path d=\"M10.5 20v-2.4M13.5 20v-2.4\"/>",
     target: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\" fill=\"currentColor\"/>",
+    grave: "<path d=\"M6.5 20V9.5a5.5 5.5 0 0 1 11 0V20\"/><path d=\"M3.5 20.5h17M12 8v6.5M9.5 10.5h5\"/>",
     burst: "<path d=\"M12 2l1.8 5.2L19 5l-2.2 5.2L22 12l-5.2 1.8L19 19l-5.2-2.2L12 22l-1.8-5.2L5 19l2.2-5.2L2 12l5.2-1.8L5 5l5.2 2.2z\"/>",
     heart: "<path d=\"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z\"/>",
     hurt: "<path d=\"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z\"/><path d=\"M9.5 11.5h5\"/>",
@@ -75,7 +76,7 @@
     belloff: "<path d=\"M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z\"/><path d=\"M10 20.5a2 2 0 0 0 4 0M3.5 3.5l17 17\"/>"
   };
   var COL = {
-    heart:'m', hurt:'m', nein:'m', drop:'m', target:'m', trash:'m', down:'m', nemesis:'m', trenddn:'m', sparkles:'m',
+    heart:'m', hurt:'m', nein:'m', drop:'m', target:'m', grave:'m', trash:'m', down:'m', nemesis:'m', trenddn:'m', sparkles:'m',
     salt:'o', rage:'o', burst:'o', flame:'o', warn:'o',
     trophy:'y', crown:'y', bolt:'y', rad:'y', coin:'y', unlock:'y'
   };
