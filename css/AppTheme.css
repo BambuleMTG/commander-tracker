@@ -68,3 +68,7 @@
   #toast[style*="flex"]{animation:toastin .25s ease-out}
   @keyframes toastin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
   @media (prefers-reduced-motion:reduce){ #toast[style*="flex"]{animation:none} }
+  /* Spielernamen in Tabellen (App.pname): Neonschild in der Spielerfarbe, dezentes Leuchten, ohne Unterstrich */
+  .pnn{font-family:var(--fd),sans-serif;font-weight:700;font-size:1.1em;letter-spacing:.03em;
+    color:color-mix(in srgb,var(--pc) 82%,#fff);text-shadow:0 0 6px color-mix(in srgb,var(--pc) 40%,transparent)}
+  .plink:has(>.pnn){text-decoration:none}

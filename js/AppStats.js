@@ -2,7 +2,7 @@
   var u = App.u;
   var C = App.C = {
     COLORS:['W','U','B','R','G'], ELO_K:80, RANK_MIN:3, TURN_MAX:1800, DECK_MIN:5, NEM_KILL:15, NEM_POI:4, NEM_MIN:2,
-    PAL:['#0a84ff','#30d158','#ff9f0a','#bf5af2','#ff453a','#64d2ff','#ffd60a','#ff375f','#ac8e68','#8e8e93'],
+    PAL:['#00e0ff','#3dffa2','#ffb020','#b46bff','#ff4d6d','#7aa2ff','#ffe14d','#ff3bd4','#c9a77a','#9fb0c3'],   /* Spielerfarben in Neon (gleiche Farbtöne wie früher) */
     FONT:'-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,"Segoe UI",Roboto,sans-serif',
     NAMES:{
       'W':'Mono-White','U':'Mono-Blue','B':'Mono-Black','R':'Mono-Red','G':'Mono-Green',
@@ -23,7 +23,8 @@
     for(var i = 0; i < App.D.players.length; i++){ if(App.D.players[i].Name === n) return C.PAL[i % C.PAL.length]; }
     return C.PAL[0];
   };
-  App.pname = function(n){ return '<span class="pdot" style="background:' + App.pcolor(n) + '"></span><b>' + esc(n) + '</b>'; };
+  /* Name im Neonschild-Stil in der Spielerfarbe (CSS .pnn in AppTheme.css) */
+  App.pname = function(n){ return '<b class="pnn" style="--pc:' + App.pcolor(n) + '">' + esc(n) + '</b>'; };
   App.bar = function(x){ return '<span class="bar"><i style="width:' + Math.max(0, Math.min(100, Math.round(x * 100))) + '%"></i></span>'; };
   App.form = function(f){
     return f.slice(-5).map(function(x){ return '<span class="f ' + (x === 'W' ? 'fw' : x === 'L' ? 'fl' : 'fd') + '">' + x + '</span>'; }).join('');
