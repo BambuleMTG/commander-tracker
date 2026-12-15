@@ -91,7 +91,7 @@
     return '<div class="card"><div class="cardhead"><h2>Elo-Verlauf</h2><div class="seg">' +
       [[0, 'Alle'], [20, 'Letzte 20'], [10, 'Letzte 10']].map(function(x){
         return '<button type="button" data-rg="' + x[0] + '"' + (x[0] === range ? ' class="on"' : '') + '>' + x[1] + '</button>';
-      }).join('') + '</div></div><div class="chartbox" id="chartbox"><canvas id="chart"></canvas></div></div>';
+      }).join('') + '</div></div><div class="chartbox" id="chartbox"><canvas id="chart"></canvas></div><div class="eleg" id="eleg"></div></div>';
   }
   function render(sec){
     if(range === null) range = App.mobile() ? 20 : 0;
@@ -153,7 +153,7 @@
           responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
           layout:{padding:{top:6, right:8}}, animation:{duration:600, easing:'easeOutQuart'},
           plugins:{
-            legend:{position:'bottom', labels:{usePointStyle:true, pointStyle:'circle', boxWidth:8, boxHeight:8, padding:16, color:txt}},
+            legend:{display:false},
             tooltip:{
               backgroundColor:'rgba(29,29,31,.92)', titleColor:'#fff', bodyColor:'#fff', cornerRadius:12, padding:12, boxPadding:5,
               usePointStyle:true, titleFont:{weight:'600'},
@@ -171,7 +171,20 @@
           }
         }
       });
+      legend();
     } catch(e){}
+  }
+  /* Legende als HTML: Namen im Neonschild-Stil wie in den Tabellen, Antippen blendet die Linie aus/ein */
+  function legend(){
+    var box = $('#eleg'); if(!box || !chart) return;
+    box.innerHTML = chart.data.datasets.map(function(d, i){
+      return '<button type="button" data-i="' + i + '"' + (chart.isDatasetVisible(i) ? '' : ' class="off"') + '>' + App.pname(d.label) + '</button>';
+    }).join('');
+    box.onclick = function(e){
+      var b = e.target.closest('button[data-i]'); if(!b || !chart) return;
+      var i = +b.getAttribute('data-i'), v = !chart.isDatasetVisible(i);
+      chart.setDatasetVisibility(i, v); chart.update(); b.classList.toggle('off', !v);
+    };
   }
 
    
