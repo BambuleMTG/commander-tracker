@@ -63,3 +63,8 @@
   /* Logo: zwei Karten mit Krone (icons/icon.svg) */
   .brand .logo{background:none;width:32px;height:32px;border-radius:0;overflow:visible}
   .brand .logo img{width:100%;height:100%;display:block}
+  /* Kurzmeldungen oben unter der Kopfzeile statt unten (verdecken so nie die Knopfleiste) */
+  #toast{top:calc(66px + env(safe-area-inset-top));bottom:auto}
+  #toast[style*="flex"]{animation:toastin .25s ease-out}
+  @keyframes toastin{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){ #toast[style*="flex"]{animation:none} }

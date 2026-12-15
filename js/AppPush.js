@@ -54,12 +54,6 @@
     if(old && old.k) App.pushApi.remove(old.n, old.k);
     save(null); sheet(); App.toast('Benachrichtigungen sind aus.');
   }
-  function test(){
-    if(!on()) return;
-    App.busy(true, 'Sende Test …');
-    App.pushApi.test(ST.k).then(function(){ App.busy(false); App.toast('Test gesendet. Die Nachricht sollte gleich erscheinen.'); },
-      function(e){ App.busy(false); App.toast(App.err(e), true); });
-  }
   /* Beim Start: Token auffrischen (kann sich ändern), Erlaubnis entzogen = Eintrag entfernen */
   function refresh(){
     if(!ST || !ST.k) return;
@@ -99,8 +93,7 @@
       if(!ok) h += '<div class="hint">' + hint() + '</div>';
       else if(on()){
         h += '<div class="pshon">' + App.ic('bell', 'cur') + '<div><b>An für ' + esc(ST.n) + '</b><small>Du bekommst eine Nachricht, sobald eine Lobby mit dir erstellt wird, auch wenn die App zu ist.</small></div></div>' +
-          '<button type="button" class="btn" data-psh="test" style="width:100%">Test-Nachricht senden</button>' +
-          '<button type="button" class="opt" data-psh="off" style="margin-top:10px;color:var(--bad)">' + App.ic('belloff', 'cur') + ' Ausschalten</button>';
+          '<button type="button" class="opt" data-psh="off" style="color:var(--bad)">' + App.ic('belloff', 'cur') + ' Ausschalten</button>';
       } else {
         h += '<div class="hint">Erstellt jemand eine Lobby mit dir, kommt eine Nachricht aufs Handy, auch wenn die App zu ist. Ein Tipp darauf, und du bist im Spiel.</div>';
         if(perm() === 'denied') h += '<div class="pshwarn">' + App.ic('warn') + ' Benachrichtigungen sind für diese App blockiert. ' + deniedHint() + '</div>';
@@ -120,7 +113,6 @@
     var a = b.getAttribute('data-psh');
     if(a === 'on') enable(b.getAttribute('data-pshn'));
     else if(a === 'off') disable();
-    else if(a === 'test') test();
     else if(a === 'later'){ App.store.set('ct_pushask', String(Date.now() + 3 * 86400000)); App.sheet.close(true); }
     else if(a === 'never'){ App.store.set('ct_pushask', 'nie'); App.sheet.close(true); }
   });
