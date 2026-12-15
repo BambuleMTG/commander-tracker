@@ -88,10 +88,14 @@
     if(standalone()) return 'App-Symbol lange drücken → App-Info (ⓘ) → Benachrichtigungen → erlauben.';
     return 'Neben der Adresse aufs Schloss-Symbol tippen → Berechtigungen → Benachrichtigungen → Erlauben.';
   }
-  function sheet(){
+  /* ask = automatische Abfrage (einmal): eigener Titel, unten „Später“ / „Nicht mehr fragen“ */
+  function sheet(ask){
+    ask = ask === true;
     if(App.sheet.isOpen() && App.sheet.key() !== 'push') return;
     supported().then(function(ok){
-      var me = App.me ? App.me() : null, h = '<h2>' + App.ic('bell') + ' Benachrichtigungen</h2>';
+      var me = App.me ? App.me() : null, h = ask
+        ? '<div class="pshask">' + App.ic('bell', 'cur') + '</div><h2 class="pshaskh">Nie mehr eine Lobby verpassen</h2>'
+        : '<h2>' + App.ic('bell') + ' Benachrichtigungen</h2>';
       if(!ok) h += '<div class="hint">' + hint() + '</div>';
       else if(on()){
         h += '<div class="pshon">' + App.ic('bell', 'cur') + '<div><b>An für ' + esc(ST.n) + '</b><small>Du bekommst eine Nachricht, sobald eine Lobby mit dir erstellt wird, auch wenn die App zu ist.</small></div></div>' +
@@ -103,6 +107,9 @@
         else h += '<div class="pshq">Wer bist du?</div><div class="pshnames">' + App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); }).map(function(n){
           return '<button type="button" class="opt' + (n === me ? ' sel' : '') + '" data-psh="on" data-pshn="' + esc(n) + '">' + App.avatar(n) + '<span class="ot">' + esc(n) + '</span></button>';
         }).join('') + '</div><div class="hint" style="margin-top:10px">Danach fragt das Handy, ob die App Mitteilungen senden darf: „Zulassen“ tippen.</div>';
+        if(ask) h += '<div class="pshlater"><button type="button" class="btn sec" data-psh="later">Später</button>' +
+          '<button type="button" class="btn sec" data-psh="never">Nicht mehr fragen</button></div>' +
+          '<div class="hint" style="text-align:center">Jederzeit über die Glocke oben einschaltbar.</div>';
       }
       if(App.sheet.isOpen() && App.sheet.key() === 'push') App.sheet.close(true);
       App.sheet.open(h, {key:'push'});
@@ -114,7 +121,34 @@
     if(a === 'on') enable(b.getAttribute('data-pshn'));
     else if(a === 'off') disable();
     else if(a === 'test') test();
+    else if(a === 'later'){ App.store.set('ct_pushask', String(Date.now() + 3 * 86400000)); App.sheet.close(true); }
+    else if(a === 'never'){ App.store.set('ct_pushask', 'nie'); App.sheet.close(true); }
   });
+
+  /* ---------- Einmal von selbst fragen ----------
+     Wenn dieses Gerät nicht angemeldet ist und noch keine Erlaubnis hat: Abfrage zeigen, sobald gerade nichts
+     anderes offen ist (z. B. direkt nach der Einführung „Neue Knöpfe“), nie mitten in Zähler oder Handy-Spiel.
+     „Später“ = in 3 Tagen wieder, „Nicht mehr fragen“ = nie mehr. Abgelehnt (denied) = nicht fragen, das Handy
+     würde die Erlaubnis ohnehin nicht nochmals anbieten. */
+  var ASKED = false;
+  function busyUi(){
+    var on = function(id){ var e = document.getElementById(id); return !!(e && e.classList.contains('on')); };
+    return App.sheet.isOpen() || (App.modal && App.modal.isOpen && App.modal.isOpen()) || on('life') || on('rmc') ||
+      (document.getElementById('load') || {style:{}}).style.display === 'flex' ||
+      document.visibilityState !== 'visible';
+  }
+  function maybeAsk(){
+    if(ASKED || !App.dataReady || on() || perm() !== 'default' || busyUi()) return;
+    var v = App.store.get('ct_pushask');
+    if(v === 'nie' || (v && Date.now() < +v)) return;
+    ASKED = true;
+    supported().then(function(ok){
+      if(!ok || busyUi()){ ASKED = false; return; }
+      App.store.set('ct_pushask', String(Date.now() + 3 * 86400000));   /* einfach wegklicken zählt wie „Später“ */
+      sheet(true);
+    });
+  }
+  setTimeout(function(){ maybeAsk(); setInterval(maybeAsk, 2000); }, 2500);
 
   /* ---------- Glocke in der Kopfzeile ---------- */
   function paintBtn(){

@@ -13,3 +13,10 @@
 .pshnames .opt{display:flex;align-items:center;gap:10px;margin:0}
 .pshwarn{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,197,61,.1);color:var(--warn);font-size:14px;line-height:1.4}
 .pshwarn .gi{flex:none;width:18px;height:18px;margin-top:1px}
+.pshask{width:64px;height:64px;margin:6px auto 4px;border-radius:50%;display:grid;place-items:center;color:var(--acc);background:var(--acc-t);
+  box-shadow:0 0 0 1px var(--line2),0 0 30px var(--glow);animation:pshring 2.4s ease-in-out infinite}
+.pshask .gi{width:32px;height:32px}
+.pshaskh{text-align:center}
+.pshlater{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+@keyframes pshring{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-12deg)}80%{transform:rotate(10deg)}85%{transform:rotate(-6deg)}90%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){ .pshask{animation:none} }
