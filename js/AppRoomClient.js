@@ -40,10 +40,16 @@
     }).join('') : '<div class="empty">Noch nichts.</div>') + '<div class="hint">Nimmst du einen davon raus: ' + App.ic('swords','ky') + ' Rache ist süss!</div>', {key:'rc-salt'});
   }
   function pickStart(k){
-    RC.pick = k; RC.html = ''; paint();
-    clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, 8000);
+    RC.pick = k; RC.sel = {}; RC.html = ''; paint();
+    clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, k === 'grl' ? 20000 : 8000);
   }
-  function pickEnd(){ if(!RC) return; clearTimeout(RC.pickT); RC.pick = null; RC.html = ''; paint(); }
+  function pickEnd(){ if(!RC) return; clearTimeout(RC.pickT); RC.pick = null; RC.sel = null; RC.html = ''; paint(); }
+  /* Salz: alle gewählten Betroffenen bekommen Salz */
+  function pickDone(){
+    var sel = RC.sel || {}, js = Object.keys(sel).filter(function(j){ return sel[j]; });
+    pickEnd();
+    js.forEach(function(j){ sendIa('grl', +j); });
+  }
   /* Antippen eines Gegners im Auswahl-Modus = Ziel */
   document.addEventListener('click', function(e){
     if(!RC || !RC.pick || !e.target.closest) return;
@@ -51,6 +57,10 @@
     var j = +o.getAttribute('data-oi'), v = view();
     if(!v.p[j] || v.p[j].out) return;
     e.stopPropagation();
+    if(RC.pick === 'grl'){   /* Mehrfachauswahl: an-/abwählen */
+      RC.sel[j] = !RC.sel[j]; clearTimeout(RC.pickT); RC.pickT = setTimeout(pickEnd, 20000);
+      RC.html = ''; paint(); return;
+    }
     var k = RC.pick; pickEnd(); sendIa(k, j);
   }, true);
   function iaCheck(){
@@ -86,9 +96,9 @@
     App.store.set('ct_iaintro', '1');
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Trifft automatisch den Spieler am Zug.</p></div>' +
-      '<div class="rcir"><div class="rcik rcrg">' + App.ic('rage','cur') + ' RACHE</div><p>Dir wurde etwas <b>zerstört, geklaut, exiliert</b> oder abgeworfen. Danach den Schuldigen antippen.</p></div>' +
+      '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach die <b>betroffenen Spieler</b> antippen (mehrere möglich) und „Salz streuen“.</p></div>' +
       '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
-      '<div class="hint">Nimmst du später jemanden raus, wegen dem du salzig bist: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
+      '<div class="hint">Wer wegen dir salzig ist und dich später rausnimmt: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
   }
 
@@ -455,7 +465,8 @@
 
     if(v.paused && !v.win) h += '<div class="rcpause"><div class="big">' + App.ic('pause') + '</div><b>PAUSE</b><span>' + (v.pb ? 'von ' + esc(v.pb) : 'am Anzeige-Gerät') + '</span>' +
       '<button type="button" class="btn" data-rcx="resume">' + App.ic('play','cur') + ' Weiter</button></div>';
-    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? App.ic('rage','cur') + ' Wer war\'s?' : App.ic('nein','cur') + ' Wen counterst du?') + '</span>' +
+    if(RC.pick) h += '<div class="rcwho ' + RC.pick + '"><span>' + (RC.pick === 'grl' ? App.ic('salt','cur') + ' Wen hast du getroffen?' : App.ic('nein','cur') + ' Wen counterst du?') + '</span>' +
+      (RC.pick === 'grl' ? '<button type="button" data-rcx="pickok" class="go">Salz streuen</button>' : '') +
       '<button type="button" data-rcx="pickx">Abbrechen</button></div>';
     /* Gegner ohne Luecken verteilen */
     var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
@@ -466,7 +477,7 @@
         var p = v.p[j], mx = 0;
         Object.keys(p.cmd || {}).forEach(function(s){ if(p.cmd[s] > mx) mx = p.cmd[s]; });
         var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" + (p.art2 ? "--a2:url('" + p.art2.replace(/'/g, '%27') + "');" : '') : '';
-        return '<div class="rco' + (p.art2 ? ' pp' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
+        return '<div class="rco' + (p.art2 ? ' pp' : '') + (RC.sel && RC.sel[j] ? ' psel' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '">' + App.ppImgs(p.art, p.art2) + '<div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
           App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' ' + App.ic('crown') : '') + (v.ini === j ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + ((v.con || {})[j] ? ' ' + App.ic('phone') : '') + '</div>' +
           (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + ' ' + grl(v, j) + '</span>' : '') +
@@ -516,7 +527,7 @@
       var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
       h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>' +
         (tgt ? 'Ich countere → <strong>' + esc(tgt) + '</strong>' : 'Ich countere …') + '</small></button>' +
-        '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('rage','cur') + ' RACHE</b><small>Mir wurde was angetan</small></button></div>';
+        '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ</b><small>Ich habe was zerstört</small></button></div>';
     }
     return h + (me.out || v.win ? '' : '<div class="rchint">' + App.ic('burst') + ' Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
   }
@@ -806,6 +817,7 @@
       if(x === 'ctr') return nein();
       if(x === 'grl') return pickStart('grl');
       if(x === 'pickx') return pickEnd();
+      if(x === 'pickok') return pickDone();
       if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();
       if(x === 'cmd') return cmdSheet();

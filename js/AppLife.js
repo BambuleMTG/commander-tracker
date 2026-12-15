@@ -1,7 +1,7 @@
 (function(){
   var LF = App.LF, u = App.u, H = LF.hooks;
   var el = document.createElement('div'); el.id = 'life'; document.body.appendChild(el);
-  var ON = false, TICK = null, WL = null, SH = null, POPROT = 0, REM = {k:'', st:0}, ACX = null, TOOL = '', SETUP = [], FLASH = {i:-1, until:0};
+  var SALT = {}, ON = false, TICK = null, WL = null, SH = null, POPROT = 0, REM = {k:'', st:0}, ACX = null, TOOL = '', SETUP = [], FLASH = {i:-1, until:0};
 
   LF.isOn = function(){ return ON; };
 
@@ -348,7 +348,7 @@
       '<button type="button" class="opt' + (G.mon === i ? ' sel' : '') + '" data-lx="mon|' + i + '">' + App.ic('crown') + ' Monarch' + (G.mon === i ? ' ✓' : '') + '</button>' +
       '<button type="button" class="opt' + (G.ini === i ? ' sel' : '') + '" data-lx="ini|' + i + '">' + App.ic('map') + ' Initiative' + (G.ini === i ? ' ✓' : '') + '</button>' +
       '<div class="liarow"><button type="button" class="opt liano" data-lx="iap|ctr|' + i + '">' + App.ic('nein') + ' NEIN!<small>' + esc(p.n) + ' countert …</small></button>' +
-      '<button type="button" class="opt liarg" data-lx="iap|grl|' + i + '">' + App.ic('rage') + ' RACHE<small>Wer hat ' + esc(p.n) + ' was angetan?</small></button></div>' +
+      '<button type="button" class="opt liarg" data-lx="iap|grl|' + i + '">' + App.ic('salt') + ' SALZ<small>' + esc(p.n) + ' hat was zerstört …</small></button></div>' +
       '<button type="button" class="opt" data-lx="act|' + i + '">' + App.ic('play') + ' Ist jetzt am Zug</button>' +
       '<button type="button" class="opt' + (p.safe ? ' sel' : '') + '" data-lx="safe|' + i + '">' + App.ic('shield') + ' Kann nicht verlieren' + (p.safe ? ' ✓' : '') +
         '<div class="mut" style="font-size:12px;font-weight:400">z. B. Platinum Angel, Phyrexian Unlife: Leben darf unter 0, kein Ausscheiden</div></button>' +
@@ -597,18 +597,33 @@
       case 'dodiscard': App.sheet.close(); LF.discard(); App.emit('lifeEnded'); return close();
       case 'hide': return close();
       case 'mon': case 'ini': return LF.toggle(x, n);
-      case 'iap': {   /* iap|ctr|i oder iap|grl|i: Gegner auswählen */
+      case 'iap': {   /* iap|ctr|i: Gegner auswählen · iap|grl|i: Betroffene auswählen (Mehrfachauswahl) */
         var k = a[1], me = +a[2], q = G.p[me];
-        return open('ia', me, '<h2>' + (k === 'ctr' ? App.ic('nein') + ' Wen countert ' + esc(q.n) + '?' : App.ic('rage') + ' Wer hat ' + esc(q.n) + ' was angetan?') + '</h2>' +
+        if(k === 'grl' && a.length < 4) SALT = {};
+        return open('ia', me, '<h2>' + (k === 'ctr' ? App.ic('nein') + ' Wen countert ' + esc(q.n) + '?' : App.ic('salt') + ' Wen hat ' + esc(q.n) + ' getroffen?') + '</h2>' +
+          (k === 'grl' ? '<div class="hint">Alle antippen, die betroffen sind. Sie werden salzig.</div>' : '') +
           G.p.map(function(o, j){
             if(j === me) return '';
+            if(k === 'grl') return '<button type="button" class="opt' + (SALT[j] ? ' sel' : '') + '" data-lx="iat|' + me + '|' + j + '"><span class="pdot" style="background:' + App.pcolor(o.n) + '"></span> ' + esc(o.n) + (SALT[j] ? ' ✓' : '') + '</button>';
             return '<button type="button" class="opt" data-lx="iax|' + k + '|' + me + '|' + j + '"><span class="pdot" style="background:' + App.pcolor(o.n) + '"></span> ' + esc(o.n) +
               (j === G.act ? ' <span class="mut">(am Zug)</span>' : '') + '</button>';
-          }).join('') + '<button type="button" class="opt" data-lx="pl|' + me + '" style="margin-top:8px">‹ Zurück</button>');
+          }).join('') + (k === 'grl' ? '<button type="button" class="btn" data-lx="iag|' + me + '" style="width:100%;margin-top:8px">' + App.ic('salt','cur') + ' Salz streuen</button>' : '') +
+          '<button type="button" class="opt" data-lx="pl|' + me + '" style="margin-top:8px">‹ Zurück</button>');
+      }
+      case 'iat': {   /* Betroffenen an-/abwählen */
+        var tj = +a[2]; SALT[tj] = !SALT[tj];
+        return action('iap|grl|' + a[1] + '|x');
+      }
+      case 'iag': {   /* Salz auf alle Gewählten */
+        var gm = +a[1], any = false;
+        Object.keys(SALT).forEach(function(j){ if(SALT[j] && +j !== gm){ LF.interact(gm, +j, 'grl'); any = true; } });
+        SALT = {};
+        if(!any) return App.toast('Niemanden gewählt.');
+        App.sheet.close(); return;
       }
       case 'iax': {
         var k2 = a[1], me2 = +a[2], o2 = +a[3];
-        if(k2 === 'ctr') LF.interact(me2, o2, 'ctr'); else LF.interact(o2, me2, 'grl');
+        LF.interact(me2, o2, 'ctr');
         App.sheet.close(); return;
       }
       case 'safe':

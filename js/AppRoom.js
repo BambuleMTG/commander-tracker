@@ -152,7 +152,7 @@
     else if(a.t === 'out'){ if(LF.concede(i)) LF.track(i, {t:'out'}); }
     else if(a.t === 'safe'){ LF.toggleSafe(i); LF.track(i, {t:'safe'}); }
     else if(a.t === 'ctr'){ if(G.p[+a.to]) ia(LF.interact(i, +a.to, 'ctr', dev + ':' + a.id)); }   /* Handy i countert a.to */
-    else if(a.t === 'grl'){ if(G.p[+a.to]) ia(LF.interact(+a.to, i, 'grl', dev + ':' + a.id)); }   /* a.to hat Handy i etwas angetan */
+    else if(a.t === 'grl'){ if(G.p[+a.to]) ia(LF.interact(i, +a.to, 'grl', dev + ':' + a.id)); }   /* Handy i hat a.to getroffen → a.to ist salzig */
     else if(a.t === 'unia') LF.unInteract(dev + ':' + a.k);
     else if(a.t === 'undo') LF.undoBy(i);
     else if(a.t === 'pause') LF.pauseBy(G.p[i].n);
