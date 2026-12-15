@@ -226,7 +226,10 @@
       G.dmg.push({f:att.n, t:p.n, n:n, k:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', r:G.round, x:x});
       p.lastBy = att.n;
     });
-    if(a.ll && k !== 'poi'){ att.life += n * tg.length; bump(from, n * tg.length); }
+    if(a.ll && k !== 'poi'){
+      att.life += n * tg.length; bump(from, n * tg.length);
+      G.dmg.push({f:att.n, t:att.n, n:n * tg.length, k:'ll', r:G.round, x:x});   /* Lebensgewinn durch Lifelink (f = t) */
+    }
     LF.check();
     return {t:'dmg', x:x, tg:tg, n:n, kk:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', src:src || '', cl:!!G.cmdLife, ll:!!a.ll && k !== 'poi'};
   };

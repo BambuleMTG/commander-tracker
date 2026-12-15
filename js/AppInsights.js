@@ -423,6 +423,16 @@
     });
     function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b ? {v:o[b], id:b.split('|')[0], p:b.split('|').slice(1).join('|')} : null; }
     var bd = best(dg); if(bd) add(App.ic('burst'), 'Meister Schaden in einem Spiel', bd.v, bd.p, bd.id);
+    var pg = {}, lg = {}, cg = {};
+    (D.damage || []).forEach(function(r){
+      var k = r[0] + '|' + r[1], n = +r[4] || 0;
+      if(r[3] === 'poi') pg[k] = (pg[k] || 0) + n;
+      else if(r[3] === 'll') lg[k] = (lg[k] || 0) + n;
+      else if(String(r[3]).indexOf('cmd') === 0) cg[k] = (cg[k] || 0) + n;
+    });
+    var bp = best(pg); if(bp) add(App.ic('flask'), 'Meiste Gift-Marken in einem Spiel', bp.v, bp.p, bp.id);
+    var bl = best(lg); if(bl) add(App.ic('drop'), 'Meiste Lifelink-Heilung in einem Spiel', '+' + bl.v, bl.p, bl.id);
+    var bcm = best(cg); if(bcm) add(App.ic('swords'), 'Meister Commander-Schaden in einem Spiel', bcm.v, bcm.p, bcm.id);
     /* Salz (grl): From hat To etwas angetan → To ist salzig */
     var sz = {}, ms = {};
     (D.damage || []).forEach(function(r){ if(r[3] === 'grl'){ var n = +r[4] || 0; sz[r[2]] = (sz[r[2]] || 0) + n; ms[r[1]] = (ms[r[1]] || 0) + n; } });

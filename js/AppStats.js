@@ -190,8 +190,8 @@
       if(!tracked[g] || !App.playerExists(f) || !App.playerExists(t) || f === t) return;
       if(k === 'kill'){ pl(f).kills += n; pl(t).deaths += n; pr(f, t).kills += n; return; }
       if(!isDmg(k)) return;
-      var w = k === 'poi' ? n * C.NEM_POI : n;
-      pl(f).dealt += w; pl(t).recv += w; pr(f, t).dmg += w;
+      if(k === 'poi'){ pr(f, t).dmg += n * C.NEM_POI; return; }   /* Gift-Marken sind kein Schaden: nur fürs Erzfeind-Gewicht */
+      pl(f).dealt += n; pl(t).recv += n; pr(f, t).dmg += n;
     });
     function score(a, b){
       var s = shared[a + '|' + b] || 0, x = pair[a + '|' + b];

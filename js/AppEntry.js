@@ -458,14 +458,16 @@
     var pd = App.store.json('ct_pend2', null), per = {}, lines = [], cards = [];
     function card(ic, label, val, sub){ cards.push('<div class="smc"><span class="smci">' + ic + '</span><span class="smcl">' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'); }
     if(!pd || Date.now() - pd.ts > 86400000) return {per:per, lines:lines, cards:cards};
-    var long = null, dealt = {}, kills = [], ctr = {}, salt = {}, revs = [];
+    var long = null, dealt = {}, kills = [], ctr = {}, salt = {}, revs = [], poi = {}, ll = {}, cmdd = {};
     (pd.t || []).forEach(function(x){
       var q = per[x.p] = per[x.p] || {n:0, s:0}; q.n++; q.s += x.s;
       if(!long || x.s > long.s) long = x;
     });
     (pd.d || []).forEach(function(x){
       if(x.k === 'kill') kills.push(x);
-      else if(x.k === 'dmg' || x.k === 'cmd') dealt[x.f] = (dealt[x.f] || 0) + x.n;   /* Interaktionen (ctr/grl/rev) sind kein Schaden */
+      else if(x.k === 'poi') poi[x.f] = (poi[x.f] || 0) + x.n;
+      else if(x.k === 'll') ll[x.f] = (ll[x.f] || 0) + x.n;
+      else if(x.k === 'dmg' || x.k === 'cmd'){ dealt[x.f] = (dealt[x.f] || 0) + x.n; if(x.k === 'cmd') cmdd[x.f] = (cmdd[x.f] || 0) + x.n; }   /* Interaktionen (ctr/grl/rev) sind kein Schaden */
       else if(x.k === 'ctr') ctr[x.f] = (ctr[x.f] || 0) + x.n;
       else if(x.k === 'grl') salt[x.t] = (salt[x.t] || 0) + x.n;
       else if(x.k === 'rev') revs.push(x);
@@ -483,6 +485,10 @@
     kills.forEach(function(k){ (kc[k.f] = kc[k.f] || []).push(k.t); });
     Object.keys(kc).forEach(function(n){ card(App.ic('skull'), kc[n].length > 1 ? 'Killer' : 'Kill', esc(n), 'hat ' + esc(kc[n].join(', ')) + ' rausgenommen'); });
     function best(o){ var b = null; Object.keys(o).forEach(function(k){ if(!b || o[k] > o[b]) b = k; }); return b; }
+    var bp = best(poi), bl = best(ll), bcm = best(cmdd);
+    if(bcm) card(App.ic('swords'), 'Meister Commander-Schaden', esc(bcm), cmdd[bcm] + ' Commander-Schaden');
+    if(bp) card(App.ic('flask'), 'Meiste Gift-Marken', esc(bp), poi[bp] + ' verteilt');
+    if(bl) card(App.ic('drop'), 'Lifelink', esc(bl), '+' + ll[bl] + ' Leben');
     var bc = best(ctr), bs = best(salt);
     if(bc) card(App.ic('nein'), 'Meiste NEIN!', esc(bc), ctr[bc] + '× gecountert');
     if(bs) card(App.ic('salt'), 'Am salzigsten', esc(bs), salt[bs] + '× Salz');

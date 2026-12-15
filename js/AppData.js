@@ -18,7 +18,7 @@
   App.fb = {db:db, auth:auth};
 
   var A = App.api;
-  var ID_RE = /^[a-z0-9]{6,12}$/, VOTES = ['like', 'dislike', 'ban'], DMG = ['dmg', 'cmd', 'poi', 'kill', 'ctr', 'grl', 'rev'];
+  var ID_RE = /^[a-z0-9]{6,12}$/, VOTES = ['like', 'dislike', 'ban'], DMG = ['dmg', 'cmd', 'poi', 'kill', 'ctr', 'grl', 'rev', 'll'];
   var VOTE_ALLOW_OWN = false, LIST_MAX = 30000, NAME_BAD = /[.#$\[\]\/|]/;
   var START = ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'listmeta', 'avatars'];
 
@@ -229,7 +229,7 @@
       var data = (Array.isArray(rows) ? rows : []).slice(0, 400).map(function(r){
         return [str(r && r.f).slice(0, 60), str(r && r.t).slice(0, 60), str(r && r.k), Math.round(Number(r && r.n)) || 0];
       }).filter(function(r){
-        return known.indexOf(r[0]) >= 0 && known.indexOf(r[1]) >= 0 && r[0] !== r[1] && DMG.indexOf(r[2]) >= 0 && r[3] >= 1 && r[3] <= 9999;
+        return known.indexOf(r[0]) >= 0 && known.indexOf(r[1]) >= 0 && (r[0] !== r[1] || r[2] === 'll') && DMG.indexOf(r[2]) >= 0 && r[3] >= 1 && r[3] <= 9999;
       });
       var have = R['damage/' + gameId];
       if(!data.length || (have && vals(have).length)) return null;
