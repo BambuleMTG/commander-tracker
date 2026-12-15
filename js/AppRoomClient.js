@@ -723,8 +723,8 @@
   }
   function label(v){
     var n = RD.n, tg = targets(v);
-    var what = RD.k === 'poi' ? n + ' Gift' : RD.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
-    return what + (RD.all ? ' für ' + tg.length + ' Gegner' : ' für ' + v.p[RD.to].n) + (RD.ll ? ' · Lifelink' : '');
+    var what = RD.k === 'poi' ? n + (n === 1 ? ' Gift-Marke' : ' Gift-Marken') : RD.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
+    return what + (RD.all ? ' für ' + tg.length + ' Gegner' : ' für ' + v.p[RD.to].n) + (RD.ll && RD.k !== 'poi' ? ' · Lifelink' : '');
   }
   function dmg(to, all){
     var v = view(), me = v.p[RC.seat], opp = [];
@@ -744,13 +744,15 @@
     App.sheet.open('<div class="dm2h">' + App.ic('burst') + ' ' + esc(me.n) + ' → ' + (RD.all ? 'alle Gegner' : esc(v.p[RD.to].n)) + '</div>' +
       '<div class="dm2n"><button type="button" data-rdn="-1" aria-label="weniger">−</button><b>' + RD.n + '</b>' +
       '<button type="button" data-rdn="1" aria-label="mehr">+</button></div>' +
-      '<div class="dm2row">' + ic('k|dmg', App.ic('heart'), 'Schaden', '', RD.k === 'dmg') +
+      '<div class="dm2seg"><button type="button"' + (RD.k !== 'poi' ? ' class="on"' : '') + ' data-rd="k|dmg">' + App.ic('heart','cur') + ' Schaden</button>' +
+      '<button type="button"' + (RD.k === 'poi' ? ' class="on"' : '') + ' data-rd="k|poi">' + App.ic('flask','cur') + ' Gift-Marken</button></div>' +
+      '<div class="dm2row">' + (RD.k === 'poi' ? '' : ic('k|dmg', App.ic('heart'), 'Schaden', '', RD.k === 'dmg') +
       srcs.map(function(s, si){
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
         return ic('k|cmd' + si, App.ic('swords'), lbl, '', RD.k === 'cmd' + si);
-      }).join('') + ic('k|poi', App.ic('flask'), 'Gift', '', RD.k === 'poi') + '<span class="dm2sep"></span>' +
-      ic('ll', App.ic('drop'), RD.ll ? '+' + (RD.n * tg.length) : 'Lifelink', 'll', RD.ll) +
-      (v.p.length >= 3 ? ic('all', App.ic('target'), 'Alle', 'tg', RD.all) : '') + '</div>' +
+      }).join('') + '<span class="dm2sep"></span>' +
+      ic('ll', App.ic('drop'), RD.ll ? '+' + (RD.n * tg.length) : 'Lifelink', 'll', RD.ll)) +
+      (v.p.length >= 3 ? (RD.k === 'poi' ? '' : '<span class="dm2sep"></span>') + ic('all', App.ic('target'), 'Alle', 'tg', RD.all) : '') + '</div>' +
       '<div class="dm2t' + (RD.all ? ' off' : '') + '"><span>Ziel:</span>' + v.p.map(function(p, j){
         if(j === RC.seat || p.out) return '';
         return '<button type="button" data-rd="to|' + j + '"' + (!RD.all && j === RD.to ? ' class="on"' : '') + '>' + esc(p.n) + '</button>';
@@ -838,7 +840,7 @@
         RDL = {n:RD.n, k:RD.k, ll:RD.ll};
         return App.sheet.close();
       }
-      if(q[0] === 'k') RD.k = q[1];
+      if(q[0] === 'k'){ RD.k = q[1]; if(RD.k === 'poi') RD.ll = false; }
       else if(q[0] === 'to'){ RD.to = +q[1]; RD.all = false; }
       else if(q[0] === 'all') RD.all = !RD.all;
       else if(q[0] === 'll') RD.ll = !RD.ll;

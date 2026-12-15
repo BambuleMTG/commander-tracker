@@ -27,3 +27,6 @@
   .dm2t.off button{opacity:.35}
   .dm2go{position:sticky;bottom:0;z-index:2;background:var(--card);padding:8px 0 4px;margin-top:6px}
   .dm2go .btn{width:100%;padding:15px;font-size:18px}
+  .dm2seg{display:flex;gap:6px;margin:0 0 10px;background:var(--fill);border-radius:14px;padding:4px}
+  .dm2seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:var(--mut);font:inherit;font-weight:600;padding:9px 6px;border-radius:11px;cursor:pointer}
+  .dm2seg button.on{background:var(--acc-t);color:var(--acc);box-shadow:inset 0 0 0 1.5px var(--acc)}

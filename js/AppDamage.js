@@ -89,8 +89,8 @@
   }
   function label(){
     var G = LF.G, tg = LF.targets(DMG.from, DMG), n = DMG.n;
-    var what = DMG.k === 'poi' ? n + ' Gift' : DMG.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
-    return what + (DMG.all ? ' für ' + tg.length + ' Gegner' : ' für ' + G.p[DMG.to].n) + (DMG.ll ? ' · Lifelink' : '');
+    var what = DMG.k === 'poi' ? n + (n === 1 ? ' Gift-Marke' : ' Gift-Marken') : DMG.k.indexOf('cmd') === 0 ? n + ' Commander-Schaden' : '−' + n + ' Leben';
+    return what + (DMG.all ? ' für ' + tg.length + ' Gegner' : ' für ' + G.p[DMG.to].n) + (DMG.ll && DMG.k !== 'poi' ? ' · Lifelink' : '');
   }
   function sheet(){
     var G = LF.G; if(!G || !DMG) return;
@@ -104,13 +104,15 @@
     var h = '<div class="dm2h">' + App.ic('burst') + ' ' + esc(a.n) + ' → ' + (DMG.all ? 'alle Gegner' : esc(t.n)) + note + '</div>' +
       '<div class="dm2n"><button type="button" data-dmn="-1" aria-label="weniger">−</button><b>' + DMG.n + '</b>' +
       '<button type="button" data-dmn="1" aria-label="mehr">+</button></div>' +
-      '<div class="dm2row">' + ic('k|dmg', App.ic('heart'), 'Schaden', '', DMG.k === 'dmg') +
+      '<div class="dm2seg"><button type="button"' + (DMG.k !== 'poi' ? ' class="on"' : '') + ' data-dm="k|dmg">' + App.ic('heart','cur') + ' Schaden</button>' +
+      '<button type="button"' + (DMG.k === 'poi' ? ' class="on"' : '') + ' data-dm="k|poi">' + App.ic('flask','cur') + ' Gift-Marken</button></div>' +
+      '<div class="dm2row">' + (DMG.k === 'poi' ? '' : ic('k|dmg', App.ic('heart'), 'Schaden', '', DMG.k === 'dmg') +
       srcs.map(function(s, si){
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
         return ic('k|cmd' + si, App.ic('swords'), lbl, '', DMG.k === 'cmd' + si);
-      }).join('') + ic('k|poi', App.ic('flask'), 'Gift', '', DMG.k === 'poi') + '<span class="dm2sep"></span>' +
-      ic('ll', App.ic('drop'), DMG.ll ? '+' + (DMG.n * tg.length) : 'Lifelink', 'll', DMG.ll) +
-      (G.p.length >= 3 ? ic('all', App.ic('target'), 'Alle', 'tg', DMG.all) : '') + '</div>' +
+      }).join('') + '<span class="dm2sep"></span>' +
+      ic('ll', App.ic('drop'), DMG.ll ? '+' + (DMG.n * tg.length) : 'Lifelink', 'll', DMG.ll)) +
+      (G.p.length >= 3 ? (DMG.k === 'poi' ? '' : '<span class="dm2sep"></span>') + ic('all', App.ic('target'), 'Alle', 'tg', DMG.all) : '') + '</div>' +
       '<div class="dm2t' + (DMG.all ? ' off' : '') + '"><span>Ziel:</span>' + G.p.map(function(p, j){
         if(j === DMG.from) return '';
         return '<button type="button" data-dm="to|' + j + '"' + (!DMG.all && j === DMG.to ? ' class="on"' : '') + '>' + esc(p.n) + (p.out ? ' ' + App.ic('skull','cur') : '') + '</button>';
@@ -171,7 +173,7 @@
     var v = b.getAttribute('data-dm').split('|'), k = v[0];
     if(k === 'open') return start(+v[1], null, false);
     if(!DMG) return;
-    if(k === 'k') DMG.k = v[1];
+    if(k === 'k'){ DMG.k = v[1]; if(DMG.k === 'poi') DMG.ll = false; }
     else if(k === 'to'){ DMG.to = +v[1]; DMG.all = false; }
     else if(k === 'all') DMG.all = !DMG.all;
     else if(k === 'll') DMG.ll = !DMG.ll;
