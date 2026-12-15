@@ -4,7 +4,8 @@
      Gezeigt wird eine Lobby nur, wenn
        - das Anzeige-Gerät noch lebt (Herzschlag rooms/{CODE}/s/ts jünger als 25 s),
        - dieses Gerät nicht selbst das Anzeige-Gerät ist und nicht schon verbunden ist,
-       - der eigene Name (ct_me) in der Lobby steht (oder noch kein Name gewählt ist),
+       - der eigene Name (ct_me) in der Lobby steht (oder noch kein Name gewählt ist; der Name des
+         Anzeige-Geräts spielt keine Rolle, das kann ein gemeinsames Tablet sein),
        - das Banner für diese Lobby nicht weggeklickt wurde (ct_lobx). */
   var R = App.rooms, ALIVE = 25000;
   var LOBS = {}, BEATS = {}, OFFB = {}, SHOWN = '', OFF = null, VIB = {};
@@ -38,20 +39,20 @@
       if(!names.length || skip[key(c, l)]) return;
       if(!(now - (BEATS[c] || 0) < ALIVE)) return;
       if(me && names.indexOf(me) < 0) return;
-      if(me && l.h === me) return;                                 /* eigene Lobby auf einem anderen Gerät */
       if(!best || (l.c || 0) > (best.l.c || 0)) best = {code:c, l:l, names:names, me:me};
     });
     return best;
   }
 
   function render(){
-    var b = pick(), k = b ? key(b.code, b.l) : '';
-    if(k === SHOWN) return;
-    SHOWN = k;
+    var b = pick(), k = b ? key(b.code, b.l) : '', sig = b ? k + ':' + (b.me || '') : '';   /* neu zeichnen, wenn sich der eigene Name ändert */
+    if(sig === SHOWN) return;
+    SHOWN = sig;
     if(!b){ el.classList.remove('on'); return; }
-    var host = b.l.h || '', others = b.names.filter(function(n){ return n !== b.me && n !== host; });
+    /* Kein Ersteller im Text: oft ist das Anzeige-Gerät ein gemeinsames Tablet, dessen Name nichts bedeutet */
+    var others = b.names.filter(function(n){ return n !== b.me; });
     el.innerHTML = '<span class="lbi">' + App.ic('join', 'cur') + '</span>' +
-      '<div class="lbt"><b>' + (host ? esc(host) + ' lädt ein' : 'Lobby offen') + '</b>' +
+      '<div class="lbt"><b>' + (b.me ? 'Lobby offen – du bist dabei' : 'Lobby offen') + '</b>' +
       '<small>' + (others.length ? 'Mit ' + others.map(esc).join(', ') + ' · ' : '') + 'Raum ' + esc(b.code) + '</small></div>' +
       '<button type="button" class="btn lbgo" data-lob="go">Beitreten</button>' +
       '<button type="button" class="lbx" data-lob="x" aria-label="Ausblenden">✕</button>';
