@@ -8,6 +8,7 @@
     target: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\" fill=\"currentColor\"/>",
     burst: "<path d=\"M12 2l1.8 5.2L19 5l-2.2 5.2L22 12l-5.2 1.8L19 19l-5.2-2.2L12 22l-1.8-5.2L5 19l2.2-5.2L2 12l5.2-1.8L5 5l5.2 2.2z\"/>",
     heart: "<path d=\"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z\"/>",
+    hurt: "<path d=\"M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z\"/><path d=\"M9.5 11.5h5\"/>",
     drop: "<path d=\"M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z\"/><path d=\"M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5\"/>",
     flask: "<path d=\"M9 3h6M10 3v5.5L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9.5V3\"/><path d=\"M7.5 14h9\"/>",
     crown: "<path d=\"M4 17V8l4.5 4.5L12 5l3.5 7.5L20 8v9z\"/><path d=\"M4 20.5h16\"/>",
@@ -72,7 +73,7 @@
     shuffle: "<path d=\"M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3\"/>"
   };
   var COL = {
-    heart:'m', nein:'m', drop:'m', target:'m', trash:'m', down:'m', nemesis:'m', trenddn:'m', sparkles:'m',
+    heart:'m', hurt:'m', nein:'m', drop:'m', target:'m', trash:'m', down:'m', nemesis:'m', trenddn:'m', sparkles:'m',
     salt:'o', rage:'o', burst:'o', flame:'o', warn:'o',
     trophy:'y', crown:'y', bolt:'y', rad:'y', coin:'y', unlock:'y'
   };

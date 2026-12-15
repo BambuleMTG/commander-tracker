@@ -751,9 +751,9 @@
     App.sheet.open('<div class="dm2h">' + App.ic('burst') + ' ' + esc(me.n) + ' → ' + (RD.all ? 'alle Gegner' : esc(v.p[RD.to].n)) + '</div>' +
       '<div class="dm2n"><button type="button" data-rdn="-1" aria-label="weniger">−</button><b>' + RD.n + '</b>' +
       '<button type="button" data-rdn="1" aria-label="mehr">+</button></div>' +
-      '<div class="dm2seg"><button type="button"' + (RD.k !== 'poi' ? ' class="on"' : '') + ' data-rd="k|dmg">' + App.ic('burst','cur') + ' Schaden</button>' +
+      '<div class="dm2seg"><button type="button"' + (RD.k !== 'poi' ? ' class="on"' : '') + ' data-rd="k|dmg">' + App.ic('hurt','cur') + ' Schaden</button>' +
       '<button type="button"' + (RD.k === 'poi' ? ' class="on"' : '') + ' data-rd="k|poi">' + App.ic('flask','cur') + ' Gift-Marken</button></div>' +
-      '<div class="dm2row">' + (RD.k === 'poi' ? '' : ic('k|dmg', App.ic('burst'), 'Schaden', '', RD.k === 'dmg') +
+      '<div class="dm2row">' + (RD.k === 'poi' ? '' : ic('k|dmg', App.ic('hurt'), 'Schaden', '', RD.k === 'dmg') +
       srcs.map(function(s, si){
         var lbl = srcs.length > 1 ? s.replace(/^.*\(/, '').replace(/\)$/, '') : 'Commander';
         return ic('k|cmd' + si, App.ic('swords'), lbl, '', RD.k === 'cmd' + si);
