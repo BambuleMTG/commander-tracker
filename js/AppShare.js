@@ -6,14 +6,14 @@
    App.cv: Zeichenhilfen (auch für den Rückblick in AppWrapped.js). */
 (function(){
   var W = 1080, H = 1350, BG = '#06080c', CY = '#00e0ff', MG = '#ff3bd4', TXT = '#eef3f8', MUT = '#8b97a8';
-  var HF = 'Rajdhani, "Segoe UI", sans-serif', TF = 'Inter, "Segoe UI", Roboto, sans-serif';
+  var HF = 'Rajdhani, "Segoe UI", sans-serif', TF = '"Chakra Petch", "Segoe UI", Roboto, sans-serif', SF = 'OSlash, Saira, "Segoe UI", Roboto, sans-serif';   /* Text / kleine Beschriftungen wie in der App */
   function fdate(d){ d = String(d || ''); return d.length >= 10 ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : d; }
   function sgn(x){ x = Math.round(x); return x > 0 ? '+' + x : x < 0 ? '−' + (-x) : '±0'; }
 
   /* ---------- Laden ---------- */
   function fonts(){
     if(!document.fonts || !document.fonts.load) return Promise.resolve();
-    return Promise.all(['700 80px Rajdhani', '600 40px Rajdhani', '400 30px Inter', '600 30px Inter', '700 30px Inter'].map(function(f){
+    return Promise.all(['700 80px Rajdhani', '600 40px Rajdhani', '400 30px "Chakra Petch"', '500 30px "Chakra Petch"', '700 30px "Chakra Petch"', '400 20px Saira', '600 20px Saira'].map(function(f){
       return document.fonts.load(f).catch(function(){});
     })).then(function(){});
   }
@@ -58,6 +58,7 @@
   function text(c, s, x, y, o){
     o = o || {}; s = String(s == null ? '' : s);
     var px = o.px || 30, min = o.min || Math.round(px * .7);
+    if(!o.f && px <= 24) o.f = SF;   /* kleine Schrift: Saira */
     font(c, o.wt || 400, px, o.f);
     if(o.max) while(px > min && c.measureText(s).width > o.max){ px -= 2; font(c, o.wt || 400, px, o.f); }
     if(o.max && c.measureText(s).width > o.max){
@@ -123,7 +124,7 @@
     var keys = Object.keys(map), out = {};
     return Promise.all(keys.map(function(k){ return img(map[k]).then(function(i){ out[k] = i; }); })).then(function(){ return out; });
   }
-  App.cv = {W:W, H:H, BG:BG, CY:CY, MG:MG, TXT:TXT, MUT:MUT, HF:HF, TF:TF, fonts:fonts, img:img, icon:icon, canvas:canvas, box:box, cover:cover,
+  App.cv = {W:W, H:H, BG:BG, CY:CY, MG:MG, TXT:TXT, MUT:MUT, HF:HF, TF:TF, SF:SF, fonts:fonts, img:img, icon:icon, canvas:canvas, box:box, cover:cover,
     text:text, mix:mix, alpha:alpha, avatar:avatar, bg:bg, brand:brand, logoSrc:logoSrc, blob:blob, loadAll:loadAll, fdate:fdate, sgn:sgn};
 
   /* ---------- Vorschau-Fenster mit Teilen / Speichern ---------- */

@@ -196,7 +196,7 @@
     S.push(slide(k('Ihr habt gespielt') + '<div class="wrbig wa" style="--d:1">' + cnt(R.n) + '<span>' + (R.n === 1 ? 'Spiel' : 'Spiele') + '</span></div>' +
       '<div class="wrrow">' +
       (R.secs ? '<div class="wa" style="--d:2">' + cnt(hrs(R.secs), R.secs < 36000 ? 1 : 0) + '<span>Stunden am Tisch</span></div>' : '') +
-      '<div class="wa" style="--d:3">' + cnt(R.nights) + '<span>' + (R.nights === 1 ? 'Spieleabend' : 'Spieleabende') + '</span></div>' +
+      '<div class="wa" style="--d:3">' + cnt(R.nights) + '<span>' + (R.nights === 1 ? 'Spiele&shy;abend' : 'Spiele&shy;abende') + '</span></div>' +
       (R.rounds ? '<div class="wa" style="--d:4">' + cnt(Math.round(R.rounds * 10) / 10, 1) + '<span>Ø Runden</span></div>' : '') + '</div>' +
       (R.timed && R.timed < R.n ? '<p class="wrp sm wa" style="--d:5">Stunden aus ' + R.timed + ' von ' + R.n + ' Spielen mit Zeitmessung.</p>' : '')));
     if(R.champ){
@@ -355,7 +355,7 @@
     V = {R:R, n:n, g:groupSlides(R), i:0, t0:Date.now(), el:0, paused:false};
     build();
     e.classList.add('on'); document.documentElement.classList.add('wron');
-    e.querySelector('.wrlab').textContent = 'Rückblick ' + H.label + (H.end > Date.now() ? ' · Zwischenstand' : '');
+    e.querySelector('.wrlab').textContent = (H.end > Date.now() ? '' : 'Rückblick ') + H.label + (H.end > Date.now() ? ' · Zwischenstand' : '');
     App.layers.push('wr', close);
     seen(H.key);
     show(0);

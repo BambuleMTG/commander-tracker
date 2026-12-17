@@ -3,7 +3,7 @@
   var C = App.C = {
     COLORS:['W','U','B','R','G'], ELO_K:80, RANK_MIN:3, TURN_MAX:1800, DECK_MIN:5, NEM_KILL:15, NEM_POI:4, NEM_MIN:2,
     PAL:['#00e0ff','#3dffa2','#ffb020','#b46bff','#ff4d6d','#7aa2ff','#ffe14d','#ff3bd4','#c9a77a','#9fb0c3'],   /* Spielerfarben in Neon (gleiche Farbtöne wie früher) */
-    FONT:'-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,"Segoe UI",Roboto,sans-serif',
+    FONT:'Saira,-apple-system,"Segoe UI",Roboto,sans-serif',
     NAMES:{
       'W':'Mono-White','U':'Mono-Blue','B':'Mono-Black','R':'Mono-Red','G':'Mono-Green',
       'WU':'Azorius','UB':'Dimir','BR':'Rakdos','RG':'Gruul','WG':'Selesnya',

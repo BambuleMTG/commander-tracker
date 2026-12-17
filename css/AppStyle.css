@@ -16,7 +16,7 @@
   *{box-sizing:border-box}
   html{background:var(--bg);-webkit-text-size-adjust:100%}
   body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);overflow-x:hidden;overflow-x:clip;
-       font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,"Segoe UI",Roboto,sans-serif;
+       font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;
        letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
   img,canvas,svg{max-width:100%}
 

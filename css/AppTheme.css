@@ -1,5 +1,5 @@
 /* Design „Neon Arena“: immer dunkel, Akzent Cyan, Überschriften Rajdhani. Wird als letztes CSS geladen und überschreibt die Grundfarben. */
-  :root{--fd:'Rajdhani';--fb:'Inter';
+  :root{--fd:'Rajdhani';--fb:'Chakra Petch';--fs:'OSlash','Saira';
     --bg:#06080c;--card:#0e131b;--line:rgba(0,224,255,.12);--line2:rgba(0,224,255,.3);--txt:#e8f4ff;--mut:#7e8ea3;
     --acc:#00e0ff;--acc2:#ff3bd4;--acc-t:rgba(0,224,255,.16);--on:#001218;--fill:rgba(140,180,220,.09);--segon:#1a2330;
     --glass:rgba(6,8,12,.8);--glow:rgba(0,224,255,.18);--ok:#3dffa2;--bad:#ff4d6d;--warn:#ffc53d}
@@ -72,3 +72,14 @@
   .pnn{font-family:var(--fd),sans-serif;font-weight:700;font-size:1.1em;letter-spacing:.03em;
     color:color-mix(in srgb,var(--pc) 82%,#fff);text-shadow:0 0 6px color-mix(in srgb,var(--pc) 40%,transparent)}
   .plink:has(>.pnn){text-decoration:none}
+  /* Saira zeichnet den Schrägstrich im Ø so klein, dass „Ø Runden“ wie „O Runden“ aussieht: Ø/ø aus der Systemschrift */
+  @font-face{font-family:'OSlash';src:local('Arial'),local('Helvetica'),local('Roboto'),local('Segoe UI');unicode-range:U+D8,U+F8}
+  /* Schriften (17.12.2026): Text Chakra Petch (--fb), ganz kleine Schrift Saira (--fs), Überschriften/Zahlen Rajdhani (--fd).
+     Knöpfe erben die Schrift (sonst Arial); Buchstaben in Profilbildern und Form-Pillen wie Zahlen in Rajdhani. */
+  button{font-family:inherit}
+  .pfav i,.f,.pc > i{font-family:var(--fd),sans-serif;font-weight:700}
+  small,th,label,.hint,.lnk,.chipbtn,.tieb,.dpos,.hgo,.seg button,.mxseg button,#mnav button,.vp,
+  .dstats span,.hstats span,.pfgrid span,.smstats span,.sumhead span,.mrd span,.mrd .full,.pfelo span,.mre small,.mrn small,
+  .ov .sub,.rt span,.dmid span,td .mut,.pfn .mut,.pfform .mut,.pfc span,.hfil .mut,.decks .mut,#t-decks .mut,.shrhint,
+  .wrban small,.wrban .wrbt span,.wrarc small,
+  #wr .wrrow span,#wr .wrp.sm,#wr .wrt small,#wr .wrt span,#wr .wrmini small,#wr .wrvs small,#wr .wrsub,#wr .wrlab{font-family:var(--fs),sans-serif}
