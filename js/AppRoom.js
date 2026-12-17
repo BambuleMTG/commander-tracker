@@ -83,9 +83,12 @@
       PUSH.busy = false; PUSH.sig = '';
       if(/Berechtigung/.test(App.err(e))){
         if(RM && RM.code === code){   /* Raum abgelaufen und aufgeräumt */
-          var again = !RM.stop && !end && LF.G;
+          /* neuer Raum nur für ein laufendes Spiel; Meldung nur, wenn wirklich Handys verbunden waren
+             (sonst kam sie z. B. beim App-Start für ein altes, längst beendetes Spiel im Gerätespeicher) */
+          var again = !RM.stop && !end && LF.G && !LF.G.win;
+          var had = Object.keys(RM.con || {}).some(function(i){ return RM.con[i]; });
           RM = null; save(); listen(); App.emit('roomCon'); LF.refresh(true);
-          if(again){ ensure(); App.toast('Der Raum war abgelaufen. Es gibt einen neuen Code, bitte neu beitreten.', true); }
+          if(again){ ensure(); if(had) App.toast('Der Raum war abgelaufen. Es gibt einen neuen Code, bitte neu beitreten.', true); }
           return;
         }
         if(RM && RM.code !== code) return push();   /* Fehler betraf den alten Raum */
