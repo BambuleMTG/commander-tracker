@@ -46,14 +46,31 @@
           (own ? ' disabled' : '') + '><span>' + VT[k].i + '</span>' + VT[k].l + '<small>' + c[k] + '</small></button>';
       }).join('') + '</div>' + (own ? '<div class="hint">Eigene Decks kannst du nicht bewerten.</div>' : '') + who(id);
   };
+  /* Ohne gewählten Namen: Karte mit allen Spielern zum direkten Antippen. Mit Namen: nichts (Name steht oben rechts im Titel). */
   App.voteBanner = function(){
-    var me = App.me();
-    var open = me ? App.D.decks.filter(function(d){ return (ALLOW_OWN || d.Owner !== me) && !(VM[d.DeckID] || {})[me]; }).length : 0;
-    return '<div class="card vbanner"><div><b>Decks bewerten</b><div class="mut" style="font-size:13px">' + (me
-      ? 'Du stimmst ab als <b>' + esc(me) + '</b> · ' + (open ? open + ' Deck(s) noch nicht bewertet' : 'alle Decks bewertet ✓')
-      : 'Tippe auf ' + App.ic('up') + ', ' + App.ic('down') + ' oder ' + App.ic('nein') + '. Beim ersten Mal wählst du deinen Namen.') +
-      '</div></div><button type="button" class="btn sec" data-vme="1">' + (me ? 'Name ändern' : 'Namen wählen') + '</button></div>';
+    if(App.me()) return '';
+    var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
+    return '<div class="card vbanner"><div class="vbt"><b>Wer bist du?</b><span>Wähle deinen Namen, dann kannst du Decks mit ' +
+      App.ic('up') + ' ' + App.ic('down') + ' ' + App.ic('nein') + ' bewerten. Das Gerät merkt ihn sich.</span></div>' +
+      '<div class="vwho2">' + names.map(function(n){
+        return '<button type="button" class="vme" data-vpick="' + esc(n) + '" style="--pc:' + App.pcolor(n) + '">' +
+          App.avatar(n) + '<span>' + esc(n) + '</span></button>';
+      }).join('') + '</div></div>';
   };
+  /* Titelzeile im Tab Decks: eigener Name rechts, Antippen = Namen ändern */
+  function titleChip(id, pt){
+    if(id !== 'decks' || !pt) return;
+    var old = pt.querySelector('.vmechip'); if(old) old.remove();
+    var me = App.me(); if(!me) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'vmechip'; b.setAttribute('data-vme', '1'); b.title = 'Namen ändern';
+    b.style.setProperty('--pc', App.pcolor(me));
+    b.innerHTML = App.avatar(me) + '<span>' + esc(me) + '</span>';
+    pt.appendChild(b);
+  }
+  App.on('title', titleChip);
+  App.on('votes', function(){ if(App.cur === 'decks') titleChip('decks', document.getElementById('pt')); });
+  App.on('data', function(){ if(App.cur === 'decks') titleChip('decks', document.getElementById('pt')); });
 
    
   App.openVote = function(id){

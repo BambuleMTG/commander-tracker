@@ -44,6 +44,7 @@
     DEF.forEach(function(x){ section(x.id).classList.toggle('on', x.id === id); });
     $$('[data-nav]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-nav') === id); });
     $('#pt').textContent = d.title;
+    App.emit('title', id, $('#pt'));   /* Hook: Module ergänzen die Titelzeile (z. B. eigener Name im Tab Decks) */
     var t = TABS[id];
     if(t && t.render && dirty[id] && App.dataReady && !(soft && t.keep && t.keep())){
       dirty[id] = false;

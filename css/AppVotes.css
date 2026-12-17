@@ -18,3 +18,22 @@
   .vbtn.on.ban{border-color:var(--bad);background:rgba(255,69,58,.16)}
   .vbtn:disabled{opacity:.45;cursor:default}
   .vwho{font-size:13px;margin-top:4px} .vwho div{margin:4px 0}
+  /* Ohne Namen: Spieler direkt antippen */
+  .vbanner{display:block}
+  .vbt b{display:block;font-family:var(--fd);font-size:20px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+  .vbt span{display:block;color:var(--mut);font-size:13px;line-height:1.45}
+  .vbt .gi{width:15px;height:15px;vertical-align:-3px}
+  .vwho2{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:14px}
+  .vme{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 6px 10px;border:1px solid var(--line2);border-radius:14px;
+       background:var(--fill);color:var(--txt);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .1s}
+  .vme .pfav{width:46px;height:46px;font-size:19px;box-shadow:0 0 0 2px var(--pc)}
+  .vme span{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.03em;color:color-mix(in srgb,var(--pc) 82%,#fff)}
+  .vme:hover{border-color:var(--pc);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 35%,transparent)}
+  .vme:active{transform:scale(.96)}
+  /* Mit Namen: Chip rechts in der Titelzeile */
+  #pt:has(.vmechip){display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .vmechip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 4px;border:1px solid var(--line2);border-radius:980px;
+           background:var(--fill);color:color-mix(in srgb,var(--pc) 82%,#fff);font-family:var(--fd);font-weight:700;font-size:15px;
+           letter-spacing:.03em;text-transform:none;cursor:pointer;flex:none}
+  .vmechip .pfav{width:30px;height:30px;font-size:13px;box-shadow:0 0 0 2px var(--pc)}
+  .vmechip:hover{border-color:var(--pc)}
