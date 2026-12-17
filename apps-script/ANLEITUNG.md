@@ -42,3 +42,10 @@ Der Helfer schickt eine Nachricht an alle eingeladenen Spieler, sobald ein Anzei
 1. Firebase-Konsole → ⚙️ Projekteinstellungen → **Dienstkonten** → **Neuen privaten Schlüssel generieren** → JSON-Datei wird heruntergeladen.
 2. Apps Script → ⚙️ Projekteinstellungen → **Skripteigenschaft hinzufügen** → Name `FCM_SA`, Wert = der **ganze Inhalt** der JSON-Datei → Speichern.
 3. Die JSON-Datei danach löschen (sie ist geheim und gehört nie ins Repo oder in einen Chat). `testPush` nochmals ausführen.
+
+## 7. Halbjahres-Rückblick: Nachricht am 1. Januar und 1. Juli
+Am 1. Januar und 1. Juli um ca. 10 Uhr bekommen alle mit eingeschalteter 🔔 die Nachricht „Euer Rückblick … ist da“. Antippen öffnet den Rückblick in der App. Gesendet wird pro Halbjahr nur einmal und nur, wenn es mindestens 3 Spiele gab.
+1. Den ganzen Inhalt von `Helfer.gs` neu einfügen. Speichern.
+2. Funktion `installWrappedTrigger` wählen → **Ausführen** (Google fragt evtl. nochmals nach Berechtigungen → Zulassen).
+3. Zum Prüfen `testWrapped` ausführen: Das Protokoll zeigt, wie viele Spiele im letzten Halbjahr sind und wie viele Geräte angemeldet sind. Es wird **nichts** gesendet.
+4. Keine neue Bereitstellung nötig (der Trigger läuft direkt im Skript). Wer trotzdem neu bereitstellt: **Bereitstellen → Bereitstellungen verwalten → ✏️ → Neue Version**.

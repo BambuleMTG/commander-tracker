@@ -47,25 +47,26 @@ self.addEventListener('fetch', function(e){
 });
 
 /* ---------- Push-Nachrichten (vom Apps-Script-Helfer über Firebase Cloud Messaging) ----------
-   Nachricht = {data:{t:'lobby'|'test', code, title, body, tag}}. Jede Nachricht wird angezeigt (iPhone verlangt das). */
+   Nachricht = {data:{t:'lobby'|'wrapped'|'test', code, key, title, body, tag}}. Jede Nachricht wird angezeigt (iPhone verlangt das). */
 self.addEventListener('push', function(e){
   var j = {};
   try { j = e.data ? e.data.json() : {}; } catch(x){ j = {}; }
   var d = j.data || j || {}, n = j.notification || {};
   var title = d.title || n.title || 'Commander Tracker', code = /^[A-Z2-9]{4}$/.test(d.code || '') ? d.code : '';
+  var key = d.t === 'wrapped' && /^\d{4}-[12]$/.test(d.key || '') ? d.key : '';   /* Halbjahres-Rückblick */
   e.waitUntil(self.registration.showNotification(title, {
     body:d.body || n.body || '', tag:d.tag || 'ct', renotify:true,
     icon:'icons/icon-192.png?v=2', badge:'icons/favicon-32.png?v=2',
-    vibrate:[80, 60, 80], data:{code:code}
+    vibrate:[80, 60, 80], data:{code:code, key:key}
   }));
 });
 self.addEventListener('notificationclick', function(e){
   e.notification.close();
-  var code = (e.notification.data || {}).code || '';
-  var url = self.registration.scope + (code ? '?join=' + code : '');
+  var nd = e.notification.data || {}, code = nd.code || '', key = nd.key || '';
+  var url = self.registration.scope + (code ? '?join=' + code : key ? '?wrapped=' + key : '');
   e.waitUntil(self.clients.matchAll({type:'window', includeUncontrolled:true}).then(function(list){
     var c = list.filter(function(w){ return w.url.indexOf(self.registration.scope) === 0; })[0];
-    if(c){ if(code) c.postMessage({t:'join', code:code}); return c.focus(); }
+    if(c){ if(code) c.postMessage({t:'join', code:code}); else if(key) c.postMessage({t:'wrapped', key:key}); return c.focus(); }
     return self.clients.openWindow(url);
   }));
 });

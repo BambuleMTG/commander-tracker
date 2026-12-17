@@ -417,7 +417,8 @@
     if(hl && hl.cards.length) h += '<div class="smsec">Höhepunkte</div><div class="smhl">' + hl.cards.join('') + '</div>';
     if(String(st.notes || '').trim()) h += '<div class="smnote">' + App.ic('notes') + ' ' + esc(st.notes) + '</div>';
     h += '<div class="smbtn"><button type="button" class="btn esave" data-es="save">' + (o.edit ? 'Änderungen speichern' : App.ic('save','cur') + ' Spiel speichern') + '</button>' +
-      '<button type="button" class="btn sec" data-es="edit">' + App.ic('pencil','cur') + ' Noch etwas ändern</button></div></div>';
+      '<button type="button" class="btn sec" data-es="edit">' + App.ic('pencil','cur') + ' Noch etwas ändern</button>' +
+      (App.shareGame ? '<button type="button" class="btn sec" data-es="share">' + App.ic('share','cur') + ' Als Bild teilen</button>' : '') + '</div></div>';
     App.sheet.open(h, {key:'esum', guard:function(){ unsavedAsk(); return false; }});
   }
   /* Rückfrage beim Schliessen der Zusammenfassung ohne Speichern */
@@ -435,16 +436,27 @@
   function reopen(){ if(CUR) submit(CUR.st, CUR.o, CUR.rr); }
   function sgn(v){ v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v); }
   /* Elo-Änderung vorab: Statistik mit diesem Spiel zusätzlich rechnen */
-  function eloPreview(st, pl, n1){
-    try {
-      if(!App.computeStats || !App.D) return null;
-      var gid = st.id || '__preview', D = {};
+  /* Kopie der Daten mit diesem Spiel zusätzlich (Elo-Vorschau, Bild zum Teilen vor dem Speichern) */
+  function virtualD(st, pl, n1){
+      var gid = st.id || '__preview', D = {}, pd = App.store.json('ct_pend2', null);
+      if(pd && Date.now() - pd.ts > 86400000) pd = null;
       Object.keys(App.D).forEach(function(k){ D[k] = App.D[k]; });
-      D.games = App.D.games.filter(function(g){ return g.GameID !== gid; }).concat([{GameID:gid, Date:st.date, Players:String(st.seats.length), Rounds:String(st.rounds || ''), Notes:'', CreatedAt:new Date().toISOString(), Duration:0, First:0}]);
+      D.games = App.D.games.filter(function(g){ return g.GameID !== gid; }).concat([{GameID:gid, Date:st.date, Players:String(st.seats.length), Rounds:String(st.rounds || ''), Notes:'', CreatedAt:new Date().toISOString(),
+        Duration:st.dur > 0 ? Math.round(st.dur) : 0, First:st.first && idx(st, st.first) >= 0 ? idx(st, st.first) + 1 : 0}]);
       D.participants = App.D.participants.filter(function(p){ return p.GameID !== gid; }).concat(st.seats.map(function(s, i){
         var p = pl[s.p];
         return {GameID:gid, Player:s.p, DeckID:s.d, Seat:String(i + 1), Result:p === 1 ? (n1 > 1 ? 'draw' : 'win') : 'loss', Place:String(p)};
       }));
+      if(pd && !st.id){
+        D.turns = (App.D.turns || []).concat((pd.t || []).map(function(x){ return [gid, x.p, x.s, x.r]; }));
+        D.damage = (App.D.damage || []).concat((pd.d || []).map(function(x){ return [gid, x.f, x.t, x.k, x.n]; }));
+      }
+      return {D:D, gid:gid};
+  }
+  function eloPreview(st, pl, n1){
+    try {
+      if(!App.computeStats || !App.D) return null;
+      var V = virtualD(st, pl, n1), gid = V.gid, D = V.D;
       var S = App.computeStats(D), out = {};
       st.seats.forEach(function(s){
         var P = S.P[s.p], hh = P && P.hist ? P.hist.filter(function(x){ return x.gid === gid; })[0] : null;
@@ -537,6 +549,13 @@
       if(k === 'nosave') App.toast(CUR.o && CUR.o.edit ? 'Nicht gespeichert.' : 'Nicht gespeichert. Die Angaben bleiben im Tab „Spiel“, du kannst später noch speichern.');
     }
     else if(k === 'back') reopen();
+    else if(k === 'share' && App.shareGame){
+      /* Bild aus den Angaben der Zusammenfassung (noch nicht gespeichert); Schliessen führt zurück zur Zusammenfassung */
+      var pl = places(CUR.st), n1 = 0;
+      Object.keys(pl).forEach(function(x){ if(pl[x] === 1) n1++; });
+      var V = virtualD(CUR.st, pl, n1);
+      App.shareGame(V.gid, V.D, function(){ setTimeout(reopen, 150); });
+    }
   });
 
   /* ---------- Spiel bearbeiten (Admin) ---------- */

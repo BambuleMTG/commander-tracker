@@ -1,0 +1,9 @@
+/* AppShare – Vorschau des Bildes zum Teilen */
+.shrbox{display:flex;flex-direction:column;align-items:center;gap:14px}
+.shrload{display:flex;flex-direction:column;align-items:center;gap:12px;padding:60px 0;color:var(--mut)}
+.shrimg{display:block;width:100%;max-width:420px;max-height:62vh;object-fit:contain;border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.shrbtn{display:flex;gap:10px;width:100%;max-width:420px}
+.shrbtn .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.shrhint{margin:0;text-align:center;max-width:420px}
+.gdshare{width:100%;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.smbtn [data-es="share"]{display:flex;align-items:center;justify-content:center;gap:8px}

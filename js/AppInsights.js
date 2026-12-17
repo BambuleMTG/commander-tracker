@@ -142,6 +142,7 @@
     }
     if(g.Notes) h += '<div class="hint" style="margin-top:12px">' + App.ic('notes') + ' ' + esc(g.Notes) + '</div>';
     if(!T.length && !Dm.length) h += '<div class="hint" style="margin-top:12px">Zugzeiten und Schaden gibt es nur bei Spielen, die mit dem Lebenszähler gespielt wurden.</div>';
+    if(App.shareGame) h += '<button type="button" class="btn sec gdshare" data-shgame="' + esc(id) + '">' + App.ic('share','cur') + ' Als Bild teilen</button>';
 
     App.sheet.open(h, {key:'gd'});
     App.call('getLifelog', [id]).then(function(l){

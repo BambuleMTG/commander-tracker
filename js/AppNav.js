@@ -52,6 +52,7 @@
         if(window.console) console.error(e);
         section(id).innerHTML = '<div class="card errtxt">Anzeigefehler: ' + esc(App.err(e)) + '</div>';
       }
+      App.emit('rendered', id, section(id));   /* Hook: Module ergänzen die fertige Ansicht (z. B. Rückblick-Banner) */
     }
     if(changed) App.emit('show', id);
   };

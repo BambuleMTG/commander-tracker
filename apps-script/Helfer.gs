@@ -4,7 +4,7 @@
    - Combo-Prüfung über Commander Spellbook (blockiert direkte Browser-Abfragen)
    - Ersatzweg zu Scryfall, falls die direkte Abfrage scheitert
    - Wöchentliches Backup der Firebase-Datenbank nach Google Drive (JSON + Tabelle)
-   - Push-Nachrichten (Firebase Cloud Messaging), wenn eine Lobby erstellt wird
+   - Push-Nachrichten (Firebase Cloud Messaging), wenn eine Lobby erstellt wird und zum Halbjahres-Rückblick
 
    Einrichten: siehe apps-script/ANLEITUNG.md. Hier stehen keine Geheimnisse. */
 
@@ -466,6 +466,49 @@ function pushTest_(k) {
     body: 'Benachrichtigungen funktionieren. So meldet sich die App, wenn eine Lobby mit dir erstellt wird.' } })]);
   if (!r.sent) throw new Error('Senden fehlgeschlagen' + (r.error ? ' (' + r.error + ')' : ''));
   return r;
+}
+
+/* ---------- Halbjahres-Rückblick: Nachricht am 1. Januar und 1. Juli ----------
+   Läuft per Zeit-Trigger jeden 1. des Monats (installWrappedTrigger) und sendet nur im Januar und Juli,
+   nur einmal pro Halbjahr (Skripteigenschaft WRAPPED_SENT) und nur, wenn mindestens 3 Spiele drin sind. */
+const WRAPPED_MIN = 3;
+function lastHalf_() {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
+  return m <= 6 ? { key: (y - 1) + '-2', from: (y - 1) + '-07-01', to: (y - 1) + '-12-31', label: 'Jul–Dez ' + (y - 1) }
+                : { key: y + '-1', from: y + '-01-01', to: y + '-06-30', label: 'Jan–Jun ' + y };
+}
+function pushWrapped(force) {
+  force = force === true;
+  const m = new Date().getMonth() + 1;
+  if (!force && m !== 1 && m !== 7) return { sent: 0, why: 'nur im Januar und Juli' };
+  const H = lastHalf_(), props = PropertiesService.getScriptProperties();
+  if (!force && props.getProperty('WRAPPED_SENT') === H.key) return { sent: 0, why: 'schon gesendet' };
+  const games = dbGet_('games') || {};
+  const n = Object.keys(games).filter(id => { const d = String((games[id] || {}).Date || ''); return d >= H.from && d <= H.to; }).length;
+  if (n < WRAPPED_MIN) { Logger.log('Rückblick ' + H.label + ': nur ' + n + ' Spiele, keine Nachricht.'); return { sent: 0, why: 'zu wenige Spiele' }; }
+  const list = pushTargets_(null).map(t => Object.assign(t, { data: { t: 'wrapped', key: H.key, tag: 'wrapped-' + H.key,
+    title: 'Euer Rückblick ' + H.label + ' ist da',
+    body: n + ' Spiele. Wer war Champion, wer das Salzfass? Tippen zum Ansehen.' } }));
+  const r = fcmSend_(list);
+  if (!force) props.setProperty('WRAPPED_SENT', H.key);
+  Logger.log('Rückblick ' + H.label + ': ' + n + ' Spiele, gesendet ' + r.sent + ', fehlgeschlagen ' + r.failed + (r.error ? ', Fehler: ' + r.error : ''));
+  return r;
+}
+// Einmal im Editor ausführen: Trigger am 1. jedes Monats um ca. 10 Uhr (sendet nur im Januar und Juli)
+function installWrappedTrigger() {
+  ScriptApp.getProjectTriggers().forEach(t => {
+    if (t.getHandlerFunction() === 'pushWrapped') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('pushWrapped').timeBased().onMonthDay(1).atHour(10).create();
+  const H = lastHalf_();
+  Logger.log('Rückblick-Nachricht eingerichtet (am 1. Januar und 1. Juli ca. 10 Uhr). Letztes Halbjahr: ' + H.label);
+}
+// Im Editor ausführen: zeigt nur, was gesendet würde (sendet nichts)
+function testWrapped() {
+  const H = lastHalf_(), games = dbGet_('games') || {};
+  const n = Object.keys(games).filter(id => { const d = String((games[id] || {}).Date || ''); return d >= H.from && d <= H.to; }).length;
+  Logger.log('Letztes Halbjahr ' + H.label + ': ' + n + ' Spiele, ' + pushTargets_(null).length + ' Geräte angemeldet, schon gesendet: ' +
+    (PropertiesService.getScriptProperties().getProperty('WRAPPED_SENT') || 'nein'));
 }
 
 // Im Editor ausführen: schickt eine Test-Nachricht an alle angemeldeten Geräte
