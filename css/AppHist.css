@@ -12,3 +12,5 @@
   .hg .ico{background:none;border:0;cursor:pointer;font-size:16px;padding:6px;border-radius:8px}
   .hg .ico:hover{background:var(--fill)}
   @media (min-width:1000px){ .hlist{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start} .hlist .hg{margin:0} }
+  .hfil select{height:36px;padding:0 34px 0 14px;line-height:34px;font-size:15px;border-radius:999px;cursor:pointer;
+        background:var(--card) url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 13px center}
