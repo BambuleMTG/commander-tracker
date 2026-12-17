@@ -756,7 +756,7 @@
     var L = Object.assign({n:1, k:'dmg', ll:false, px:0}, RDL || {});
     if(L.k.indexOf('cmd') === 0 && !(me.src || [])[+L.k.slice(3)]) L.k = 'dmg';
     RS = null;
-    RD = {to:(to !== null && opp.indexOf(to) >= 0) ? to : opp[0], all:!!all, n:L.n, k:L.k, ll:L.ll, px:L.px || 0};
+    RD = {to:(to !== null && opp.indexOf(to) >= 0) ? to : opp[0], all:!!all, n:L.n, k:L.k, ll:L.ll, px:L.px ? Math.min(99, L.n) : 0};
     dmgSheet();
   }
   function dmgSheet(){
@@ -787,7 +787,9 @@
   }
   function inPlace(){
     var v = view();
+    if(RD.px) RD.px = Math.min(99, RD.n);   /* Gift folgt dem Schaden */
     var nb = $('#sheetbox .dm2n b'); if(nb) nb.textContent = RD.n;
+    var pb = $('#sheetbox .dm2p b'); if(pb) pb.textContent = RD.px;
     var g = $('#sheetbox .dm2go .btn'); if(g) g.textContent = label(v);
     var ll = $('#sheetbox .dm2i.ll small'); if(ll && RD.ll) ll.textContent = '+' + (RD.n * targets(v).length);
   }
@@ -866,7 +868,7 @@
       else if(q[0] === 'to'){ RD.to = +q[1]; RD.all = false; }
       else if(q[0] === 'all') RD.all = !RD.all;
       else if(q[0] === 'll') RD.ll = !RD.ll;
-      else if(q[0] === 'px') RD.px = RD.px ? 0 : 1;
+      else if(q[0] === 'px') RD.px = RD.px ? 0 : Math.min(99, RD.n);
       else if(q[0] === 'pd') RD.px = Math.max(1, Math.min(99, RD.px + (+q[1])));
       dmgSheet();
     }

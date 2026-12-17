@@ -84,7 +84,7 @@
     var last = LAST[from] || {n:1, k:'dmg', ll:false, px:0};
     var k = last.k;
     if(k.indexOf('cmd') === 0 && !LF.sources(from)[+k.slice(3)]) k = 'dmg';
-    DMG = {from:from, to:to, n:last.n, k:k, ll:last.ll, px:last.px || 0, all:!!all};
+    DMG = {from:from, to:to, n:last.n, k:k, ll:last.ll, px:last.px ? Math.min(99, last.n) : 0, all:!!all};
     sheet();
   }
   function label(){
@@ -124,7 +124,9 @@
     LF.open('dmg', DMG.from, h);
   }
   function inPlace(){
+    if(DMG.px) DMG.px = Math.min(99, DMG.n);   /* Gift folgt dem Schaden */
     var nb = $('#sheetbox .dm2n b'); if(nb) nb.textContent = DMG.n;
+    var pb = $('#sheetbox .dm2p b'); if(pb) pb.textContent = DMG.px;
     var go = $('#sheetbox .dm2go .btn'); if(go) go.textContent = label();
     var ll = $('#sheetbox .dm2i.ll small'); if(ll && DMG.ll) ll.textContent = '+' + (DMG.n * LF.targets(DMG.from, DMG).length);
   }
@@ -182,7 +184,7 @@
     else if(k === 'to'){ DMG.to = +v[1]; DMG.all = false; }
     else if(k === 'all') DMG.all = !DMG.all;
     else if(k === 'll') DMG.ll = !DMG.ll;
-    else if(k === 'px') DMG.px = DMG.px ? 0 : 1;
+    else if(k === 'px') DMG.px = DMG.px ? 0 : Math.min(99, DMG.n);
     else if(k === 'pd') DMG.px = Math.max(1, Math.min(99, DMG.px + (+v[1])));
     else if(k === 'go') return apply();
     sheet();
