@@ -20,6 +20,36 @@
     for(i = 0; i < k; i++) pos.push({r:s0 + i, c:'2 / 3', rot:-90});
     return {cols:2, rows:rows, pos:pos};
   }
+  /* PC oder TV: alle schauen von vorne auf den Bildschirm → alles aufrecht (sonst: Gerät liegt in der Tischmitte).
+     LF.opt.view: auto | table | screen (Menü „Ansicht“). Ein auf den TV gespiegeltes Handy ist nicht erkennbar, dort von Hand umstellen */
+  function isScreen(){
+    var v = LF.opt.view, ua = navigator.userAgent;
+    if(v === 'table' || v === 'screen') return v === 'screen';
+    if(/Smart-?TV|HbbTV|Web0S|NetCast|VIDAA|Viera|BRAVIA|Roku|CrKey|Google ?TV|Android ?TV|Apple ?TV|\bAFT[A-Z]|Tizen(?!.*Mobile)/i.test(ua)) return true;
+    if(/Android|iPhone|iPad|iPod/.test(ua)) return !navigator.maxTouchPoints;   /* Android ohne Touch = TV-Box */
+    if(/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return false;       /* iPad meldet sich als Mac */
+    return !navigator.maxTouchPoints || !!(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches);
+  }
+  LF.isScreen = isScreen;
+  /* Bildschirm: Raster ohne Drehung, Zugreihenfolge im Uhrzeigersinn ab links oben */
+  function screenLayout(n){
+    var pos = [], i, wide = window.innerWidth >= window.innerHeight;
+    if(wide && n <= 3){ for(i = 0; i < n; i++) pos.push({r:1, c:(i + 1) + ' / ' + (i + 2), rot:0}); return {cols:n, rows:['1fr'], pos:pos}; }
+    if(wide){
+      var a = Math.ceil(n / 2), b = n - a, cols = a * b;   /* z. B. 5 = 3 oben, 2 unten, beide Reihen füllen die Breite */
+      for(i = 0; i < a; i++) pos.push({r:1, c:(i * b + 1) + ' / ' + ((i + 1) * b + 1), rot:0});
+      for(i = b - 1; i >= 0; i--) pos.push({r:2, c:(i * a + 1) + ' / ' + ((i + 1) * a + 1), rot:0});
+      return {cols:cols, rows:['1fr', '1fr'], pos:pos};
+    }
+    if(n <= 3){ for(i = 0; i < n; i++) pos.push({r:i + 1, c:'1 / 2', rot:0}); return {cols:1, rows:pos.map(function(){ return '1fr'; }), pos:pos}; }
+    var k = Math.floor(n / 2), rows = [];
+    pos.push({r:1, c:'1 / 2', rot:0});
+    for(i = 1; i <= k; i++) pos.push({r:i, c:'2 / 3', rot:0});
+    if(n % 2) pos.push({r:k + 1, c:'1 / 3', rot:0});
+    for(i = k; i > 1; i--) pos.push({r:i, c:'1 / 2', rot:0});
+    for(i = 0; i < k + n % 2; i++) rows.push('1fr');
+    return {cols:2, rows:rows, pos:pos};
+  }
   LF.layout = layout;   /* der Tisch im Tab „Spielen“ sieht gleich aus */
   function posOf(i, n){ var G = LF.G; return G.ccw ? ((G.off - i) % n + n) % n : (G.off + i) % n; }
   function isAct(i){ var G = LF.G, p = G.p[i]; return i === G.act && !p.out && !G.win && !G.pauseAt; }
@@ -52,11 +82,13 @@
       return {n:q.n, src:LF.sources(j), art:c[0] ? App.artUrl(c[0]) : '', art2:c[1] ? App.artUrl(c[1]) : ''};
     });
   }
+  /* am Bildschirm sind die genauen Werte von Anfang an offen (ein TV lässt sich nicht antippen), zuklappen geht trotzdem */
+  function opened(i){ return RT[i] > Date.now() || (RO[i] === undefined ? el.classList.contains('scr') : RO[i]); }
   function side(i){
     var p = LF.G.p[i], l = App.rings.list(p.cmd, pl()), sum = l.reduce(function(a, e){ return a + e.v; }, 0);
     if(RSUM[i] !== undefined && sum > RSUM[i]){ RT[i] = Date.now() + 4000; setTimeout(function(){ if(ON && LF.G) refresh(true); }, 4050); }
     RSUM[i] = sum;
-    return App.rings.side(p, l, {open:!!RO[i] || RT[i] > Date.now(), max:2, attr:'data-lx="rg|' + i + '"'});
+    return App.rings.side(p, l, {open:opened(i), max:2, attr:'data-lx="rg|' + i + '"'});
   }
   function dyn(i){
     var G = LF.G, p = G.p[i], dl = LF.LD[i];
@@ -209,11 +241,14 @@
   }
 
    
+  var VIEW = '';
+  function viewKey(){ return isScreen() ? 's' + (window.innerWidth >= window.innerHeight) : 't'; }
   function render(){
     if(!ON) return;
     if(!LF.G) return close();
     LF.gx();
-    var G = LF.G, n = G.p.length, L = layout(n);
+    var G = LF.G, n = G.p.length, scr = isScreen(), L = scr ? screenLayout(n) : layout(n);
+    el.classList.toggle('scr', scr); VIEW = viewKey();
     var h = '<div class="lgrid" style="grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr));grid-template-rows:' + L.rows.join(' ') + '">';
     G.p.forEach(function(p, i){
       var ps = L.pos[posOf(i, n)], d = App.deck(p.deck);
@@ -268,6 +303,7 @@
    
   function hub(){
     var hb = $('#lhub'); if(!hb) return;
+    if(el.classList.contains('scr')){ hb.style.left = hb.style.top = ''; hb.style.setProperty('--hz', Math.max(.85, Math.min(1.7, window.innerHeight * .07 / 52)).toFixed(2)); return; }   /* eigene Leiste oben (CSS) */
     var side = $$('#life .lt[data-rot="90"],#life .lt[data-rot="-90"]'), els = side.length ? side : $$('#life .lgrid');
     var lr = el.getBoundingClientRect(), t = Infinity, b = -Infinity, l = Infinity, r = -Infinity;
     els.forEach(function(e){
@@ -290,11 +326,11 @@
    
   /* Grössen: Lebenszahl in allen Kacheln an derselben Stelle und gleich gross, die übrigen Anzeigen passen sich an */
   function fit(){
-    var L = $$('#life .lr').map(function(r){
+    var scr = el.classList.contains('scr'), L = $$('#life .lr').map(function(r){
       var w = r.clientWidth, h = r.clientHeight, v = LF.G.p[+r.parentNode.getAttribute('data-i')];
-      return {r:r, w:w, h:h, k:Math.max(.7, Math.min(h / 186, w / 200, 2.4)), n:String(v ? v.life : '').length};
+      return {r:r, w:w, h:h, k:scr ? Math.max(.7, Math.min(h / 280, w / 330, 4)) : Math.max(.7, Math.min(h / 186, w / 200, 2.4)), n:String(v ? v.life : '').length};
     }).filter(function(x){ return x.w && x.h; });
-    var ls = Math.min.apply(null, L.map(function(x){ return App.rings.size(x.w, x.h * .58, 72 * x.k); }));
+    var ls = Math.min.apply(null, L.map(function(x){ return scr ? Math.min(x.h * .46, x.w * .33) : App.rings.size(x.w, x.h * .58, 72 * x.k); }));
     /* dreistellig: alle dreistelligen Zahlen gleich gross */
     var l3 = Math.min.apply(null, L.map(function(x){ return App.rings.size3(ls, x.w, 58 * x.k, 3); }));
     var hb = $('#lhub'), B = hb && hb.getBoundingClientRect();
@@ -312,7 +348,7 @@
       }
     });
   }
-  window.addEventListener('resize', function(){ if(ON) setTimeout(function(){ size(); hub(); fit(); }, 50); });
+  window.addEventListener('resize', function(){ if(ON) setTimeout(function(){ if(!ON) return; if(VIEW !== viewKey()) return render(); size(); hub(); fit(); }, 50); });
 
    
   function onClose(){ SH = null; }
@@ -387,6 +423,7 @@
       q('revdir', App.ic('reverse'), G.rev ? 'Richtung: umgekehrt' : 'Richtung umkehren', G.rev) + q('pause', App.ic('pause'), 'Pause') +
       q('tools', App.ic('dice'), 'Zufall & Start') + q('rot', App.ic('recycle'), 'Sitzplan drehen') + '</div>' +
       '<div class="lmsec">Einstellungen</div>' +
+      sw('view', 'Ansicht', {table:'Gerät liegt auf dem Tisch', screen:'PC / TV'}[LF.opt.view] || 'automatisch (' + (isScreen() ? 'PC / TV' : 'Tisch') + ')') +
       sw('dir', 'Sitze gegen den Uhrzeigersinn', G.ccw ? 'an' : 'aus') +
       sw('cmdlife', 'Commander-Schaden zieht Leben ab', G.cmdLife ? 'an' : 'aus') +
       sw('rem', 'Erinnerung nach', rem) + sw('snd', 'Ton bei Erinnerung', LF.opt.snd ? 'an' : 'aus') +
@@ -574,7 +611,7 @@
   function action(v){
     var a = v.split('|'), x = a[0], n = +a[1], G = LF.G;
     switch(x){
-      case 'rg': RO[n] = !(RO[n] || RT[n] > Date.now()); RT[n] = 0; return refresh(true);   /* Commander-Schaden auf-/zuklappen */
+      case 'rg': RO[n] = !opened(n); RT[n] = 0; return refresh(true);   /* Commander-Schaden auf-/zuklappen */
       case 'pl': return playerSheet(n);
       case 'cmd': return cmdSheet(n);
       case 'menu': return menu();
@@ -589,6 +626,8 @@
       case 'rem':
         var o = [0, 2, 3, 5, 8];
         LF.opt.rem = o[(o.indexOf(LF.opt.rem) + 1) % o.length]; LF.saveOpt(); refresh(true); return menu();
+      case 'view':
+        LF.opt.view = {auto:'table', table:'screen', screen:'auto'}[LF.opt.view || 'auto']; LF.saveOpt(); RO = {}; render(); return menu();
       case 'snd': LF.opt.snd = !LF.opt.snd; LF.saveOpt(); if(LF.opt.snd) beep(1); return menu();
       case 'cmdlife': G.cmdLife = !G.cmdLife; LF.save(); return menu();
       case 'send': if(App.sheet.isOpen()) App.sheet.close(); return LF.toForm();

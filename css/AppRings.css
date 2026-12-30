@@ -50,3 +50,9 @@
   .rgv{position:absolute;inset:0;z-index:4;background:rgba(5,8,13,.93);display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 9px;font:700 calc(14px * var(--rv,1))/1 var(--fd);--z:calc(20px * var(--rv,1));overflow:hidden}
   .rgv > *{flex:none} .rgh{text-align:center}
   .rgv .rgw b{font-size:1.15em}
+  /* PC und TV: aufrechte Kacheln, Leiste oben statt über den Kacheln */
+  #life.scr{--bar:clamp(46px,7vh,92px)}
+  #life.scr .lgrid{top:var(--bar);gap:clamp(6px,.9vh,12px);padding:0 clamp(6px,.9vh,12px) clamp(6px,.9vh,12px)}
+  #life.scr .lhub{left:50%;top:calc(var(--bar) / 2);transform:translate(-50%,-50%) scale(var(--hz,1))}
+  #life.scr .rgn{font-size:calc(23px * var(--k,1))}
+  #life.scr .lr{background-position:center 22%}
