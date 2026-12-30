@@ -15,15 +15,13 @@
   .rco .ch .hot{background:#c4302b}
   .rco.act{box-shadow:inset 0 0 0 3px #0a84ff}
   .rco.out .sh{background:rgba(0,0,0,.85)} .rco.out .olf{color:#777;text-decoration:line-through}
-  .rco.dtgt{box-shadow:inset 0 0 0 5px #ff453a}
   .rco.rcall{flex:none;height:46px;background:#3a1d1c;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;font-weight:700;
              cursor:pointer;border:1px dashed rgba(255,120,110,.6)}
-  .rco.rcall.dtgt{background:#ff453a;border-style:solid;box-shadow:none}
+  .rco.rcall.dtgt{background:#ff453a;border-style:solid}
   .rcme{flex:1;position:relative;border-radius:22px;overflow:hidden;background:#1c1c1e center 30% / cover no-repeat;min-height:0;touch-action:none}
   .rcme .sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.75))}
   .rcme.act{box-shadow:inset 0 0 0 5px #0a84ff}
   .rcme.out .sh{background:rgba(0,0,0,.85)} .rcme.out .lf{color:#777;text-decoration:line-through}
-  .rcme.dsrc{box-shadow:inset 0 0 0 5px #ffd60a}
   .rcpad{position:absolute;top:0;bottom:0;width:50%;z-index:2;display:flex;align-items:center;font-size:42px}
   .rcpad.m{left:0;padding-left:18px} .rcpad.p{right:0;justify-content:flex-end;padding-right:18px}
   .rcpad i{font-style:normal;opacity:.4} .rcpad:active{background:rgba(255,255,255,.08)}

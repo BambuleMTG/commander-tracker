@@ -67,6 +67,16 @@
   .lband,.rcband{background:var(--acc);color:var(--on);font-family:var(--fd);font-weight:700;letter-spacing:.04em;box-shadow:0 0 22px var(--glow)}
   .rcband.sec{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
   .rco.act{box-shadow:inset 0 0 0 3px var(--acc)} .rcme.act{box-shadow:inset 0 0 0 5px var(--acc),inset 0 0 30px rgba(0,224,255,.4)}
+  /* Schaden ziehen: Neonröhre (heller Kern, farbiger Schein). Quelle Gelb, Ziel Rot */
+  .dsrc{--ng:255,214,10;--nk:#fff6c2} .dtgt{--ng:255,69,58;--nk:#ffd9d5}
+  .rcme.dsrc::after,.rco.dtgt::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5}
+  #life .lr.dsrc::after,#life .lr.dtgt::after,.rcme.dsrc::after,.rco.dtgt::after{animation:none;
+    box-shadow:inset 0 0 0 2px var(--nk),inset 0 0 7px 3px rgb(var(--ng)),inset 0 0 22px 4px rgba(var(--ng),.75),inset 0 0 60px rgba(var(--ng),.5)}
+  #life .lr.dsrc,#life .lr.dtgt,.rcme.dsrc,.rco.dtgt{box-shadow:0 0 14px rgba(var(--ng),.8)}
+  #life .lr.dtgt::after,.rco.dtgt::after{animation:lfaim .9s ease-in-out infinite}
+  .rco.rcall.dtgt::after{animation:none;box-shadow:inset 0 0 0 2px var(--nk)} .rco.rcall.dtgt{box-shadow:0 0 16px rgb(var(--ng))}
+  @keyframes lfaim{50%{box-shadow:inset 0 0 0 2px #fff,inset 0 0 10px 4px rgb(var(--ng)),inset 0 0 34px 7px rgba(var(--ng),.85),inset 0 0 80px rgba(var(--ng),.65)}}
+  @media (prefers-reduced-motion:reduce){ #life .lr.dtgt::after,.rco.dtgt::after{animation:none} }
   #life .lf,.rcmid .lf,.rco .olf,.lclk b{font-family:var(--fd);font-weight:700;letter-spacing:0}
   .lbcode b{font-family:var(--fd)}
   @media (max-width:420px){ header .brand > span:last-child{display:none} }
