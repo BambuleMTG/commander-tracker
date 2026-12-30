@@ -1,7 +1,8 @@
 (function(){
   /* Foto-Emotes aus den Stickern der Gruppe: ausgeschnittenes Bild (icons/emotes/*.webp) + Schrift und Effekte als SVG,
      Bewegung in css/AppEmotesFoto.css. Fehlen die Bilder, erscheinen diese Emotes nicht in der Auswahl. */
-  var K = '#0b0f16', DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/', V = '?v=1';
+  var K = '#0b0f16', DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/', V = '?v=1',
+      STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   function g(c, h, a){ return '<g class="' + c + '" ' + (a || '') + '>' + h + '</g>'; }
   function img(k, x, y, w, h){ return '<image href="' + DIR + k + '.webp' + V + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>'; }
   function cap(t, x, y, s, rot, fill){
@@ -19,10 +20,6 @@
     return '<g class="ft" transform="translate(' + x + ' ' + y + ')">' + g(c, '<g fill="none" stroke="' + K + '" stroke-width="4.4" stroke-linecap="round">' + h + '</g><g fill="none" stroke="#c9f4ff" stroke-width="2" stroke-linecap="round">' + h + '</g>') + '</g>';
   }
   function glint(x, y, s, c){ return '<g class="ft" transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' + g(c, '<path d="M0-9l2.4 6.6L9 0 2.4 2.4 0 9-2.4 2.4-9 0l6.6-2.4z" fill="#ffd23b" stroke="' + K + '" stroke-width="1.8"/>') + '</g>'; }
-  function note(x, y, col, c){
-    var d = '<path d="M-3 7V-7l9-2.5V4.5"/>';
-    return '<g class="ft" transform="translate(' + x + ' ' + y + ')">' + g(c, '<g fill="none" stroke="' + K + '" stroke-width="6" stroke-linejoin="round">' + d + '</g><g fill="none" stroke="' + col + '" stroke-width="2.8">' + d + '</g><g fill="' + col + '" stroke="' + K + '" stroke-width="1.4"><circle cx="-5.4" cy="7" r="3.6"/><circle cx="3.6" cy="4.5" r="3.6"/></g>') + '</g>';
-  }
 
   var F = {
     fblick:['Böse Blick', 'blick', function(){
@@ -46,8 +43,8 @@
     fexz:['Exzellent', 'exz', function(){
       return g('fh', img('exz', 18, 0, 83, 94)) + glint(14, 58, 1.1, 'g1') + glint(104, 24, 1.3, 'g2') + glint(20, 22, .8, 'g3') + cap('EXZELLENT', 60, 112, 25);
     }],
-    fparty:['Party', 'sofa', function(){
-      return g('fh', img('sofa', 12, 6, 96, 110)) + note(98, 36, '#00e0ff', 'n1') + note(20, 60, '#ff3bd4', 'n2') + note(106, 66, '#ffd23b', 'n3');
+    fwink:['Winken', STILL ? 'wink-still' : 'wink', function(){   /* bewegtes Bild (animiertes WebP) mit Hintergrund */
+      return '<rect x="4" y="4" width="112" height="112" rx="17" fill="#fff"/>' + img(STILL ? 'wink-still' : 'wink', 8, 8, 104, 104);
     }]
   };
 
