@@ -143,6 +143,25 @@ await no('Bild für unbekannten Spieler', () => up(who.gast(), { 'avatars/Fremd'
 await no('Bild zu gross', () => up(who.gast(), { 'avatars/Dome': av('data:image/jpeg;base64,' + 'A'.repeat(61000)) }));
 await no('Bild als fremde Adresse', () => up(who.gast(), { 'avatars/Dome': av('https://example.com/x.jpg') }));
 await no('SVG-Bild hochladen', () => up(who.gast(), { 'avatars/Dome': av('data:image/svg+xml;base64,' + 'A'.repeat(100)) }));
+console.log('\nPacks und Rahmen');
+const TS = { '.sv': 'timestamp' }, pack = (o = {}) => Object.assign({ t: TS, a: 'stahl', b: 'eis' }, o);
+await yes('Gast liest packs', () => who.gast().ref('packs').get());
+await yes('Gast liest frames', () => who.gast().ref('frames').get());
+await yes('Gast öffnet Pack', () => up(who.gast(), { 'packs/Joel/abcd1234': pack() }));
+await no('Pack überschreiben', async () => { await up(who.gast(), { 'packs/Joel/abcd1234': pack() }); await up(who.gast(), { 'packs/Joel/abcd1234': pack({ b: 'krone' }) }); });
+await no('Pack löschen', async () => { await up(who.gast(), { 'packs/Joel/abcd1234': pack() }); await up(who.gast(), { 'packs/Joel/abcd1234': null }); });
+await no('Alle Packs eines Spielers löschen', async () => { await up(who.gast(), { 'packs/Joel/abcd1234': pack() }); await up(who.gast(), { 'packs/Joel': null }); });
+await yes('Admin löscht Packs', async () => { await up(who.gast(), { 'packs/Joel/abcd1234': pack() }); await up(who.admin(), { 'packs/Joel': null }); });
+await no('Pack für unbekannten Spieler', () => up(who.gast(), { 'packs/Fremd/abcd1234': pack() }));
+await no('Pack mit nur einem Rahmen', () => up(who.gast(), { 'packs/Joel/abcd1234': { t: TS, a: 'stahl' } }));
+await no('Pack mit zweimal demselben Rahmen', () => up(who.gast(), { 'packs/Joel/abcd1234': pack({ b: 'stahl' }) }));
+await no('Pack mit drei Rahmen', () => up(who.gast(), { 'packs/Joel/abcd1234': pack({ c: 'krone' }) }));
+await no('Pack aus der Zukunft', () => up(who.gast(), { 'packs/Joel/abcd1234': pack({ t: Date.now() + 1e7 }) }));
+await yes('Gast legt Rahmen an', () => up(who.gast(), { 'frames/Joel': 'krone' }));
+await yes('Gast legt Rahmen ab', () => up(who.gast(), { 'frames/Joel': null }));
+await no('Rahmen für unbekannten Spieler', () => up(who.gast(), { 'frames/Fremd': 'krone' }));
+await no('Ungültiger Rahmen', () => up(who.gast(), { 'frames/Joel': '<b>x</b>' }));
+
 await no('Zusatzfeld im Bild', () => up(who.gast(), { 'avatars/Dome': Object.assign(av('gen:ub-2'), { x: 1 }) }));
 
 console.log('\nBewertungen');

@@ -29,7 +29,11 @@
   App.avatarSrc = function(n){ return src((App.D.avatars || {})[n]); };
   /* Rundes Bild; ohne Bild der Anfangsbuchstabe auf der Spielerfarbe */
   App.avatar = function(n, cls){
-    var s = App.avatarSrc(n);
+    var s = App.avatarSrc(n), fr = App.frameOf ? App.frameOf(n) : '';
+    /* Mit Rahmen (AppPacks.css): gross bewegt, in Listen als stehendes Bild */
+    if(fr) return '<span class="pfav fx' + (cls ? ' ' + cls : '') + '"><span class="pfin" style="background:' + App.pcolor(n) + '">' +
+      (s ? '<img alt="" loading="lazy" src="' + esc(s) + '" onerror="this.remove()">' : '') + '<i>' + esc(String(n).charAt(0)) + '</i></span>' +
+      (cls === 'lg' ? App.frameSvg(fr) : '<img class="pffr" alt="" src="' + App.frameSrc(fr) + '">') + '</span>';
     return '<span class="pfav' + (cls ? ' ' + cls : '') + '" style="background:' + App.pcolor(n) + '">' +
       (s ? '<img alt="" loading="lazy" src="' + esc(s) + '" onerror="this.remove()">' : '') + '<i>' + esc(String(n).charAt(0)) + '</i></span>';
   };
@@ -71,6 +75,7 @@
         return opt('art:' + String(d.Commander).split(' & ')[0].trim(), d.Name);
       }).join('') + '</div>' : '') +
       '<div class="pfsec">' + App.ic('sparkles') + ' Vorlagen in den Deckfarben</div><div class="avgrid sm">' + gens.map(function(g){ return opt('gen:' + g); }).join('') + '</div>' +
+      (App.packs && n === App.me() ? '<button type="button" class="pflink" data-pk="show" style="margin-top:14px">' + App.ic('sparkles', 'cur') + '<span>Rahmen wählen</span><b>' + App.wallet(n).num + ' von ' + App.FRAMES.length + '</b></button>' : '') +
       (has ? '<button type="button" class="opt" data-av="" style="margin-top:14px;color:var(--bad)">' + App.ic('trash','cur') + ' Bild entfernen (Buchstabe anzeigen)</button>' : ''),
       {key:'avpick'});
   };

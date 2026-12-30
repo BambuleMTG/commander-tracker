@@ -148,6 +148,7 @@
       (G ? '<button type="button" data-e="table">' + App.ic('users', 'cur') + 'Neue Runde</button>'
         : last.length ? '<button type="button" data-e="again">' + App.ic('recycle', 'cur') + 'Nochmals spielen<small>' + last.map(function(x){ return esc(x.p); }).join(', ') + '</small></button>' : '') +
       '<button type="button" data-rcjoin="new">' + App.ic('join', 'cur') + 'Beitreten</button></div>' +
+      (App.packs ? App.packs.tile() : '') +
       '<div class="epostl"><button type="button" class="lnk" data-e="mode" data-m="post">' + App.ic('pencil', 'cur') + ' Schon gespielt? Ergebnis nachtragen</button></div>' +
       (App.wrapped && App.wrapped.banner ? App.wrapped.banner() : '') + '</div></div>';
   }
@@ -635,7 +636,7 @@
       var si = idx(st, nm), d = App.deck(st.seats[si].d), p = pl[nm], x = hl && hl.per[nm], e = elo && typeof elo[nm] === 'number' ? Math.round(elo[nm]) : null;
       return '<div class="smrow p' + Math.min(p, 4) + '" style="--pc:' + App.pcolor(nm) + '"><div class="smpl">' + p + '</div>' + App.avatar(nm, 'sm') +
         '<div class="smnm"><b>' + esc(nm) + '</b><span>' + esc(d ? d.Name : '') + '</span>' +
-        '<small>Sitz ' + (si + 1) + (x && x.n ? ' · Ø Zug ' + App.dur(x.s / x.n) : '') + '</small></div>' +
+        '<small>Sitz ' + (si + 1) + (x && x.n ? ' · Ø Zug ' + App.dur(x.s / x.n) : '') + (!o.edit && App.coinsFor ? ' · <span class="smcoin">+' + App.coinsFor(p, st.rank.length) + ' Münzen</span>' : '') + '</small></div>' +
         (e !== null && e !== undefined ? '<div class="smd ' + (e > 0 ? 'up' : e < 0 ? 'dn' : '') + '">' + sgn(e) + '<small>Elo</small></div>' : '') + '</div>';
     }).join('') + '</div>';
     /* Höhepunkte */

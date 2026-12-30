@@ -1,0 +1,101 @@
+/* ---------- Rahmen um Profilbilder: Bild etwas kleiner, Rahmenbild genau doppelt so breit wie das Bild ---------- */
+.pfav.fx{overflow:visible;box-shadow:none!important;border:0!important;background:none!important}
+.pfav .pfin{position:absolute;inset:11%;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.pfav img.pffr,.pfav .pfsvg{position:absolute;left:-28%;top:-28%;width:156%;height:156%;max-width:none;object-fit:fill;border-radius:0;z-index:2;pointer-events:none}
+.pfav.xs.fx{width:30px;height:30px}
+.mrn b:has(.fx){padding:9px 0 7px 9px;margin:-9px 0 -7px -9px}
+.pfavbtn .cam{z-index:3}
+.pfav.xs.fx{margin-right:8px} .pfav.sm.fx{margin-right:3px}
+.pfhd:has(.fx),.mehd:has(.fx){padding:12px 0 6px 8px;gap:18px} .avcur:has(.fx){padding:22px 0 10px 18px;gap:28px}
+.frot{animation:frot var(--d) linear infinite} .frot.rev{animation-direction:reverse} @keyframes frot{to{transform:rotate(360deg)}}
+.ftwk2{animation:ftwk2 3.4s ease-in-out infinite} @keyframes ftwk2{0%,70%,100%{filter:none}82%{filter:brightness(1.6)}}
+.fblink{animation:fblink 5s infinite} @keyframes fblink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.05)}}
+.fflam{animation:fflam .7s ease-in-out infinite alternate;transform-origin:0 -39px} @keyframes fflam{from{transform:scale(1,.86)}to{transform:scale(.94,1.08)}}
+.fpuls{animation:fpuls 2.4s ease-in-out infinite} @keyframes fpuls{50%{opacity:.25}}
+.fdrop{animation:fdrop 2.8s ease-in infinite} @keyframes fdrop{0%{transform:translateY(-12px);opacity:0}35%{transform:none;opacity:1}100%{transform:translateY(16px);opacity:0}}
+.fhalo{animation:fhalo 3.6s ease-in-out infinite} @keyframes fhalo{50%{transform:translateY(-3px)}}
+.fzap{animation:fzap 2.6s steps(1) infinite} @keyframes fzap{0%,100%{opacity:1}42%{opacity:.25}46%{opacity:1}50%{opacity:.15}56%{opacity:1}}
+.ffall{animation:ffall 4.5s ease-in-out infinite} @keyframes ffall{0%{transform:translateY(-7px);opacity:0}25%{opacity:1}70%{opacity:1}100%{transform:translate(5px,11px) rotate(70deg);opacity:0}}
+.ftwk{animation:fpuls 3s ease-in-out infinite}
+
+/* ---------- Karte auf „Spielen“ und Kopf der Sammlung ---------- */
+.pkmini{position:relative;flex:none;display:block;width:62px;height:105px} .pkmini .pkp{position:absolute;left:0;top:0;transform:scale(.248);transform-origin:0 0}
+.pktile{display:flex;align-items:center;gap:16px;width:100%;margin-top:10px;padding:12px 16px 12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--fill);color:var(--txt);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.pktile .pkmini{margin:-4px 0 -22px;transform:rotate(-5deg)} .pktile:active{transform:scale(.98)}
+.pkt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px} .pkt > b:first-child{font:700 20px/1.1 var(--fd),sans-serif}
+.pkt small{font-size:12.5px;color:var(--mut)} .pkc{display:flex;align-items:center;gap:6px;font-size:14px} .pkc .gi,.pkbal .gi{color:#ffc53d}
+.pkrdy{color:var(--acc);font:700 17px var(--fd),sans-serif}
+.pkbar{display:block;width:100%;max-width:260px;height:6px;border-radius:6px;background:rgba(140,180,220,.18);overflow:hidden} .pkbar i{display:block;height:100%;background:#ffc53d;border-radius:6px}
+.pkhd{display:flex;align-items:center;gap:20px;margin:6px 0 4px} .pkhd .pkmini{width:92px;height:156px} .pkhd .pkmini .pkp{transform:scale(.368)}
+.pkbal{display:flex;align-items:baseline;gap:7px;color:var(--mut)} .pkbal b{font:700 34px/1 var(--fd),sans-serif;color:var(--txt)} .pkbal .gi{width:22px;height:22px;align-self:center}
+.pkhd .btn{min-height:48px;margin-top:4px}
+.pkhint{margin:0 0 4px} .pkrar{margin:14px 0 6px;font:600 14px var(--fs),sans-serif;color:var(--rc)}
+.pkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.pkf{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;padding:31px 4px 9px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--txt);font:inherit;cursor:pointer;overflow:hidden}
+.pkf .pkav{--s:56px;margin-bottom:26px} .pkf b{font:700 15px/1.1 var(--fd),sans-serif;text-align:center;min-height:2.2em;display:flex;align-items:center} .pkf small{font-size:12px;color:var(--mut)}
+.pkf.on{border-color:var(--acc);background:var(--acc-t)} .pkf.on small{color:var(--acc)} .pkf:disabled{cursor:default}
+.pkf.no .pkav{filter:grayscale(1) brightness(.6);opacity:.55} .pkf.no b{color:var(--mut)}
+.pknone{width:100%;margin-top:12px} .pkrules .pffact b{color:#ffc53d}
+.pkav{position:relative;display:block;flex:none;width:var(--s);height:var(--s)}
+.pkim{position:absolute;inset:0;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:700 calc(var(--s)*.44) var(--fd),sans-serif;color:#fff} .pkim i{font-style:normal} .pkim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pkav > .pffr,.pkav > .pfsvg{position:absolute;left:-50%;top:-50%;width:200%;height:200%;max-width:none;pointer-events:none}
+.pflink{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-bottom:8px;padding:8px 14px;border:0;border-radius:14px;background:var(--fill);color:var(--txt);font:inherit;text-align:left;cursor:pointer} .pflink span{flex:1} .pflink b{font:700 17px var(--fd),sans-serif}
+.smcoin{color:#ffc53d;white-space:nowrap}
+
+/* ---------- Pack ---------- */
+.pkp{position:relative;display:block;width:250px;height:424px;-webkit-user-select:none;user-select:none}
+.pkp span{display:block}
+.pkbody{position:absolute;left:0;right:0;top:51px;bottom:0;overflow:hidden;background:#0a1220 url(../icons/arena.svg) 50% 0/cover}
+.pkp .pkart{position:absolute;left:0;top:0;width:100%;height:88%;object-fit:cover;object-position:50% 20%}
+.pkshade{position:absolute;inset:0;background:linear-gradient(#07132499 0,#0000 22%,#0000 40%,#0a0f1ce8 70%,#0a0f1c 84%)}
+.pklbl{position:absolute;left:0;right:0;bottom:40px;text-align:center;font:700 42px/.86 var(--fd),sans-serif;letter-spacing:.02em;text-transform:uppercase;color:#fff}
+.pklbl small{display:block;margin-top:10px;font:600 14px var(--fs),sans-serif;letter-spacing:0;text-transform:none;color:#cfe3f2}
+.pkp .pklogo{position:absolute;left:12px;top:14px;width:42px;height:42px;border-radius:9px}
+.pkcrimp{position:absolute;left:0;right:0;bottom:0;height:26px;background:repeating-linear-gradient(90deg,#0b6f86 0 1.5px,#7df0ff 1.5px 3px,#12a5c2 3px 5px)}
+.pkfoil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff5 0,#fff0 5%,#0000 88%,#0009 100%),linear-gradient(112deg,#fff0 30%,#fff6 41%,#7df0ff33 47%,#ff3bd433 53%,#fff0 62%);background-size:100% 100%,260% 100%;background-position:0 0,50% 0}
+.pkbig .pkfoil{animation:pkfoil 4.5s ease-in-out infinite} @keyframes pkfoil{0%,25%{background-position:0 0,110% 0}75%,100%{background-position:0 0,-10% 0}}
+.pkback{position:absolute;left:2px;right:2px;top:52px;bottom:0;background:#04080f}
+.pkstrip{position:absolute;left:0;top:0;width:250px;height:56px;transform-origin:60% 60%}
+.pksg{position:absolute;top:0;width:17.86px;height:56px;transform-origin:100% 100%}
+.pksf{position:absolute;inset:0 -.6px 0 0;background:linear-gradient(#0000 26px,#0b2a3f 26px,#0d3a52),repeating-linear-gradient(90deg,#0b6f86 0 1.5px,#7df0ff 1.5px 3px,#12a5c2 3px 5px);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 5px),0 100%)}
+.pksf:after{content:"";position:absolute;inset:0;background:#dff;opacity:var(--sh,0)}
+.pkglow{position:absolute;left:0;top:47px;height:12px;width:100%;transform-origin:0 50%;transform:scaleX(var(--p,0));background:radial-gradient(closest-side,#fff,#9ff6ff 40%,#00e0ff00);filter:blur(1px)}
+.pkglow:after{content:"";position:absolute;left:0;right:0;bottom:50%;height:80px;background:radial-gradient(50% 100% at 50% 100%,#9ff6ffb0,#00e0ff40 45%,#00e0ff00)}
+
+/* ---------- Öffnung im Vollbild ---------- */
+#pko{position:fixed;inset:0;z-index:50;display:none;overflow:hidden;color:var(--txt);background:radial-gradient(circle at 50% 42%,#13243a,#06080c 68%);touch-action:none;overscroll-behavior:none} #pko.on{display:block}
+#pko canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+#pko.dark:before{content:"";position:absolute;inset:0;background:#000c}
+.pkstage{position:absolute;inset:0;touch-action:none} .pkstage.shake{animation:pkshake .5s} @keyframes pkshake{20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-5px)}60%{transform:translate(-4px,-3px)}80%{transform:translate(3px,2px)}}
+.pkx{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:9;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff14;color:inherit;font-size:18px;cursor:pointer}
+.pkp.pkbig{position:absolute;left:50%;top:44%;margin:-212px 0 0 -125px;cursor:pointer;transition:transform .15s ease-out;transform:perspective(1100px) scale(var(--ps,1)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));animation:pkcome .7s cubic-bezier(.2,.9,.25,1) backwards}
+@keyframes pkcome{from{transform:translateY(70vh) rotate(14deg) scale(.7)}}
+.pkbig .pkbody,.pkbig .pkback{transition:transform .65s cubic-bezier(.6,0,.9,.5),opacity .3s .35s}
+.pkbig.gone .pkbody,.pkbig.gone .pkback{transform:translateY(90vh) rotate(5deg);opacity:0} .pkbig.gone .pkglow{opacity:0;transition:opacity .4s}
+.pkbig.gone .pkstrip{transform:translate(120px,-240px) rotate(150deg);opacity:0;transition:transform .7s cubic-bezier(.1,.7,.4,1),opacity .4s .3s}
+.pkhand{position:absolute;left:0;top:36px;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#ffffff40;animation:pkhand 2.2s ease-in-out infinite} .torn .pkhand{display:none!important}
+@keyframes pkhand{0%{transform:translateX(-14px);opacity:0}15%{opacity:1}75%{opacity:1}100%{transform:translateX(230px);opacity:0}}
+.pkcd{position:absolute;left:50%;top:44%;width:var(--cw);height:calc(var(--cw)*1.4);margin:calc(var(--cw)*-.7) 0 0 calc(var(--cw)*-.5);transform:translate(var(--x,0px),var(--y,0px)) rotate(var(--r,0deg)) scale(var(--sc,1));transition:transform .55s cubic-bezier(.2,.85,.25,1),opacity .3s;perspective:1100px;cursor:pointer}
+/* Eigener 3D-Raum pro Karte: .pktl = Kippen, .pkin = Umdrehen */
+.pktl{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg));transition:transform .2s ease-out}
+.pkin{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(0deg);transition:transform var(--ft,.55s) cubic-bezier(.35,.1,.2,1)}
+.pkcd.up .pkin{transform:rotateY(calc(180deg + var(--spin,0deg)))}
+.pkcd.tr .pkin{animation:pktrem .09s linear infinite alternate} @keyframes pktrem{from{transform:translate(-2px,1px) rotate(-.7deg)}to{transform:translate(2px,-1px) rotate(.7deg)}}
+.pkhalo{position:absolute;left:50%;top:44%;width:calc(var(--cw)*1.6);height:calc(var(--cw)*2.24);transform:translate(-50%,-50%);opacity:0;transition:opacity .5s;pointer-events:none;background:radial-gradient(closest-side,var(--rc,#fff) 30%,color-mix(in srgb,var(--rc,#fff) 45%,transparent) 62%,color-mix(in srgb,var(--rc,#fff) 12%,transparent) 84%,transparent)}
+.pkhalo.on{opacity:.55} .pkhalo.on.hot{opacity:1}
+.pksd{position:absolute;inset:0;border-radius:calc(var(--cw)*.05);-webkit-backface-visibility:hidden;backface-visibility:hidden;overflow:hidden}
+.pkbk{background:#0b1220;border:calc(var(--cw)*.03) solid #162338;display:grid;place-items:center} .pkbk img{position:relative;width:50%;border-radius:22%}
+.pkbk:before{content:"";position:absolute;inset:5%;border:1px solid #00e0ff66;border-radius:6px;background:repeating-linear-gradient(45deg,#00e0ff12 0 2px,#0000 2px 12px),repeating-linear-gradient(-45deg,#ff3bd412 0 2px,#0000 2px 12px)}
+.pkft{transform:rotateY(180deg);background:linear-gradient(165deg,color-mix(in srgb,var(--rc) 34%,#0b1018),#0b1018 58%);border:calc(var(--cw)*.022) solid var(--rc);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--cw)*.06);text-align:center}
+.pknm,.pkty,.pkft .pkav{position:relative;z-index:1} .pknm{font:700 calc(var(--cw)*.098)/1 var(--fd),sans-serif;min-height:2em;display:grid;place-items:center} .pkft .pkav{--s:calc(var(--cw)*.43);top:calc(var(--cw)*.03)} .pkty{font:600 calc(var(--cw)*.055)/1.35 var(--fs),sans-serif;color:var(--rc)}
+.pkholo{position:absolute;inset:0;pointer-events:none;mix-blend-mode:color-dodge;opacity:.5;background:linear-gradient(115deg,#0000 25%,#ff3bd4aa 38%,#ffe27aaa 46%,#00e0ffaa 54%,#8a5cffaa 62%,#0000 75%) var(--hx,50%) 50%/280% 100%;transition:background-position .2s ease-out}
+.pkrays{position:absolute;left:50%;top:44%;width:190vmax;height:190vmax;margin:-95vmax;background:repeating-conic-gradient(var(--rc,#fff) 0 5deg,#0000 7deg 15deg,var(--rc,#fff) 17deg 19deg,#0000 21deg 30deg);-webkit-mask:radial-gradient(#000 5%,#0000 42%);mask:radial-gradient(#000 5%,#0000 42%);opacity:0;transition:opacity .5s} .pkrays.on{opacity:.34;animation:frot 40s linear infinite}
+.pkflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7} .pkflash.go{animation:pkfl .6s ease-out} @keyframes pkfl{0%{opacity:.85}100%{opacity:0}}
+.pkmsg{position:absolute;left:16px;right:16px;bottom:calc(136px + env(safe-area-inset-bottom));text-align:center;font:600 17px var(--fd),sans-serif;color:#cfe0ee;z-index:5;pointer-events:none}
+.pkfoot{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;z-index:8;pointer-events:none} .pkfoot > *{pointer-events:auto} .pkfoot .btn{min-width:220px;min-height:50px;font-size:18px}
+.pkskip{min-height:44px;padding:0 12px;border:0;background:none;color:var(--mut);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pkcap{position:absolute;left:50%;top:calc(44% + var(--ch)*.5 + 14px);width:var(--w);transform:translateX(calc(-50% + var(--x)));text-align:center;animation:pkcapin .4s .3s backwards} @keyframes pkcapin{from{opacity:0}}
+.pkcap b{display:block;font:700 18px/1.1 var(--fd),sans-serif} .pkcap small{display:block;margin:4px 0 10px;font-size:13px;color:var(--mut)} .pkcap small.neu{color:var(--ok)}
+.pkcap button{min-height:44px;width:100%;max-width:150px;border:1px solid #00e0ff66;border-radius:10px;background:#00e0ff1f;color:var(--txt);font:700 16px var(--fd),sans-serif;cursor:pointer} .pkcap button:disabled{opacity:.6}
+@media(max-height:519px){.pkstage{right:220px} .pkrays{left:calc(50% - 110px)} .pkfoot,.pkmsg{left:auto;right:12px;width:200px} .pkfoot{bottom:50%;transform:translateY(60%)} .pkfoot .btn{min-width:0;width:100%} .pkmsg{bottom:calc(50% + 50px)} .pkp.pkbig,.pkcd,.pkhalo{top:50%} .pkcap{top:calc(50% + var(--ch)*.5 + 14px)}}
+@media(prefers-reduced-motion:reduce){.pfsvg *,#pko,#pko *,#pko *:before,#pko *:after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important} .pkhand{display:none!important}}

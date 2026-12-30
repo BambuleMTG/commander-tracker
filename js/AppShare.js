@@ -85,14 +85,24 @@
     var n = parseInt(m[1], 16);
     return 'rgba(' + (n >> 16) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
   }
+  /* Angelegte Profilrahmen als Bild (vor dem Zeichnen geladen, siehe loadAll) */
+  var FRI = {};
+  function frames(){
+    if(!App.frameOf) return Promise.resolve();
+    return Promise.all(App.D.players.map(function(p){ return App.frameOf(p.Name); }).filter(function(id){ return id && !FRI[id]; }).map(function(id){
+      return new Promise(function(ok){ var i = new Image(); i.onload = function(){ FRI[id] = i; ok(); }; i.onerror = function(){ ok(); }; i.src = App.frameSrc(id); });
+    }));
+  }
   /* Rundes Profilbild mit Ring in der Spielerfarbe; ohne Bild der Anfangsbuchstabe */
   function avatar(c, n, im, x, y, r){
-    var col = App.pcolor(n);
+    var col = App.pcolor(n), fr = App.frameOf ? FRI[App.frameOf(n)] : null;
+    if(fr) r *= .76;
     c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.closePath();
     c.fillStyle = col; c.fill(); c.clip();
     if(im) cover(c, im, x - r, y - r, r * 2, r * 2, .5);
     else text(c, String(n).charAt(0).toUpperCase(), x, y + r * .36, {px:Math.round(r * 1.05), wt:700, f:HF, col:'#06080c', al:'center'});
     c.restore();
+    if(fr) return c.drawImage(fr, x - r * 2, y - r * 2, r * 4, r * 4);   /* Rahmenbild = doppelte Breite des Profilbilds */
     c.beginPath(); c.arc(x, y, r + 3, 0, Math.PI * 2); c.strokeStyle = col; c.lineWidth = Math.max(3, r / 14);
     c.shadowColor = col; c.shadowBlur = 16; c.stroke(); c.shadowBlur = 0;
   }
@@ -122,7 +132,7 @@
   /* Bilder für Profilbilder und Commander gesammelt laden */
   function loadAll(map){
     var keys = Object.keys(map), out = {};
-    return Promise.all(keys.map(function(k){ return img(map[k]).then(function(i){ out[k] = i; }); })).then(function(){ return out; });
+    return Promise.all(keys.map(function(k){ return img(map[k]).then(function(i){ out[k] = i; }); }).concat(frames())).then(function(){ return out; });
   }
   App.cv = {W:W, H:H, BG:BG, CY:CY, MG:MG, TXT:TXT, MUT:MUT, HF:HF, TF:TF, SF:SF, fonts:fonts, img:img, icon:icon, canvas:canvas, box:box, cover:cover,
     text:text, mix:mix, alpha:alpha, avatar:avatar, bg:bg, brand:brand, logoSrc:logoSrc, blob:blob, loadAll:loadAll, fdate:fdate, sgn:sgn};
