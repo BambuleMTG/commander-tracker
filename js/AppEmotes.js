@@ -124,7 +124,8 @@
       return '<button type="button" ' + attr(k) + '>' + svg(k, App.pcolor(name)) + '<small>' + esc(E[k][0]) + '</small></button>';
     }).join('') + '</div>';
   }
-  App.emotes = {keys:Object.keys(E), has:has, svg:svg, show:show, grid:grid};
+  App.emotes = {keys:Object.keys(E), has:has, svg:svg, show:show, grid:grid,
+    add:function(o){ Object.keys(o).forEach(function(k){ E[k] = o[k]; }); App.emotes.keys = Object.keys(E); }};   /* weitere Emotes: {name:[Titel, Funktion → SVG-Inhalt]} (AppEmotesFoto.js) */
 
   /* ---------- Anzeige-Gerät ---------- */
   var LOG = [], N = 0;   /* die letzten Emotes für die Handys: [Sitz, Emote, id, Zeit] */
