@@ -82,5 +82,24 @@
       '<button type="button" class="btn" style="width:100%;margin-top:10px" onclick="App.sheet.close()">Verstanden</button>', {key:'install'});
   }
 
+  /* Einmaliger Hinweis für iPhone/iPad im Browser: nach „So geht's“ oder ✕ kommt er nie mehr (ct_insthint).
+     Im Tab „Spiel“ ausgeblendet, damit er beim Spielstart nicht stört. */
+  function hintBar(){
+    var old = document.getElementById('insthint'), want = ios && !installed() && !App.store.get('ct_insthint') && App.cur !== 'new';
+    if(!want){ if(old) old.remove(); return; }
+    var m = document.querySelector('main'); if(old || !m) return;
+    var d = document.createElement('div'); d.id = 'insthint';
+    d.innerHTML = App.ic('save', 'cur') + '<div class="t"><b>Als App holen</b><small>Mit Symbol auf dem Home-Bildschirm</small></div>' +
+      '<button type="button" class="btn" data-insth="go">So geht’s</button><button type="button" class="x" data-insth="x" aria-label="Ausblenden">✕</button>';
+    d.onclick = function(e){
+      var b = e.target.closest('[data-insth]'); if(!b) return;
+      App.store.set('ct_insthint', '1'); d.remove();
+      if(b.getAttribute('data-insth') === 'go') iosHelp();
+    };
+    m.insertBefore(d, m.firstChild);
+  }
+  App.on('show', hintBar);
+  if(App.cur) hintBar();
+
   show();
 })();
