@@ -73,7 +73,7 @@
   /* ---------- Fenster ---------- */
   function hint(){
     if(apk()) return 'In der Android-App gehen Push-Nachrichten nicht. Öffne den Commander Tracker im Browser (Chrome) und installiere ihn dort als App.';
-    if(iOS() && !standalone()) return 'Auf dem iPhone gehen Push-Nachrichten nur in der installierten App: In Safari auf Teilen → „Zum Home-Bildschirm“, dann die App über das neue Symbol öffnen und hier einschalten. Nötig ist iOS 16.4 oder neuer.';
+    if(iOS() && !standalone()) return 'Auf dem iPhone gehen Push-Nachrichten nur in der installierten App. Hol sie zuerst auf den Home-Bildschirm, öffne sie dort und schalte die Glocke ein. Nötig ist iOS 16.4 oder neuer.<button type="button" class="btn" data-insthelp style="width:100%;margin-top:12px">So installierst du die App</button>';
     if(iOS()) return 'Dein iPhone unterstützt Push-Nachrichten nicht. Nötig ist iOS 16.4 oder neuer.';
     return 'Dieser Browser unterstützt keine Push-Nachrichten. Nimm Chrome (Android) oder die installierte App.';
   }

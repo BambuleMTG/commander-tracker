@@ -1,0 +1,14 @@
+/* Installations-Anleitung fürs iPhone/iPad (AppInstall.js) */
+.insts{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}
+.insts li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;padding:12px;border:1px solid var(--line2);border-radius:14px;background:var(--fill)}
+.insts .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#001318;font-family:var(--fd),sans-serif;font-weight:700;font-size:18px}
+.insts .t{min-width:0;line-height:1.5;padding-top:3px}
+.insts small{display:block;margin-top:4px;color:var(--mut);font-size:13.5px;line-height:1.4}
+.instk{display:inline-grid;place-items:center;min-width:30px;height:26px;padding:0 6px;margin:0 2px;border-radius:8px;border:1px solid var(--line2);background:var(--card);vertical-align:middle;letter-spacing:1px;font-weight:700}
+.instk .gi{width:17px;height:17px;margin:0}
+.instsw{display:inline-block;width:34px;height:20px;border-radius:10px;background:#34c759;position:relative;vertical-align:middle;margin-left:2px}
+.instsw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.insturl{display:block;margin-top:8px;font-size:13px;word-break:break-all;-webkit-user-select:all;user-select:all;color:var(--acc)}
+.insth{margin:6px 0 12px;border:1px solid var(--line2);border-radius:14px;padding:10px 14px}
+.insth summary{cursor:pointer;font-weight:600}
+.insth p{margin:10px 0 0;line-height:1.45;font-size:14.5px}

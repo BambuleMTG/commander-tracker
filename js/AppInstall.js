@@ -5,7 +5,10 @@
 (function(){
   var PROMPT = null;
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  var safari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+  var ipad = ios && !/iPhone|iPod/.test(navigator.userAgent);
+  /* Safari meldet „Version/26.0 … Safari/604.1“. Chrome & Co. nennen sich selbst, eingebaute Browser (Instagram …) haben kein „Version/“ */
+  var ver = +((/Version\/(\d+)/.exec(navigator.userAgent) || [])[1] || 0);
+  var safari = ios && ver > 0 && /Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|Brave|FBAN|FBAV|Instagram/.test(navigator.userAgent);
 
   function installed(){
     try { if(window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches) return true; } catch(e){}
@@ -29,17 +32,35 @@
     App.toast('Installiert. Du findest die App jetzt auf dem Startbildschirm.');
   });
 
+  /* iPhone/iPad: nur über Teilen → „Zum Home-Bildschirm“. Wortlaut nach Apples Benutzerhandbuch.
+     Seit iOS 26 steckt „Teilen“ je nach Tab-Layout hinter •••, und „Als Web-App öffnen“ muss an sein. */
   function iosHelp(){
-    var h = '<h2>' + App.ic('join') + ' App installieren</h2>';
-    if(!safari) h += '<div class="hint">Am einfachsten geht es in <b>Safari</b>: Diese Seite dort öffnen und die Schritte unten machen.</div>';
-    h += '<ol style="line-height:1.7;padding-left:20px;margin:10px 0">' +
-      '<li>Unten (iPad: oben) auf das <b>Teilen-Symbol</b> tippen (Quadrat mit Pfeil nach oben).</li>' +
-      '<li>Nach unten scrollen und <b>„Zum Home-Bildschirm“</b> wählen.</li>' +
-      '<li>Oben rechts auf <b>„Hinzufügen“</b> tippen.</li></ol>' +
-      '<div class="hint">Danach die App über das neue Icon öffnen. Sie startet ohne Adressleiste.</div>' +
-      '<button type="button" class="btn" style="width:100%;margin-top:10px" onclick="App.sheet.close()">Verstanden</button>';
-    App.sheet.open(h, {key:'install'});
+    var k = function(x){ return '<span class="instk">' + x + '</span>'; }, sh = k(App.ic('share', 'cur')), url = location.origin + location.pathname, st = [];
+    if(!safari) st.push('Diese Seite in <b>Safari</b> öffnen (blauer Kompass). Du bist gerade in einem anderen Browser.' +
+      '<button type="button" class="btn sec" data-instcopy style="width:100%;margin-top:10px">Link kopieren</button>' +
+      '<small>Dann Safari öffnen und den Link oben oder unten in die Adresszeile einsetzen.</small><span class="insturl">' + esc(url) + '</span>');
+    st.push(ipad ? 'Oben rechts auf ' + sh + ' <b>Teilen</b> tippen.<small>Kein ' + sh + ' zu sehen? Zuerst auf ' + k('•••') + ' tippen.</small>'
+      : safari && ver < 26 ? 'Unten in der Mitte auf ' + sh + ' <b>Teilen</b> tippen.<small>Keine Leiste zu sehen? Kurz nach oben scrollen.</small>'
+      : 'Neben der Adresse auf ' + k('•••') + ' tippen, dann auf ' + sh + ' <b>Teilen</b>.<small>Siehst du ' + sh + ' direkt in der Leiste? Dann gleich darauf tippen.</small>');
+    st.push('In der Liste nach unten scrollen und <b>„Zum Home-Bildschirm“</b> wählen.<small>Heisst je nach iOS auch „Zu Home-Bildschirm hinzufügen“. Nicht sofort zu sehen? Auf „Mehr anzeigen“ tippen, falls vorhanden.</small>');
+    st.push((!safari || ver >= 26 ? '<b>„Als Web-App öffnen“</b> einschalten <span class="instsw"></span>, dann oben rechts' : 'Oben rechts') + ' auf <b>„Hinzufügen“</b> tippen.');
+    st.push('Safari schliessen und die App über das neue Symbol <b>„Commander“</b> öffnen.<small>Dort einmal deinen Namen wählen. Für Nachrichten oben auf die Glocke tippen.</small>');
+    App.sheet.open('<h2>' + App.ic('save') + ' App aufs ' + (ipad ? 'iPad' : 'iPhone') + ' holen</h2>' +
+      '<div class="hint">Im App Store gibt es die App nicht, und es wird keine Datei heruntergeladen. Du legst sie direkt aus Safari auf den Home-Bildschirm.</div>' +
+      '<ol class="insts">' + st.map(function(x, n){ return '<li><span class="n">' + (n + 1) + '</span><div class="t">' + x + '</div></li>'; }).join('') + '</ol>' +
+      '<details class="insth"><summary>Klappt nicht?</summary>' +
+      '<p><b>„Zum Home-Bildschirm“ fehlt:</b> In der Teilen-Liste ganz nach unten scrollen, „Aktionen bearbeiten“ antippen und die Option dort hinzufügen.</p>' +
+      '<p><b>Link aus einem Chat geöffnet:</b> Dann läuft die Seite vielleicht nicht im richtigen Safari. Auf das Kompass-Symbol tippen oder den Link kopieren und in Safari einsetzen.</p>' +
+      '<p><b>App öffnet sich mit Adressleiste:</b> Symbol löschen und nochmals hinzufügen, dabei „Als Web-App öffnen“ einschalten.</p>' +
+      '<p><b>Privates Surfen:</b> Die Seite in einem normalen Tab öffnen.</p></details>' +
+      '<button type="button" class="btn" style="width:100%" onclick="App.sheet.close()">Verstanden</button>', {key:'install'});
   }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('[data-instcopy],[data-insthelp]'); if(!t) return;
+    if(t.hasAttribute('data-insthelp')) return iosHelp();
+    var no = function(){ App.toast('Kopieren geht hier nicht. Den Link darunter gedrückt halten und kopieren.'); };
+    try { navigator.clipboard.writeText(location.origin + location.pathname).then(function(){ App.toast('Link kopiert. Jetzt in Safari einsetzen.'); }, no); } catch(x){ no(); }
+  });
 
   btn.addEventListener('click', function(){
     if(PROMPT){
