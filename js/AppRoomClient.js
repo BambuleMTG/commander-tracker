@@ -546,7 +546,7 @@
           esc(bg + 'grid-column:span ' + (span[x] || 1)) + '">' + App.ppImgs(p.art, p.art2) + '<div class="sh"></div><div class="in"><div class="rgl"><div class="nm">' +
           App.pname(p.n) + (v.mon === j ? App.ic('crown') : '') + (v.ini === j ? App.ic('map') : '') + (p.safe ? App.ic('shield') : '') + ((v.con || {})[j] ? App.ic('phone') : '') +
           (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + grl(v, j) + '</span>' : '') + '</div>' +
-          '<div class="olf">' + p.life + '</div>' + App.rings.poison(p.poi, true) + (p.out ? App.ic('skull','cur') : '') + '</div>' + App.rings.mini(l, 2) + '</div>' +
+          '<div class="olf">' + p.life + '</div><div class="rgb">' + App.rings.poison(p.poi, true) + (p.out ? App.ic('skull','cur') : '') + '</div></div>' + App.rings.mini(l, 2) + '</div>' +
           (RC.oo === j && !RC.pick ? App.rings.detail(p, l) : '') + '</div>';
       }).join('') + '</div>';
 
@@ -572,8 +572,8 @@
       '<div class="rcpad m" data-rcl="-1"></div><div class="rcpad p" data-rcl="1"></div>' +
       '<div class="rcmid"><div class="rgc"><div class="rgn"><button type="button" data-rgd data-rcx="menu" aria-label="Menü">' + App.pname(me.n) + (v.mon === RC.seat ? App.ic('crown') : '') + (v.ini === RC.seat ? App.ic('map') : '') + (me.safe ? App.ic('shield') : '') + '<small>⋯</small></button>' +
       (grl(v, RC.seat) ? '<button type="button" class="rcgrl me" data-rcx="salt">' + App.ic('salt','cur') + ' ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +
-      '<div class="lf">' + me.life + '</div>' + App.rings.poison(me.poi) +
-      (me.out ? '<div class="why">' + App.ic('skull','cur') + ' ' + esc(me.why) + '</div>' : '') + '</div></div>' +
+      '<div class="lf">' + me.life + '</div><div class="rgb">' + App.rings.poison(me.poi) +
+      (me.out ? '<div class="why">' + App.ic('skull','cur') + ' ' + esc(me.why) + '</div>' : '') + '</div></div></div>' +
       App.rings.side(me, ml, {open:!!RC.ro || RC.rt > Date.now(), max:3, attr:'data-rcx="rings"'}) + band + '</div>';
     var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
     if(!me.out && !v.win && RC.pick === 'ctr' && tgt){   /* NEIN! nochmals = Spieler am Zug */
@@ -586,21 +586,27 @@
     }
     return h + (me.out || v.win ? '' : '<div class="rchint">' + App.ic('burst') + ' Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
   }
+  /* Lebenszahlen stehen fest (siehe App.rings.fit), bei allen Gegnern gleich gross und auf gleicher Höhe */
   function fit(){
     var me = $('#rmc .rcme');
     if(me){
-      var w = me.clientWidth, h = me.clientHeight, b = me.querySelector('.rcband,.rcinfo'), use = h - (b ? b.offsetHeight : 0);
-      App.rings.fit(me, w, use, {k:Math.max(.7, Math.min(use / 225, w / 260, 2.2)), life:Math.min(h * .53, w * .48)});
+      var w = me.clientWidth, h = me.clientHeight, use = h * .78, k = Math.max(.7, Math.min(use / 225, w / 260, 2.2)), n = me.querySelector('.lf').textContent.length;   /* 22 % unten = Zug-Knopf, auch wenn gerade keiner da ist */
+      App.rings.fit(me, w, use, {k:k, ls:Math.floor(App.rings.size3(App.rings.size(w, use * .66, 76 * k), w, 62 * k, n)), y:use * .47, digits:Math.max(2, n)});
     }
     $$('#rmc .rgv').forEach(function(e){ for(var k = 1; k > .5; k -= .06){ e.style.setProperty('--rv', k.toFixed(2)); if(e.scrollHeight <= e.clientHeight + 1) break; } });
-    $$('#rmc .rco:not(.rcall)').forEach(function(o){
-      var w = o.clientWidth, h = o.clientHeight, nar = o.classList.contains('nar'), g = o.querySelector('.rgo'), n = g ? g.querySelectorAll('.rgr').length : 0, more = g && g.querySelector('.rgm') ? 22 : 0;
-      var z = !n ? 0 : nar ? Math.min(38, h * .24, (w - 12 - (more ? 34 : 0) - (n - 1) * 4) / n) : Math.min(44, (h - 14 - more - (n - 1) * 4) / n);
-      o.style.setProperty('--z', Math.round(z) + 'px');
-      var l = o.querySelector('.rgl'), rest = h - 12 - (nar && n ? z + 6 : 0), lf = o.querySelector('.olf'), used = 0;
-      for(var i = 0; i < l.children.length; i++) if(l.children[i] !== lf) used += l.children[i].offsetHeight + 5;
-      var room = w - 16 - (!nar && n ? z + 8 : 0);
-      o.style.setProperty('--ol', Math.round(Math.max(18, Math.min((rest - used) / .72, room / (Math.max(2, lf.textContent.length) * .54), 96))) + 'px');
+    var L = $$('#rmc .rco:not(.rcall)').map(function(o){ return {o:o, w:o.clientWidth, h:o.clientHeight, nar:o.classList.contains('nar'), n:o.querySelector('.olf').textContent.length}; });
+    if(!L.length) return;
+    var ls = Math.min.apply(null, L.map(function(x){ return Math.min(x.h * .56, x.nar ? (x.w - 14) / 1.04 : App.rings.size(x.w, 999, 46), 96); }));
+    var l3 = Math.min.apply(null, L.map(function(x){ return Math.min(ls, (x.w - (x.nar ? 12 : 70)) / 1.56); }));
+    L.forEach(function(x){
+      var o = x.o, s = Math.floor(x.n > 2 ? l3 : ls), y = Math.round(x.h * .43), g = o.querySelector('.rgo'), p = o.querySelector('.rgp');
+      o.style.setProperty('--ol', s + 'px'); o.style.setProperty('--yc', y + 'px');
+      o.style.setProperty('--nw', (x.w - 10) + 'px');
+      if(!g) return;
+      var c = g.querySelectorAll('.rgr').length, more = g.querySelector('.rgm') ? 1 : 0, z;
+      if(x.nar) z = Math.min(38, x.h - y - ls * .35 - (p ? 17 : 6) - 5, (x.w - 10 - more * 34 - (c - 1) * 4) / c);
+      else z = Math.min(44, x.w / 2 - Math.max(2, x.n) * .26 * s - 9, (x.h - 12 - more * 22 - (c - 1) * 4) / c);
+      o.style.setProperty('--z', Math.max(16, Math.floor(z)) + 'px');
     });
   }
   /* Nur Geändertes im DOM anpassen (kein Neuaufbau): sonst flackern Commander-Bilder und Animationen starten neu */

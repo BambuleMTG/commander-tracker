@@ -1,11 +1,16 @@
   /* Commander-Ringe: Name, Leben, Gift in der Mitte; Commander-Bilder mit Schadensring rechts (AppRings.js) */
-  .rgc{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(7px * var(--k,1));pointer-events:none}
+  /* Die Lebenszahl steht fest bei --yc in der Mitte; Name sitzt darüber, Gift und Hinweise (.rgb) darunter */
+  .rgc,.rgl{position:absolute;inset:0;pointer-events:none}
+  .rgc .lf,.rgl .olf{position:absolute!important;left:50%;top:var(--yc,45%);transform:translate(-50%,-50%);white-space:nowrap}
+  .rgn,.rco .rgl .nm{position:absolute;left:50%;bottom:calc(100% - var(--yc,45%) + var(--ls,60px) * .35 + 6px * var(--k,1));transform:translateX(-50%)}
+  .rgb{position:absolute;left:0;right:0;top:calc(var(--yc,45%) + var(--ls,60px) * .35 + 5px * var(--k,1));display:flex;flex-direction:column;align-items:center;gap:calc(3px * var(--k,1))}
+  .rco{--ls:var(--ol,60px)}
   .rgn{display:flex;align-items:center;justify-content:center;gap:calc(5px * var(--k,1));max-width:var(--nw,100%);flex:none;font-size:calc(16px * var(--k,1));line-height:1.1;white-space:nowrap;text-shadow:0 1px 3px #000}
   .rgn button{pointer-events:auto;position:relative;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;display:flex;align-items:center;gap:.3em}
   .rgn button::before{content:'';position:absolute;inset:-12px -16px}
   .rgn button:first-child{min-width:0} .rgn .pnn{min-width:0;overflow:hidden;text-overflow:ellipsis} .rgn .gi{flex:none}
   .rgn small{opacity:.55;font-size:.8em;letter-spacing:.05em}
-  #life .rgc .lf,.rcmid .rgc .lf{position:relative;flex:none;font-size:var(--ls);line-height:.7;height:.7em;letter-spacing:0;text-shadow:0 2px 12px rgba(0,0,0,.75)}
+  #life .rgc .lf,.rcmid .rgc .lf{font-size:var(--ls);line-height:.7;height:.7em;letter-spacing:0;text-shadow:0 2px 12px rgba(0,0,0,.75)}
   .rgc .lf .ldel{position:absolute;right:calc(100% - .12em);top:-.05em;font-family:var(--fd);font-size:.3em;line-height:1;min-height:0;padding:.12em .3em;border-radius:.4em;background:rgba(5,8,13,.85)}
   .rgc .lf .ldel:empty{display:none}
   .rgc .lwhy,.rgc .why{flex:none;font-size:calc(12px * var(--k,1));line-height:1.15;max-width:90%;text-align:center;color:#ff9f0a}
@@ -36,11 +41,11 @@
   .rgw.x{color:#b7c4d3}
   .rgs.open .rgm{height:calc(13px * var(--k,1));border:0;background:none} .rgs.open .rgm u{transform:rotate(225deg)}
   /* Gegner-Kacheln am Handy */
-  .rco .in{flex-direction:row;gap:6px;padding:4px 7px} .rco.nar .in{flex-direction:column;gap:5px}
-  .rgl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;max-width:100%}
-  .rco.nar .rgl{flex:none} .rco .rgl .nm{display:flex;align-items:center;justify-content:center;gap:3px;max-width:100%;line-height:1.1}
+  .rgs.nn em{display:none}
+  .rco .rgl .nm{display:flex;align-items:center;justify-content:center;gap:3px;max-width:var(--nw,100%);line-height:1.1}
   .rco .rgl .olf{line-height:.7;height:.7em;letter-spacing:0} .rco .rgl .rcgrl{position:static;padding:0 5px;font-size:11px}
-  .rgo{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;font:700 13px/1 var(--fd)} .rco.nar .rgo{flex-direction:row}
+  .rgo{position:absolute;right:5px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font:700 13px/1 var(--fd)}
+  .rco.nar .rgo{flex-direction:row;right:auto;left:50%;top:auto;bottom:5px;transform:translateX(-50%)}
   .rgo .rgm{height:18px;min-width:0;padding:0 6px}
   .rgv{position:absolute;inset:0;z-index:4;background:rgba(5,8,13,.93);display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 9px;font:700 calc(14px * var(--rv,1))/1 var(--fd);--z:calc(20px * var(--rv,1));overflow:hidden}
   .rgv > *{flex:none} .rgh{text-align:center}

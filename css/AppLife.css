@@ -22,9 +22,9 @@
   @keyframes lfdl{from{transform:scale(1.35)}} .ldel.pos{color:#30d158} .ldel.neg{color:#ff453a}
   .lwhy{font-size:calc(var(--fs) * .85);color:#ff9f0a}
   .lsd{position:absolute;inset:0;z-index:4;pointer-events:none}
-  .lband{position:absolute;left:12px;right:12px;bottom:8px;height:calc(36px * min(var(--k,1),1.6));z-index:4;border:0;border-radius:980px;background:#0a84ff;color:#fff;
+  .lband{position:absolute;left:12px;right:12px;bottom:calc(6px * var(--k,1));height:calc(31px * min(var(--k,1),1.8));z-index:4;border:0;border-radius:980px;background:#0a84ff;color:#fff;
          display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:calc(var(--fs) * .95);cursor:pointer;
-         box-shadow:0 4px 14px rgba(0,0,0,.45);animation:lfpu 2s ease-in-out infinite;max-width:calc(170px * var(--k,1));margin:0 auto}
+         box-shadow:0 4px 14px rgba(0,0,0,.45);animation:lfpu 2s ease-in-out infinite;max-width:calc(118px * var(--k,1));margin:0 auto}
   .lband b{font-weight:700;white-space:nowrap} .lband .ltm{font-variant-numeric:tabular-nums;opacity:.9}
   .lband:active{transform:scale(.96)}
   .lband.warn{background:#ff9f0a;animation-duration:1s} .lband.late{background:#ff3b30;animation-duration:.5s}

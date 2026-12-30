@@ -65,7 +65,7 @@
       (LF.grudges(i) ? '<span class="lgrl">' + App.ic('salt','cur') + LF.grudges(i) + '</span>' : '') +
       H.badge.map(function(f){ return f(i) || ''; }).join('') + '<small>⋯</small></button></div>' +
       '<div class="lf">' + p.life + '<span class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '−') + Math.abs(dl.v) : '') + '</span></div>' +
-      App.rings.poison(p.poi) + (p.out ? '<div class="lwhy">' + App.ic('skull','cur') + ' ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">Kann nicht verlieren</div>' : '') + '</div>';
+      '<div class="rgb">' + App.rings.poison(p.poi) + (p.out ? '<div class="lwhy">' + App.ic('skull','cur') + ' ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">Kann nicht verlieren</div>' : '') + '</div></div>';
     if(isAct(i)){
       var st = stage();
       h += '<button type="button" class="lband' + (st === 2 ? ' late' : st === 1 ? ' warn' : '') + '" data-lx="next" aria-label="Zug beenden, weiter: ' +
@@ -288,32 +288,30 @@
   }
   LF.placeHub = hub;
    
-  /* Grössen je Kachel; neben der Mittelleiste rücken die Commander-Bilder nach aussen */
-  function fitTile(r){
-    var w = r.clientWidth, h = r.clientHeight; if(!w || !h) return;
-    var k = Math.max(.7, Math.min(h / 186, w / 200, 2.4)), band = r.querySelector('.lband'), hb = $('#lhub'), sd = r.querySelector('.rgs');
-    r.style.setProperty('--k', k.toFixed(3));
-    var use = h - (band ? band.offsetHeight + 8 : 0);
-    var lf = r.querySelector('.lf'), v = LF.G.p[+r.parentNode.getAttribute('data-i')];
-    var o = {k:k, life:Math.min(h * .66, w * .5), digits:String(v ? v.life : '').length, l:0, r:0};
-    App.rings.fit(r, w, use, o);
-    if(!hb) return;
-    /* Ragt die Mittelleiste über Bilder oder Zahl: bei seitlichen Kacheln diesen Rand freihalten, sonst die Zahl verkleinern */
-    var t = r.parentNode, rot = +t.getAttribute('data-rot'), T = t.getBoundingClientRect(), B = hb.getBoundingClientRect();
-    if(B.left >= T.right || B.right <= T.left || B.top >= T.bottom || B.bottom <= T.top) return;
-    function hit(e){ if(!e) return false; var a = e.getBoundingClientRect(); return a.left < B.right + 3 && a.right > B.left - 3 && a.top < B.bottom + 3 && a.bottom > B.top - 3; }
-    function mid(){ return hit(lf) || hit(r.querySelector('.rgn')) || hit(r.querySelector('.rgp')); }
-    var low = B.bottom > T.bottom ? T.bottom - B.top + 3 : 0, up = B.top < T.top ? B.bottom - T.top + 3 : 0, turned = Math.abs(rot) === 90;
-    for(var n = 0; n < 7; n++){
-      var m = mid(), sh = hit(sd), l = o.l, e = o.r;
-      if(!m && !sh) return;
-      if(turned && sh) o.r = rot === 90 ? low : up;
-      if(turned && m) o.l = rot === 90 ? up : low;
-      if(l === o.l && e === o.r) o.life = Math.min(o.life, parseFloat(r.style.getPropertyValue('--ls')) || o.life) * .85;
-      App.rings.fit(r, w, use, o);
-    }
+  /* Grössen: Lebenszahl in allen Kacheln an derselben Stelle und gleich gross, die übrigen Anzeigen passen sich an */
+  function fit(){
+    var L = $$('#life .lr').map(function(r){
+      var w = r.clientWidth, h = r.clientHeight, v = LF.G.p[+r.parentNode.getAttribute('data-i')];
+      return {r:r, w:w, h:h, k:Math.max(.7, Math.min(h / 186, w / 200, 2.4)), n:String(v ? v.life : '').length};
+    }).filter(function(x){ return x.w && x.h; });
+    var ls = Math.min.apply(null, L.map(function(x){ return App.rings.size(x.w, x.h * .58, 72 * x.k); }));
+    /* dreistellig: alle dreistelligen Zahlen gleich gross */
+    var l3 = Math.min.apply(null, L.map(function(x){ return App.rings.size3(ls, x.w, 58 * x.k, 3); }));
+    var hb = $('#lhub'), B = hb && hb.getBoundingClientRect();
+    L.forEach(function(x){
+      var r = x.r, t = r.parentNode, rot = +t.getAttribute('data-rot'), T = t.getBoundingClientRect(), sd = r.querySelector('.rgs');
+      r.style.setProperty('--k', x.k.toFixed(3));
+      var band = r.querySelector('.lband'), o = {k:x.k, ls:Math.floor(x.n > 2 ? l3 : ls), y:x.h * .45, digits:Math.max(2, x.n), r:0, band:band ? band.offsetWidth : 0};
+      App.rings.fit(r, x.w, x.h, o);
+      if(!sd || !B || Math.abs(rot) !== 90) return;
+      /* Mittelleiste über den Commander-Bildern: diesen Rand freihalten */
+      var a = sd.getBoundingClientRect();
+      if(a.left < B.right + 3 && a.right > B.left - 3 && a.top < B.bottom + 3 && a.bottom > B.top - 3){
+        o.r = Math.max(0, rot === 90 ? T.bottom - B.top + 3 : B.bottom - T.top + 3);
+        App.rings.fit(r, x.w, x.h, o);
+      }
+    });
   }
-  function fit(){ $$('#life .lr').forEach(fitTile); }
   window.addEventListener('resize', function(){ if(ON) setTimeout(function(){ size(); hub(); fit(); }, 50); });
 
    

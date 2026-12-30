@@ -60,34 +60,30 @@
     var h = ''; for(var i = 0; i < 10; i++) h += '<i' + (i < n ? ' class="on"' : '') + '></i>';
     return '<div class="rgp' + (mini ? ' mini' : '') + (n >= 7 ? ' al' : '') + '" aria-label="' + n + ' Gift-Marken">' + App.ic('flask','cur') + h + (mini ? '' : '<b>' + n + '</b>') + '</div>';
   };
-  /* Grössen setzen. box = Kachel, w/h = nutzbare (ungedrehte) Fläche, o = {k, life: grösste Schrift, digits, l/r: verdeckter Rand links/rechts (Mittelleiste)} */
+  /* Lebenszahl: feste Stelle (Mitte der Kachel) und feste Grösse. Alles andere passt sich dem Platz daneben an.
+     box = Kachel, w/h = ungedrehte Fläche, o = {k, ls: Schrift, y: Höhe der Zahlmitte, digits, r: rechts verdeckter Rand (Mittelleiste), band: Breite des Zug-Knopfs} */
   R.fit = function(box, w, h, o){
-    var core = box.querySelector('.rgc'), lf = core && core.querySelector('.lf'), sd = box.querySelector('.rgs'); if(!lf) return;
-    var L = o.l || 0, E = o.r || 0, k = o.k, digits = Math.max(1, o.digits || lf.textContent.length), sw = 0;
-    box.style.setProperty('--k', k.toFixed(3));
-    core.style.height = h + 'px'; core.style.transform = ''; box.style.setProperty('--nw', '100%');
+    var core = box.querySelector('.rgc'), sd = box.querySelector('.rgs'); if(!core) return;
+    var k = o.k, E = o.r || 0, st = box.style, half = Math.max(o.digits * .26 * o.ls, (o.band || 0) / 2);
+    st.setProperty('--k', k.toFixed(3)); st.setProperty('--ls', o.ls + 'px'); st.setProperty('--yc', Math.round(o.y) + 'px');
+    var edge = sd && !sd.classList.contains('open') ? 5 * k : 0, room = w / 2 - half - E - edge - 3 * k, sw = 0;
     if(sd){
-      var z = (sd.classList.contains('open') ? 34 : 42) * k, open = sd.classList.contains('open'), sk = k;
-      sd.style.top = h / 2 + 'px'; sd.style.marginRight = E + 'px'; sd.style.removeProperty('--k');
-      box.style.setProperty('--z', z + 'px');
-      while(sd.offsetHeight > h - 8 && (open ? sk > .5 : z > 18)){   /* viele Einträge: aufgeklappt alles kleiner, sonst nur die Bilder */
-        if(open){ sk -= .05; z = 34 * sk; sd.style.setProperty('--k', sk.toFixed(2)); } else z -= 2;
-        box.style.setProperty('--z', z + 'px');
-      }
-      sw = sd.offsetWidth + (open ? 0 : 8 * k);
+      var open = sd.classList.contains('open'), sk, z;
+      sd.style.top = h / 2 + 'px'; sd.style.marginRight = E + 'px'; sd.classList.remove('nn');
+      function set(x){ sk = x; z = (open ? 34 : 42) * x; sd.style.setProperty('--k', x.toFixed(3)); sd.style.setProperty('--z', z.toFixed(1) + 'px'); }
+      function big(){ return sd.offsetWidth > room || sd.offsetHeight > h - 6; }
+      function shrink(min){ while(big() && sk > min) set(sk - .04); }
+      set(k);
+      if(open){ shrink(Math.min(k, .8)); if(big()){ sd.classList.add('nn'); set(k); } }   /* zu eng für Namen: Bild + Wert */
+      shrink(open ? Math.min(k, .62) : .42);   /* offene Liste bleibt lesbar, notfalls liegt sie kurz über dem Rand der Zahl */
+      sw = sd.offsetWidth + edge;
     }
-    sw += E;
-    var free = w - sw - L - (L ? 8 : 14) * k, ls = Math.min(o.life, free / (digits * .52));
-    box.style.setProperty('--ls', ls + 'px');
-    box.style.setProperty('--nw', Math.round(free + 10 * k) + 'px');
-    var used = 0, kids = core.children, i;
-    function height(){ used = 0; for(i = 0; i < kids.length; i++) used += kids[i].offsetHeight; return used + (kids.length - 1) * 7 * k; }
-    while(ls > 24 && height() > h - 10 * k){ ls -= 3; box.style.setProperty('--ls', ls + 'px'); }
-    var tw = digits * .52 * ls, po = core.querySelector('.rgp'), nm = core.querySelector('.rgn');
-    box.style.setProperty('--pz', '1');
-    if(po && po.offsetWidth > free){ box.style.setProperty('--pz', (free / po.offsetWidth).toFixed(3)); }
-    tw = Math.max(tw, nm ? Math.min(nm.scrollWidth, free) : 0, po ? Math.min(po.offsetWidth, free) : 0);
-    var x = Math.max(Math.min(w / 2, w - sw - tw / 2 - 6 * k), L + tw / 2 + 2 * k);
-    core.style.transform = 'translateX(' + Math.round(x - w / 2) + 'px)';
+    var free = w - 2 * (sd ? sw + E + 4 * k : 8 * k), po = core.querySelector('.rgp');
+    st.setProperty('--nw', Math.round(Math.max(free, half * 2)) + 'px');
+    st.setProperty('--pz', '1');
+    if(po && po.offsetWidth > free) st.setProperty('--pz', (free / po.offsetWidth).toFixed(3));
   };
+  /* Schriftgrösse für eine Kachel: links und rechts bleibt immer Platz für die Commander-Bilder, auch wenn (noch) keine da sind */
+  R.size = function(w, h, side){ return Math.min(h, Math.max((w - 2 * side) / 1.04, w * .36)); };
+  R.size3 = function(ls, w, side, digits){ return digits < 3 ? ls : Math.min(ls, Math.max((w - 2 * side) / (digits * .52), w * .5 / (digits * .52))); };
 })();
