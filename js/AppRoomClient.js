@@ -574,11 +574,11 @@
       if(na.nodeType !== nb.nodeType || na.nodeName !== nb.nodeName){ a.replaceChild(nb.cloneNode(true), na); continue; }
       if(na.nodeType !== 1){ if(na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; continue; }
       var j, at;
-      for(j = na.attributes.length - 1; j >= 0; j--){ at = na.attributes[j].name; if(!nb.hasAttribute(at)) na.removeAttribute(at); }
+      for(j = na.attributes.length - 1; j >= 0; j--){ at = na.attributes[j].name; if(!nb.hasAttribute(at)){ na.removeAttribute(at); if(at === 'style') delete na._st; } }
       for(j = 0; j < nb.attributes.length; j++){
         at = nb.attributes[j];
         if(at.name === 'style'){   /* fit() ergänzt eigene Werte: nur neu setzen, wenn sich der Stil aus html() geändert hat */
-          if(na._st !== at.value){ na.setAttribute('style', at.value); na._st = at.value; }
+          if(na._st !== at.value || !na.hasAttribute('style')){ na.setAttribute('style', at.value); na._st = at.value; }
           continue;
         }
         if(na.getAttribute(at.name) !== at.value) na.setAttribute(at.name, at.value);
