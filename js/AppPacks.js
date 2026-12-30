@@ -1,5 +1,5 @@
 /* Münzen, Packs und Profilrahmen.
-   Münzen werden nie gespeichert, sondern aus den Spielen berechnet: verdient + zurück für Doppelte − ausgegeben für Packs.
+   Münzen werden nie gespeichert, sondern aus den Spielen berechnet: verdient + geschenkt (bonus/{Spieler}, setzt nur der Admin) + zurück für Doppelte − ausgegeben für Packs.
    Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b}) und der angelegte Rahmen (frames/{Spieler}). */
 (function(){
   var C = App.C;
@@ -16,7 +16,7 @@
       var ps = by[id], pl = App.gamePlaces(ps).places; if(ps.length < 2) return;
       ps.forEach(function(p, i){ sum[p.Player] = (sum[p.Player] || 0) + App.coinsFor(pl[i], ps.length); });
     });
-    D.players.forEach(function(p){ fill(p.Name, sum[p.Name] || 0); });
+    D.players.forEach(function(p){ fill(p.Name, (sum[p.Name] || 0) + ((D.bonus || {})[p.Name] || 0)); });
   }
   function fill(n, earned){
     var own = {}, back = 0, L = App.D.packs[n] || [];
