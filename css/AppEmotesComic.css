@@ -1,0 +1,18 @@
+/* Comic-Sticker (js/AppEmotesComic.js): der ganze Sticker bewegt sich je Stimmung, die Schrift pocht (nie kleiner als im Bild darunter) */
+.emo .cs{transform-box:view-box;transform-origin:60px 108px}
+.emo .cw{transform-box:view-box;transform-origin:60px 102px}
+.emo .cs-karte .cw{transform-origin:60px 96px}
+@media (prefers-reduced-motion:no-preference){
+  .cw{animation:ecword 1.6s infinite}
+  .cs-nein{animation:ecno 1.6s infinite} .cs-sieg{animation:ecwin .8s infinite} .cs-leid{animation:ecsad 2.4s infinite} .cs-zorn{animation:ecrage 1.6s infinite}
+  .cs-schreck{animation:ecjump 1.6s infinite} .cs-typ{animation:ecrock 1.6s infinite} .cs-karte{transform-origin:60px 60px;animation:eccard 2.4s infinite} .cs-com{animation:ecboss 1.6s infinite}
+  @keyframes ecword{0%,60%,100%{transform:none}72%{transform:scale(1.09)}}
+  @keyframes ecno{0%,60%,100%{transform:none}10%,30%{transform:rotate(-5deg)}20%,40%{transform:rotate(5deg)}}
+  @keyframes ecwin{0%,100%{transform:scale(1.03,.96)}50%{transform:translateY(-7px) scale(.98,1.02)}}
+  @keyframes ecsad{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(3px) rotate(3deg) scaleY(.97)}}
+  @keyframes ecrage{0%,50%,100%{transform:none}5%,15%,25%,35%,45%{transform:translate(-2px,.8px) rotate(-1.2deg)}10%,20%,30%,40%{transform:translate(2px,-.8px) rotate(1.2deg)}}
+  @keyframes ecjump{0%,45%,100%{transform:none}8%{transform:scale(1.05,.92)}20%{transform:translateY(-8px) scale(.97,1.04)}34%{transform:scale(1.03,.96)}}
+  @keyframes ecrock{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+  @keyframes eccard{0%,100%{transform:rotate(-3deg)}30%{transform:scaleX(.8) rotate(0)}60%{transform:translateY(-3px) rotate(3deg)}}
+  @keyframes ecboss{0%,100%{transform:scale(.96)}20%{transform:scale(1.05) rotate(-2deg)}28%{transform:scale(1.03) rotate(2deg)}40%,80%{transform:scale(1.02)}}
+}
