@@ -99,3 +99,13 @@
 .pkcap button{min-height:44px;width:100%;max-width:150px;border:1px solid #00e0ff66;border-radius:10px;background:#00e0ff1f;color:var(--txt);font:700 16px var(--fd),sans-serif;cursor:pointer} .pkcap button:disabled{opacity:.6}
 @media(max-height:519px){.pkstage{right:220px} .pkrays{left:calc(50% - 110px)} .pkfoot,.pkmsg{left:auto;right:12px;width:200px} .pkfoot{bottom:50%;transform:translateY(60%)} .pkfoot .btn{min-width:0;width:100%} .pkmsg{bottom:calc(50% + 50px)} .pkp.pkbig,.pkcd,.pkhalo{top:50%} .pkcap{top:calc(50% + var(--ch)*.5 + 14px)}}
 @media(prefers-reduced-motion:reduce){.pfsvg *,#pko,#pko *,#pko *:before,#pko *:after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important} .pkhand{display:none!important}}
+
+/* ---------- Emotes in der Sammlung, Gratis-Emote ---------- */
+.pktabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 10px;padding:4px;border-radius:14px;background:var(--fill)}
+.pktabs button{min-height:44px;border:0;border-radius:11px;background:none;color:var(--mut);font:700 17px var(--fd),sans-serif;cursor:pointer} .pktabs small{font-size:12.5px;font-weight:500}
+.pktabs button[aria-pressed=true]{background:var(--acc-t);color:var(--acc)}
+.pke{padding-top:12px;cursor:default} .pke .emo{width:84px;height:84px;margin-bottom:8px}
+.pke.no .emo{filter:grayscale(1) brightness(.45);opacity:.6} .pke.no .emo *{animation:none!important}
+.pkgift{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid #ff3bd488;border-radius:14px;background:#ff3bd41a} .pkgift .gi{flex:none;width:28px;height:28px;color:#ff3bd4}
+.pkgift span{flex:1;min-width:0} .pkgift b{display:block;font:700 18px/1.15 var(--fd),sans-serif} .pkgift small{color:var(--mut)} .pkgift .btn{flex:none;width:auto;min-height:44px}
+.pkemo{position:relative;z-index:1;display:block;width:78%;aspect-ratio:1}

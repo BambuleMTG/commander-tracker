@@ -1,6 +1,6 @@
 (function(){
   /* Foto-Emotes aus den Stickern der Gruppe: ausgeschnittenes Bild (icons/emotes/*.webp) + Schrift und Effekte als SVG,
-     Bewegung in css/AppEmotesFoto.css. Fehlen die Bilder, erscheinen diese Emotes nicht in der Auswahl. */
+     Bewegung in css/AppEmotesFoto.css. Freischaltbar über die Packs; letzter Wert = Seltenheit (r selten, m mythisch). */
   var K = '#0b0f16', DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/', V = '?v=2',
       STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   function g(c, h, a){ return '<g class="' + c + '" ' + (a || '') + '>' + h + '</g>'; }
@@ -27,39 +27,29 @@
       return h + '<g class="ft" transform="translate(120 0) scale(-1 1)">' + h + '</g>' +
         '<g class="ft" transform="translate(60 26)">' + g('bz', '<path d="M3-17l-9 17h6l-4 15L7-4H1l5-13z" fill="#ff3b3b" stroke="' + K + '" stroke-width="2.2" stroke-linejoin="round"/>') + '</g>' +
         cap('MACH BÖSE BLICK', 60, 104, 16);
-    }],
+    }, 'r'],
     fdelet:['Delet this', 'delet', function(){
       return g('fh', img('delet', 17, 2, 88, 102)) + cap('DELET THIS', 45, 92, 22, 27);
-    }],
+    }, 'r'],
     fiis:['Iiskahlt', 'iis', function(){
       return g('fh', img('iis', 16, 0, 88, 92)) + flake(10, 22, 8, 's1') + flake(110, 14, 9, 's2') + flake(106, 58, 6.5, 's3') + flake(16, 66, 7, 's4') +
         g('ic', '<path d="M26 107h8l-3 12zM44 107h7l-3 8zM60 107h9l-4 14zM80 107h7l-3 9zM91 107h6l-3 7z" fill="#c9f4ff" stroke="' + K + '" stroke-width="1.8" stroke-linejoin="round"/>') +
         cap('IISKAHLT', 60, 108, 26, 0, '#e2faff');
-    }],
+    }, 'r'],
     fstern:['Sterne', 'stern', function(){
       return star(68, 9, 14, 'q1') + star(29, 27, 13.5, 'q2') + star(92, 27, 13.5, 'q3') + g('fh', img('stern', 32, 14, 56.3, 104) +
         star(45.5, 47.5, 14.5, 'q4') + star(73.7, 40.5, 13, 'q5') + star(87, 57.5, 13, 'q6'));
-    }],
+    }, 'm'],
     fexz:['Exzellent', 'exz', function(){
       return g('fh', img('exz', 18, 0, 83, 94)) + glint(14, 58, 1.1, 'g1') + glint(104, 24, 1.3, 'g2') + glint(20, 22, .8, 'g3') + cap('EXZELLENT', 60, 112, 25);
-    }],
+    }, 'm'],
     fwink:['Winken', STILL ? 'wink-still' : 'wink', function(){   /* bewegtes Bild (animiertes WebP, freigestellt) */
       return img(STILL ? 'wink-still' : 'wink', 8, 1, 104, 118);
-    }]
+    }, 'm']
   };
 
-  /* Erst anbieten, wenn alle Bilder geladen oder gescheitert sind (feste Reihenfolge, keine leeren Kacheln) */
-  var keys = Object.keys(F), open = keys.length, ok = {};
-  function done(){
-    if(--open) return;
-    var add = {};
-    keys.forEach(function(k){ if(ok[k]) add[k] = [F[k][0], F[k][2]]; });
-    App.emotes.add(add);
-  }
-  keys.forEach(function(k){
-    var im = new Image();
-    im.onload = function(){ ok[k] = true; done(); };
-    im.onerror = done;
-    im.src = DIR + F[k][1] + '.webp' + V;
-  });
+  /* Sofort anmelden (die Sammlung zählt sie mit), Bilder im Hintergrund vorladen */
+  var add = {};
+  Object.keys(F).forEach(function(k){ add[k] = [F[k][0], F[k][2], F[k][3]]; new Image().src = DIR + F[k][1] + '.webp' + V; });
+  App.emotes.add(add);
 })();

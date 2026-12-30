@@ -1,10 +1,14 @@
-/* Münzen, Packs und Profilrahmen.
+/* Münzen, Packs, Profilrahmen und freischaltbare Emotes.
    Münzen werden nie gespeichert, sondern aus den Spielen berechnet: verdient + geschenkt (bonus/{Spieler}, setzt nur der Admin) + zurück für Doppelte − ausgegeben für Packs.
-   Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b}) und der angelegte Rahmen (frames/{Spieler}). */
+   Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b}) , der angelegte Rahmen (frames/{Spieler}) und das Gratis-Emote (gifts/{Spieler}, einmal pro Spieler). */
 (function(){
   var C = App.C;
   C.PACK_COST = 100; C.COIN_GAME = 50; C.COIN_PLACE = {1:50, 2:30, 3:15};
   var W = {}, REF = null;
+
+  /* Was in Packs steckt: Rahmen und Emotes mit Seltenheit */
+  App.itemDef = function(id){ return App.frameDef(id) || App.emotes.drop(id); };
+  App.items = function(){ return App.FRAMES.concat(App.emotes.drops()); };
 
   /* ---------- Guthaben ---------- */
   App.coinsFor = function(place, n){ return C.COIN_GAME + (place < n ? C.COIN_PLACE[place] || 0 : 0); };   /* letzter Platz: nur fürs Mitspielen */
@@ -19,16 +23,20 @@
     D.players.forEach(function(p){ fill(p.Name, (sum[p.Name] || 0) + ((D.bonus || {})[p.Name] || 0)); });
   }
   function fill(n, earned){
-    var own = {}, back = 0, L = App.D.packs[n] || [];
+    var own = {}, back = 0, L = App.D.packs[n] || [], g = (App.D.gifts || {})[n], ids;
+    if(g && App.emotes.drop(g)) own[g] = 1;
     L.forEach(function(x){ x.f.forEach(function(id){
-      var f = App.frameDef(id); if(!f) return;
+      var f = App.itemDef(id); if(!f) return;
       if(own[id]) back += App.RAR[f.r].back;
       own[id] = (own[id] || 0) + 1;
     }); });
-    W[n] = {earned:earned, own:own, packs:L.length, num:Object.keys(own).length, coins:Math.max(0, earned + back - L.length * C.PACK_COST)};
+    ids = Object.keys(own);
+    W[n] = {earned:earned, own:own, packs:L.length, num:ids.length, nf:ids.filter(App.frameDef).length, coins:Math.max(0, earned + back - L.length * C.PACK_COST)};
   }
-  App.wallet = function(n){ if(REF !== App.D.packs) calc(); return W[n] || {earned:0, own:{}, packs:0, num:0, coins:0}; };
+  App.wallet = function(n){ if(REF !== App.D.packs) calc(); return W[n] || {earned:0, own:{}, packs:0, num:0, nf:0, coins:0}; };
   App.setPacks = function(n, L){ var e = App.wallet(n).earned; App.D.packs[n] = L; fill(n, e); };
+  App.setGift = function(n, id){ var e = App.wallet(n).earned; App.D.gifts[n] = id; fill(n, e); };
+  function gift(n){ return !!n && App.dataReady && App.playerExists(n) && !(App.D.gifts || {})[n]; }   /* noch nicht ausgepackt */
   App.on('data', calc);
   /* Angelegter Rahmen; zählt nur, wenn er auch gezogen wurde */
   App.frameOf = function(n){ var id = (App.D.frames || {})[n]; return id && App.frameDef(id) && App.wallet(n).own[id] ? id : ''; };
@@ -48,7 +56,7 @@
     for(i = 0; i < SEG; i++) poly.push((i * SW).toFixed(1) + 'px 5px', ((i + .5) * SW).toFixed(1) + 'px 0');
     poly.push('250px 5px', '250px 100%', '0 100%');
     return '<span class="pkback"></span><span class="pkbody" style="clip-path:polygon(' + poly.join(',') + ')">' + face(n) + '<span class="pkshade"></span><img class="pklogo" alt="" src="' + esc(App.cv.logoSrc()) + '">' +
-      '<span class="pklbl">Arena<br>Pack<small>2 Rahmen</small></span><span class="pkcrimp"></span><span class="pkfoil"></span></span><span class="pkglow"></span><span class="pkstrip">' + s + '</span>';
+      '<span class="pklbl">Arena<br>Pack<small>Rahmen &amp; Emotes</small></span><span class="pkcrimp"></span><span class="pkfoil"></span></span><span class="pkglow"></span><span class="pkstrip">' + s + '</span>';
   }
   function mini(n){ return '<span class="pkmini" aria-hidden="true"><span class="pkp">' + packHtml(n) + '</span></span>'; }
 
@@ -60,8 +68,8 @@
   function tile(){
     var me = App.me && App.me();
     if(!App.dataReady) return '';
-    return '<button type="button" class="pktile" data-pk="' + (me ? 'show' : 'who') + '">' + mini(me) + '<span class="pkt"><b>Packs &amp; Rahmen</b>' +
-      (me ? '<span class="pkc">' + App.ic('coin') + ' ' + App.wallet(me).coins + ' Münzen</span>' + progress(me) : '<small>Wähle deinen Namen, um deine Münzen zu sehen</small>') + '</span></button>';
+    return '<button type="button" class="pktile" data-pk="' + (me ? 'show' : 'who') + '">' + mini(me) + '<span class="pkt"><b>Packs &amp; Sammlung</b>' +
+      (me ? '<span class="pkc">' + App.ic('coin') + ' ' + App.wallet(me).coins + ' Münzen</span>' + (gift(me) ? '<b class="pkrdy">Gratis-Emote für dich</b>' : progress(me)) : '<small>Wähle deinen Namen, um deine Münzen zu sehen</small>') + '</span></button>';
   }
 
   /* ---------- Sammlung ---------- */
@@ -70,27 +78,33 @@
     return '<span class="pkav"><span class="pkim" style="background:' + App.pcolor(n) + '">' + (s ? '<img alt="" src="' + esc(s) + '" onerror="this.remove()">' : '') + '<i>' + esc(String(n).charAt(0)) + '</i></span>' +
       (id ? anim ? App.frameSvg(id) : '<img class="pffr" alt="" src="' + App.frameSrc(id) + '">' : '') + '</span>';
   }
-  function show(n){
-    var me = App.me && App.me(); n = n || me;
+  var VIEW = 'f';   /* f = Rahmen, e = Emotes */
+  function show(n, view){
+    var me = App.me && App.me(); n = n || me; if(view) VIEW = view;
     if(!n) return who();
-    var w = App.wallet(n), mine = n === me, cur = App.frameOf(n), r = ready(n), h = '';
-    h += '<h2>' + (mine ? 'Packs &amp; Rahmen' : 'Rahmen von ' + esc(n)) + '</h2>';
+    var w = App.wallet(n), mine = n === me, cur = App.frameOf(n), r = ready(n), h = '', emo = VIEW === 'e', all = emo ? App.emotes.drops() : App.FRAMES, num = emo ? w.num - w.nf : w.nf;
+    h += '<h2>' + (mine ? 'Packs &amp; Sammlung' : 'Sammlung von ' + esc(n)) + '</h2>';
     if(mine) h += '<div class="pkhd">' + mini(n) + '<div class="pkt"><span class="pkbal">' + App.ic('coin') + '<b>' + w.coins + '</b> Münzen</span>' + progress(n) +
       (r ? '<button type="button" class="btn" data-pk="open">Pack öffnen</button><small>' + C.PACK_COST + ' Münzen pro Pack</small>' : '') + '</div></div>';
-    h += '<div class="pfsec">Sammlung: ' + w.num + ' von ' + App.FRAMES.length + '</div>' +
-      (mine && w.num ? '<div class="hint pkhint">Antippen, um einen Rahmen anzulegen. Alle sehen ihn um dein Profilbild.</div>' : '');
+    if(mine && gift(n)) h += '<div class="pkgift">' + App.ic('gift', 'cur') + '<span><b>Geschenk für dich</b><small>Ein zufälliges Emote, gratis</small></span><button type="button" class="btn" data-pk="gift">Auspacken</button></div>';
+    h += '<div class="pktabs" role="group" aria-label="Sammlung">' + [['f', 'Rahmen', w.nf, App.FRAMES.length], ['e', 'Emotes', w.num - w.nf, App.emotes.drops().length]].map(function(x){
+      return '<button type="button" data-pk="tab" data-v="' + x[0] + '" data-n="' + esc(n) + '" aria-pressed="' + (VIEW === x[0]) + '">' + x[1] + ' <small>' + x[2] + ' von ' + x[3] + '</small></button>';
+    }).join('') + '</div>' +
+      (emo ? '<div class="hint pkhint">' + (mine ? 'Freigeschaltete Emotes kannst du im Spiel zeigen. Die Kobolde hat jeder von Anfang an.' : 'Die Kobolde hat jeder von Anfang an.') + '</div>' :
+      mine && num ? '<div class="hint pkhint">Antippen, um einen Rahmen anzulegen. Alle sehen ihn um dein Profilbild.</div>' : '');
     ['m', 'r', 'u', 'c'].forEach(function(k){
-      var L = App.FRAMES.filter(function(f){ return f.r === k; });
+      var L = all.filter(function(f){ return f.r === k; }); if(!L.length) return;
       h += '<div class="pkrar" style="--rc:' + App.RAR[k].col + '">' + App.RAR[k].n + '</div><div class="pkgrid">' + L.map(function(f){
         var has = w.own[f.id];
+        if(emo) return '<div class="pkf pke' + (has ? '' : ' no') + '">' + App.emotes.svg(f.id, App.pcolor(n)) + '<b>' + esc(f.n) + '</b><small>' + (has ? (has > 1 ? has + '× erhalten' : 'Freigeschaltet') : 'Fehlt noch') + '</small></div>';
         return '<button type="button" class="pkf' + (has ? '' : ' no') + (cur === f.id ? ' on' : '') + '"' + (has && mine ? ' data-pk="set" data-f="' + f.id + '" aria-pressed="' + (cur === f.id) + '"' : ' disabled') + '>' + prev(n, f.id) +
           '<b>' + f.n + '</b><small>' + (cur === f.id ? 'Angelegt' : has ? (has > 1 ? has + '× gezogen' : 'Gesammelt') : 'Fehlt noch') + '</small></button>';
       }).join('') + '</div>';
     });
-    if(mine && cur) h += '<button type="button" class="btn sec pknone" data-pk="set" data-f="">Rahmen ablegen</button>';
+    if(mine && cur && !emo) h += '<button type="button" class="btn sec pknone" data-pk="set" data-f="">Rahmen ablegen</button>';
     if(mine) h += '<div class="pfsec">So bekommst du Münzen</div><div class="pkrules">' +
       [['Mitspielen', '+' + C.COIN_GAME], ['Platz 1', '+' + C.COIN_PLACE[1]], ['Platz 2', '+' + C.COIN_PLACE[2]], ['Platz 3', '+' + C.COIN_PLACE[3]]].map(function(x){ return '<div class="pffact"><span class="l">' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') +
-      '</div><p class="hint">Der letzte Platz bekommt nur die Münzen fürs Mitspielen. Frühere Spiele zählen mit.</p><p class="hint">Einer der zwei Rahmen im Pack ist mindestens ungewöhnlich. Für doppelte gibt es Münzen zurück: ' +
+      '</div><p class="hint">Der letzte Platz bekommt nur die Münzen fürs Mitspielen. Frühere Spiele zählen mit.</p><p class="hint">In jedem Pack sind zwei Rahmen oder Emotes, mindestens eines davon ungewöhnlich oder besser. Für doppelte gibt es Münzen zurück: ' +
       ['c', 'u', 'r', 'm'].map(function(k){ return App.RAR[k].n + ' ' + App.RAR[k].back; }).join(', ') + '.</p>';
     App.sheet.open(h, {key:'packs'});
   }
@@ -103,14 +117,16 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-pk]'); if(!b) return;
     var k = b.getAttribute('data-pk');
-    if(k === 'show') show(b.getAttribute('data-n'));
+    if(k === 'show') show(b.getAttribute('data-n'), 'f');
+    else if(k === 'tab') show(b.getAttribute('data-n'), b.getAttribute('data-v'));
+    else if(k === 'gift') openGift(b);
     else if(k === 'who') who();
     else if(k === 'open') open();
     else if(k === 'set') equip(b.getAttribute('data-f'));
   });
   App.menuItem(15, function(){
     var me = App.me && App.me();
-    return me && App.dataReady ? {ic:'coin', label:'Packs &amp; Rahmen', sub:App.wallet(me).coins + ' Münzen' + (ready(me) ? ' · ' + pk(ready(me)) + ' bereit' : ''), run:function(){ show(); }} : null;
+    return me && App.dataReady ? {ic:'coin', label:'Packs &amp; Sammlung', sub:App.wallet(me).coins + ' Münzen' + (gift(me) ? ' · Gratis-Emote' : ready(me) ? ' · ' + pk(ready(me)) + ' bereit' : ''), run:function(){ show(); }} : null;
   });
   App.on('gameSaved', function(g, edit){
     var me = App.me && App.me(), p = !edit && me && g.players.filter(function(x){ return x.player === me; })[0];
@@ -143,11 +159,11 @@
   function pick(w){
     var t = 0, k, x; for(k in w) t += w[k]; x = Math.random() * t;
     for(k in w){ x -= w[k]; if(x < 0) break; }
-    var l = App.FRAMES.filter(function(f){ return f.r === k; }); return l[Math.floor(Math.random() * l.length)];
+    var l = App.items().filter(function(f){ return f.r === k; }); return l[Math.floor(Math.random() * l.length)];
   }
   function draw(){
     var a = pick({c:70, u:24, r:5, m:1}), b;
-    do { b = pick({u:70, r:24, m:6}); } while(b === a);   /* zweiter Rahmen: mindestens ungewöhnlich, nie zweimal derselbe */
+    do { b = pick({u:70, r:24, m:6}); } while(b === a);   /* zweite Karte: mindestens ungewöhnlich, nie zweimal dasselbe */
     return [a, b].sort(function(x, y){ return 'curm'.indexOf(x.r) - 'curm'.indexOf(y.r); });
   }
 
@@ -194,19 +210,33 @@
   function open(){
     var me = App.me && App.me(); if(!me) return who();
     if(!ready(me)) return App.toast('Dafür fehlen dir noch ' + (C.PACK_COST - App.wallet(me).coins) + ' Münzen.');
+    begin(me, draw());
+    say('Oben von links nach rechts aufreissen', 'Aufreissen'); NEXT.focus({preventScroll:true});
+  }
+  /* Gratis-Emote: eine Karte ohne Pack. Zur Auswahl stehen nur seltene und mythische, damit alle gleich beschenkt werden, egal wann sie auspacken */
+  function openGift(btn){
+    var me = App.me && App.me(); if(!me) return who();
+    var L = App.emotes.drops().filter(function(f){ return f.r === 'r' || f.r === 'm'; }), neu = L.filter(function(f){ return !App.wallet(me).own[f.id]; }), had = Object.assign({}, App.wallet(me).own);
+    if(neu.length) L = neu;
+    if(!L.length || btn.disabled) return;
+    var f = L[Math.floor(Math.random() * L.length)]; btn.disabled = true;
+    App.call('takeGift', [me, f.id]).then(function(){
+      begin(me, [f], had); VIEW = 'e'; S.paid = true; S.pk.style.display = 'none'; stack(); back(); NEXT.focus({preventScroll:true});
+    }, function(e){ App.toast(App.err(e), true); redraw(); });
+  }
+  function begin(me, got, had){
     build(); RUN++; PT = []; drag = null;
-    S = {ph:'pack', p:0, k:0, me:me, got:draw(), id:RUN, had:Object.assign({}, App.wallet(me).own)};
+    S = {ph:'pack', p:0, k:0, me:me, got:got, last:got.length - 1, id:RUN, had:had || Object.assign({}, App.wallet(me).own)};
     sizes();
     ST.innerHTML = '<div class="pkhalo"></div>' + S.got.map(function(f, i){
       return '<div class="pkcd" data-c="' + i + '" style="--rc:' + App.RAR[f.r].col + ';--sc:.6;opacity:0"><div class="pktl"><div class="pkin"><div class="pksd pkbk"><img alt="" src="' + esc(App.cv.logoSrc()) + '"></div>' +
-        '<div class="pksd pkft"><div class="pknm">' + f.n + '</div>' + prev(me, f.id, true) + '<div class="pkty">Profilrahmen<br>' + App.RAR[f.r].n + '</div>' + (f.r === 'r' || f.r === 'm' ? '<div class="pkholo"></div>' : '') + '</div></div></div></div>';
+        '<div class="pksd pkft"><div class="pknm">' + esc(f.n) + '</div>' + (App.frameDef(f.id) ? prev(me, f.id, true) : '<span class="pkemo">' + App.emotes.svg(f.id, App.pcolor(me)) + '</span>') + '<div class="pkty">' + (App.frameDef(f.id) ? 'Profilrahmen' : 'Emote') + '<br>' + App.RAR[f.r].n + '</div>' + (f.r === 'r' || f.r === 'm' ? '<div class="pkholo"></div>' : '') + '</div></div></div></div>';
     }).reverse().join('') + '<div class="pkp pkbig">' + packHtml(me) + '<span class="pkhand"></span></div>';
     S.cards = S.got.map(function(_, i){ return $('[data-c="' + i + '"]', ST); });
     S.pk = $('.pkbig', ST);
     S.sg = $$('.pksg', S.pk).reverse();   /* 0 = links */
     RAYS.className = 'pkrays'; OV.classList.remove('dark');
     if(!OV.classList.contains('on')){ OV.classList.add('on'); App.layers.push('pko', close); }
-    say('Oben von links nach rechts aufreissen', 'Aufreissen'); NEXT.focus({preventScroll:true});
   }
   function close(){
     if(!OV || !OV.classList.contains('on')) return;
@@ -215,7 +245,7 @@
     App.layers.drop('pko');
     if(paid) redraw();
   }
-  /* Beim Aufreissen wird bezahlt und gespeichert: wer danach die App schliesst, hat seine Rahmen trotzdem */
+  /* Beim Aufreissen wird bezahlt und gespeichert: wer danach die App schliesst, hat seine Karten trotzdem */
   function pay(){
     if(!S.buy) S.buy = App.call('openPack', [S.me, App.u.newId(), S.got.map(function(f){ return f.id; })]);
     return S.buy;
@@ -248,9 +278,9 @@
     S.pk.classList.add('gone'); stack();
     wait(750).then(function(){ if(id !== RUN || S.ph !== 'wait') return; S.pk.style.display = 'none'; back(); });
   }
-  function back(){ S.ph = 'back'; say('Karte ' + (S.k + 1) + ' von 2', 'Umdrehen', true); }
+  function back(){ S.ph = 'back'; say(S.last ? 'Karte ' + (S.k + 1) + ' von 2' : 'Dein Geschenk', 'Umdrehen', !!S.last); }
   function flip(){
-    var id = S.id, c = S.cards[S.k], f = S.got[S.k], col = App.RAR[f.r].col, big = f.r === 'm', mid = f.r === 'r', at = S.k; S.ph = 'wait'; say('', '', true);
+    var id = S.id, c = S.cards[S.k], f = S.got[S.k], col = App.RAR[f.r].col, big = f.r === 'm', mid = f.r === 'r', at = S.k; S.ph = 'wait'; say('', '', !!S.last);
     RAYS.style.setProperty('--rc', col); if(big) OV.classList.add('dark');
     if(big || mid){ c.classList.add('tr'); $('.pkhalo', ST).classList.add('hot'); buzz(big ? [20, 60, 20, 60, 40, 40, 60] : 20); }
     function ok(){ return id === RUN && S.ph === 'wait' && S.k === at; }
@@ -266,27 +296,27 @@
       return wait(big ? 600 : mid ? 480 : 350);
     }).then(function(){
       if(!ok()) return; S.ph = 'front';
-      say(f.n + (S.had[f.id] ? ', hast du schon' : ', neu'), S.k < 1 ? 'Nächste Karte' : 'Beide ansehen', S.k < 1);
+      say(f.n + (S.had[f.id] ? ', hast du schon' : ', neu'), S.k < S.last ? 'Nächste Karte' : S.last ? 'Beide ansehen' : 'Weiter', S.k < S.last);
     });
   }
   function untilt(c){ c.style.setProperty('--tx', '0deg'); c.style.setProperty('--ty', '0deg'); c.style.setProperty('--hx', '50%'); }
   function next(){
     var c = S.cards[S.k]; untilt(c); RAYS.classList.remove('on'); OV.classList.remove('dark');
-    if(S.k >= 1) return end();
+    if(S.k >= S.last) return end();
     put(c, 0, -innerHeight * .44 + cw() * .19 + 14, .24, 0, low() ? 0 : 1);
     S.k++; stack(); S.ph = 'wait'; say('', '', true);
     var id = S.id; wait(350).then(function(){ if(id === RUN && S.ph === 'wait') back(); });
   }
   function end(again){
     S.ph = 'end'; S.pk.style.display = 'none'; glow(); RAYS.classList.remove('on'); OV.classList.remove('dark');
-    var w = cw(), slot = Math.min(270, (ST.clientWidth - 24) / 2), s = Math.min(1, (slot - 14) / w, (innerHeight - (low() ? 190 : 330)) / 1.4 / w), h = w * 1.4 * s, r = ready(S.me);
-    S.cards.forEach(function(c, i){ c.classList.remove('tr'); c.classList.add('up'); untilt(c); put(c, (i - .5) * slot, -40, s, 0, 1); });
+    var w = cw(), slot = Math.min(270, (ST.clientWidth - 24) / 2), s = Math.min(1, (slot - 14) / w, (innerHeight - (low() ? 190 : 330)) / 1.4 / w), h = w * 1.4 * s, r = S.last && ready(S.me);
+    S.cards.forEach(function(c, i){ c.classList.remove('tr'); c.classList.add('up'); untilt(c); put(c, (i - S.last / 2) * slot, -40, s, 0, 1); });
     var on = App.frameOf(S.me);
     $$('.pkcap', ST).forEach(function(x){ x.remove(); });
     ST.insertAdjacentHTML('beforeend', S.got.map(function(f, i){
       var d = S.had[f.id];
-      return '<div class="pkcap" style="--x:' + ((i - .5) * slot) + 'px;--w:' + (slot - 10) + 'px;--ch:' + (h - 80) + 'px"><b>' + f.n + '</b><small class="' + (d ? '' : 'neu') + '">' + (d ? 'Doppelt, ' + App.RAR[f.r].back + ' Münzen zurück' : 'Neu') + '</small>' +
-        '<button type="button" data-eq="' + f.id + '"' + (on === f.id ? ' disabled>Angelegt' : '>Anlegen') + '</button></div>';
+      return '<div class="pkcap" style="--x:' + ((i - S.last / 2) * slot) + 'px;--w:' + (slot - 10) + 'px;--ch:' + (h - 80) + 'px"><b>' + esc(f.n) + '</b><small class="' + (d ? '' : 'neu') + '">' + (d ? 'Doppelt, ' + App.RAR[f.r].back + ' Münzen zurück' : 'Neu') + '</small>' +
+        (App.frameDef(f.id) ? '<button type="button" data-eq="' + f.id + '"' + (on === f.id ? ' disabled>Angelegt' : '>Anlegen') + '</button>' : '<small>Im Spiel über den Emote-Knopf zeigen</small>') + '</div>';
     }).join(''));
     say('', r ? 'Noch ein Pack' : 'Fertig');
     if(r) MSG.textContent = App.wallet(S.me).coins + ' Münzen übrig';
@@ -294,7 +324,7 @@
   function step(){
     if(!S) return;
     if(S.ph === 'pack') autoTear(); else if(S.ph === 'back') flip(); else if(S.ph === 'front') next();
-    else if(S.ph === 'end'){ if(ready(S.me)){ redraw(); open(); } else close(); }
+    else if(S.ph === 'end'){ if(S.last && ready(S.me)){ redraw(); open(); } else close(); }
   }
   function move(e){
     if(!S) return; if(drag) drag.m = Math.max(drag.m, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));

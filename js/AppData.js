@@ -20,7 +20,7 @@
   var A = App.api;
   var ID_RE = /^[a-z0-9]{6,12}$/, VOTES = ['like', 'dislike', 'ban'], DMG = ['dmg', 'cmd', 'poi', 'kill', 'ctr', 'grl', 'rev', 'll'];
   var VOTE_ALLOW_OWN = false, LIST_MAX = 30000, NAME_BAD = /[.#$\[\]\/|]/;
-  var START = ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'listmeta', 'avatars', 'packs', 'frames', 'bonus'];
+  var START = ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'listmeta', 'avatars', 'packs', 'frames', 'bonus', 'gifts'], EXTRA = ['packs', 'frames', 'bonus', 'gifts'];
 
   /* ---------- Hilfen ---------- */
   var AV_RE = /^(art:.{1,120}|gen:[a-z0-9-]{1,30}|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]{20,})$/;
@@ -60,7 +60,7 @@
 
   /* ---------- Datenbank → Formen der Oberfläche ---------- */
   function toFront(R){
-    var d = {players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}, packs:{}, frames:{}, bonus:{}};
+    var d = {players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}, packs:{}, frames:{}, bonus:{}, gifts:{}};
     d.players = playerList(R.players).map(function(p){ return {Name:p.Name}; });
     Object.keys(R.decks).forEach(function(id){
       var x = R.decks[id] || {};
@@ -80,7 +80,7 @@
     d.votes = votesFront(R.votes);
     Object.keys(R.listmeta).forEach(function(id){ d.lists[id] = Number(R.listmeta[id]) || 0; });
     playerList(R.players).forEach(function(p){ var a = R.avatars[p.k]; if(a && AV_RE.test(str(a.v))) d.avatars[p.Name] = str(a.v); });
-    playerList(R.players).forEach(function(p){ d.packs[p.Name] = packsFront(R.packs[p.k]); if(R.frames[p.k]) d.frames[p.Name] = str(R.frames[p.k]); if(R.bonus[p.k]) d.bonus[p.Name] = Number(R.bonus[p.k]) || 0; });
+    playerList(R.players).forEach(function(p){ d.packs[p.Name] = packsFront(R.packs[p.k]); if(R.frames[p.k]) d.frames[p.Name] = str(R.frames[p.k]); if(R.bonus[p.k]) d.bonus[p.Name] = Number(R.bonus[p.k]) || 0; if(R.gifts[p.k]) d.gifts[p.Name] = str(R.gifts[p.k]); });
     return d;
   }
   /* packs/{Spieler}/{id} = {t, a, b} → [{id, t, f:[a, b]}], älteste zuerst */
@@ -112,7 +112,7 @@
   /* ---------- Laden ---------- */
   A.getStartData = function(){
     /* Packs und Rahmen sind Beiwerk: fehlt dafür die Leseregel, startet die App trotzdem */
-    return Promise.all(START.map(function(n){ return n === 'packs' || n === 'frames' || n === 'bonus' ? get(n).catch(function(){ return null; }) : get(n); }))
+    return Promise.all(START.map(function(n){ return EXTRA.indexOf(n) >= 0 ? get(n).catch(function(){ return null; }) : get(n); }))
       .then(function(r){ var o = {}; START.forEach(function(n, i){ o[n] = r[i] || {}; }); return toFront(o); });
   };
   A.refreshStartData = A.getStartData;
@@ -265,7 +265,7 @@
     oldName = str(oldName).trim(); newName = cleanName(newName);
     checkName(newName);
     if(newName === oldName) throw new Error('Der Name ist unverändert');
-    return getAll(['players', 'decks', 'games', 'votes', 'turns', 'damage', 'avatars', 'packs', 'frames', 'bonus']).then(function(R){
+    return getAll(['players', 'decks', 'games', 'votes', 'turns', 'damage', 'avatars'].concat(EXTRA)).then(function(R){
       var list = playerList(R.players), me = list.filter(function(p){ return p.Name === oldName; })[0];
       if(!me) throw new Error('Spieler nicht gefunden');
       if(list.some(function(p){ return p !== me && p.Name.toLowerCase() === newName.toLowerCase(); })) throw new Error('Diesen Namen gibt es schon');
@@ -273,7 +273,7 @@
       up['players/' + me.k] = null;
       up['players/' + nk] = {Name:newName, Order:me.Order || list.length + 1};
       if(R.avatars[me.k]){ up['avatars/' + me.k] = null; up['avatars/' + nk] = R.avatars[me.k]; }
-      ['packs', 'frames', 'bonus'].forEach(function(n){ if(R[n][me.k]){ up[n + '/' + me.k] = null; up[n + '/' + nk] = R[n][me.k]; } });
+      EXTRA.forEach(function(n){ if(R[n][me.k]){ up[n + '/' + me.k] = null; up[n + '/' + nk] = R[n][me.k]; } });
       Object.keys(R.decks).forEach(function(id){ if(R.decks[id] && R.decks[id].Owner === oldName) up['decks/' + id + '/Owner'] = newName; });
       Object.keys(R.games).forEach(function(id){
         var parts = (R.games[id] || {}).parts;
@@ -313,7 +313,7 @@
       if(played) throw new Error('Dieser Spieler hat Spiele. Er kann nur umbenannt werden.');
       if(Object.keys(R.decks).some(function(id){ return R.decks[id] && R.decks[id].Owner === name; }))
         throw new Error('Dieser Spieler besitzt Decks. Lösche oder übertrage zuerst die Decks.');
-      var up = {}; up['players/' + me.k] = null; up['avatars/' + me.k] = null; up['packs/' + me.k] = null; up['frames/' + me.k] = null; up['bonus/' + me.k] = null;
+      var up = {}; up['players/' + me.k] = null; up['avatars/' + me.k] = null; EXTRA.forEach(function(n){ up[n + '/' + me.k] = null; });
       Object.keys(R.votes).forEach(function(id){
         var v = R.votes[id] || {};
         Object.keys(v).forEach(function(k){ if(v[k] && v[k].p === name) up['votes/' + id + '/' + k] = null; });
@@ -339,7 +339,7 @@
   A.openPack = function(name, id, f){
     name = str(name).trim(); id = str(id);
     if(!App.playerExists(name)) throw new Error('Spieler nicht gefunden');
-    if(!ID_RE.test(id) || !Array.isArray(f) || f.length !== 2 || !App.frameDef(f[0]) || !App.frameDef(f[1])) throw new Error('Ungültiges Pack');
+    if(!ID_RE.test(id) || !Array.isArray(f) || f.length !== 2 || !App.itemDef(f[0]) || !App.itemDef(f[1])) throw new Error('Ungültiges Pack');
     return get('packs/' + key(name)).then(function(x){
       App.setPacks(name, packsFront(x));
       if(App.wallet(name).coins < App.C.PACK_COST) throw new Error('Dafür reichen die Münzen nicht mehr. Wurde auf einem anderen Gerät ein Pack geöffnet?');
@@ -353,12 +353,24 @@
   A.setFrame = function(name, id){
     name = str(name).trim(); id = str(id);
     if(!App.playerExists(name)) throw new Error('Spieler nicht gefunden');
-    if(id && !App.wallet(name).own[id]) throw new Error('Diesen Rahmen hast du noch nicht.');
+    if(id && !(App.frameDef(id) && App.wallet(name).own[id])) throw new Error('Diesen Rahmen hast du noch nicht.');
     var up = {}; up['frames/' + key(name)] = id || null;
     return write(up).then(function(){
       if(id) App.D.frames[name] = id; else delete App.D.frames[name];
       return true;
     });
+  };
+
+  /* Gratis-Emote: einmal pro Spieler. Wurde es schon auf einem anderen Gerät ausgepackt, gilt das gespeicherte */
+  A.takeGift = function(name, id){
+    name = str(name).trim(); id = str(id);
+    if(!App.playerExists(name)) throw new Error('Spieler nicht gefunden');
+    if(!App.emotes.drop(id)) throw new Error('Ungültiges Emote');
+    return get('gifts/' + key(name)).then(function(x){
+      if(x){ App.setGift(name, str(x)); throw new Error('Du hast dein Gratis-Emote schon ausgepackt.'); }
+      var up = {}; up['gifts/' + key(name)] = id;
+      return write(up);
+    }).then(function(){ App.setGift(name, id); return true; });
   };
 
   /* ---------- Decks ---------- */
@@ -554,7 +566,7 @@
   /* ---------- Backup als Datei (Admin) ---------- */
   A.exportAll = function(){
     needAdmin();
-    return getAll(['meta', 'players', 'decks', 'games', 'turns', 'damage', 'votes', 'lists', 'listmeta', 'avatars', 'lifelog', 'packs', 'frames', 'bonus']);
+    return getAll(['meta', 'players', 'decks', 'games', 'turns', 'damage', 'votes', 'lists', 'listmeta', 'avatars', 'lifelog'].concat(EXTRA));
   };
 
   /* ---------- Räume für die Handy-Verbindung (Lebenszähler) ----------

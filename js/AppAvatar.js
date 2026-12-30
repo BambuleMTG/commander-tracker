@@ -75,7 +75,7 @@
         return opt('art:' + String(d.Commander).split(' & ')[0].trim(), d.Name);
       }).join('') + '</div>' : '') +
       '<div class="pfsec">' + App.ic('sparkles') + ' Vorlagen in den Deckfarben</div><div class="avgrid sm">' + gens.map(function(g){ return opt('gen:' + g); }).join('') + '</div>' +
-      (App.packs && n === App.me() ? '<button type="button" class="pflink" data-pk="show" style="margin-top:14px">' + App.ic('sparkles', 'cur') + '<span>Rahmen wählen</span><b>' + App.wallet(n).num + ' von ' + App.FRAMES.length + '</b></button>' : '') +
+      (App.packs && n === App.me() ? '<button type="button" class="pflink" data-pk="show" style="margin-top:14px">' + App.ic('sparkles', 'cur') + '<span>Rahmen wählen</span><b>' + App.wallet(n).nf + ' von ' + App.FRAMES.length + '</b></button>' : '') +
       (has ? '<button type="button" class="opt" data-av="" style="margin-top:14px;color:var(--bad)">' + App.ic('trash','cur') + ' Bild entfernen (Buchstabe anzeigen)</button>' : ''),
       {key:'avpick'});
   };

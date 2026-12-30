@@ -48,7 +48,7 @@
     h += '<div class="pfhd"><button type="button" class="pfavbtn" data-avpick="' + esc(n) + '" aria-label="Bild ändern">' + App.avatar(n) + '<span class="cam">' + App.ic('camera') + '</span></button>' +
       '<div class="pfn"><h2>' + esc(n) + '</h2><div class="mut">' + (x.rank >= 0 ? (x.rank < 3 ? App.medal(x.rank + 1) + ' ' : '') + (x.rank + 1) + '. Platz in der Rangliste' : x.v && x.v.games ? 'Neu dabei · in der Rangliste ab ' + App.C.RANK_MIN + ' Spielen' : 'Noch keine Spiele') +
       '</div></div><div class="pfelo"><b>' + (v.games ? Math.round(v.elo) : '–') + '</b><span>Elo</span></div></div>';
-    if(App.packs) h += '<button type="button" class="pflink" data-pk="show" data-n="' + esc(n) + '">' + App.ic('sparkles', 'cur') + '<span>Rahmen</span><b>' + App.wallet(n).num + ' von ' + App.FRAMES.length + '</b></button>';
+    if(App.packs) h += '<button type="button" class="pflink" data-pk="show" data-n="' + esc(n) + '">' + App.ic('sparkles', 'cur') + '<span>Sammlung</span><b>' + App.wallet(n).num + ' von ' + App.items().length + '</b></button>';
     if(!v.games) return App.sheet.open(h + '<div class="empty">' + esc(n) + ' hat noch keine Spiele.</div>', {key:'prof'});
 
     h += '<div class="pfgrid">' +

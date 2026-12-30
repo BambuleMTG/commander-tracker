@@ -118,14 +118,19 @@
     host.appendChild(d);
     setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, MS);
   }
-  /* Auswahl: attr(k) = Attribut der Knöpfe */
+  /* Auswahl: freigeschaltete zuerst, dann die Kobolde; attr(k) = Attribut der Knöpfe */
   function grid(name, attr){
-    return '<div class="emog">' + Object.keys(E).map(function(k){
+    var own = App.wallet(name).own, drop = Object.keys(E).filter(function(k){ return E[k][2]; }),
+        mine = drop.filter(function(k){ return own[k]; }), rest = drop.length - mine.length;
+    return '<div class="emog">' + mine.concat(Object.keys(E).filter(function(k){ return !E[k][2]; })).map(function(k){
       return '<button type="button" ' + attr(k) + '>' + svg(k, App.pcolor(name)) + '<small>' + esc(E[k][0]) + '</small></button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (rest ? '<p class="hint">' + (rest === 1 ? 'Ein weiteres Emote steckt' : rest + ' weitere Emotes stecken') + ' in den Packs.</p>' : '');
   }
-  App.emotes = {keys:Object.keys(E), has:has, svg:svg, show:show, grid:grid,
-    add:function(o){ Object.keys(o).forEach(function(k){ E[k] = o[k]; }); App.emotes.keys = Object.keys(E); }};   /* weitere Emotes: {name:[Titel, Funktion → SVG-Inhalt]} (AppEmotesFoto.js) */
+  /* Freischaltbare Emotes (mit Seltenheit) als Gegenstände für die Packs: {id, n, r} */
+  function drop(k){ return has(k) && E[k][2] ? {id:k, n:E[k][0], r:E[k][2]} : null; }
+  App.emotes = {keys:Object.keys(E), has:has, svg:svg, show:show, grid:grid, drop:drop,
+    drops:function(){ return Object.keys(E).map(drop).filter(Boolean); },
+    add:function(o){ Object.keys(o).forEach(function(k){ E[k] = o[k]; }); App.emotes.keys = Object.keys(E); }};   /* weitere Emotes: {name:[Titel, Funktion → SVG-Inhalt, Seltenheit c|u|r|m]}; ohne Seltenheit = Basis, hat jeder. Namen: a–z0–9, 2–16 Zeichen, nicht wie ein Rahmen */
 
   /* ---------- Anzeige-Gerät ---------- */
   var LOG = [], N = 0;   /* die letzten Emotes für die Handys: [Sitz, Emote, id, Zeit] */
