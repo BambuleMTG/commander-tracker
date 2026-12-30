@@ -1,7 +1,7 @@
 (function(){
   /* Foto-Emotes aus den Stickern der Gruppe: ausgeschnittenes Bild (icons/emotes/*.webp) + Schrift und Effekte als SVG,
      Bewegung in css/AppEmotesFoto.css. Fehlen die Bilder, erscheinen diese Emotes nicht in der Auswahl. */
-  var K = '#0b0f16', DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/', V = '?v=1',
+  var K = '#0b0f16', DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/', V = '?v=2',
       STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches);
   function g(c, h, a){ return '<g class="' + c + '" ' + (a || '') + '>' + h + '</g>'; }
   function img(k, x, y, w, h){ return '<image href="' + DIR + k + '.webp' + V + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>'; }
@@ -43,8 +43,8 @@
     fexz:['Exzellent', 'exz', function(){
       return g('fh', img('exz', 18, 0, 83, 94)) + glint(14, 58, 1.1, 'g1') + glint(104, 24, 1.3, 'g2') + glint(20, 22, .8, 'g3') + cap('EXZELLENT', 60, 112, 25);
     }],
-    fwink:['Winken', STILL ? 'wink-still' : 'wink', function(){   /* bewegtes Bild (animiertes WebP) mit Hintergrund */
-      return '<rect x="4" y="4" width="112" height="112" rx="17" fill="#fff"/>' + img(STILL ? 'wink-still' : 'wink', 8, 8, 104, 104);
+    fwink:['Winken', STILL ? 'wink-still' : 'wink', function(){   /* bewegtes Bild (animiertes WebP, freigestellt) */
+      return img(STILL ? 'wink-still' : 'wink', 8, 1, 104, 118);
     }]
   };
 
