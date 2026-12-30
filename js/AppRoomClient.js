@@ -877,16 +877,6 @@
     if(RC && e.target.closest && e.target.closest('#rmc .rcall')) dmg(null, true);
   });
 
-  /* ---------- Knopf „Beitreten“ oben in der Kopfzeile ---------- */
-  (function(){
-    var r = $('header .right'); if(!r || $('#joinBtn')) return;
-    var b = document.createElement('button');
-    b.type = 'button'; b.id = 'joinBtn'; b.className = 'joinbtn'; b.setAttribute('data-rcjoin', 'new');
-    b.title = 'Einem laufenden Spiel beitreten';
-    b.innerHTML = '<span>' + App.ic('join') + '</span><b>Beitreten</b>';
-    r.insertBefore(b, r.firstChild);
-  })();
-
   document.addEventListener('visibilitychange', function(){
     if(RC && document.visibilityState === 'visible'){ wake(); if(!(RC.st && RC.st.ended) && !RC.gone) send(); }
   });

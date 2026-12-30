@@ -30,6 +30,17 @@
   #mnav button.on{color:var(--acc);position:relative}
   #mnav button.on::before{content:'';position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
   #mnav button span{filter:grayscale(1)} #mnav button.on span{filter:none}
+  /* Spielen = grosser Knopf in der Mitte */
+  #mnav .navmain{flex:1.25;color:var(--acc);font-weight:600}
+  #mnav .navmain span{width:60px;height:60px;margin:-34px auto 0;border-radius:50%;background:var(--acc);color:var(--on);align-items:center;justify-content:center;filter:none;opacity:1;
+    border:5px solid var(--bg);box-shadow:0 0 22px rgba(0,224,255,.4)}
+  #mnav .navmain svg{width:28px;height:28px;margin-left:3px} #mnav .navmain.on::before{display:none}
+  /* Profilbild oben rechts und sein Menü */
+  .mebtn{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:var(--txt);cursor:pointer}
+  .mebtn .n{font:700 17px var(--fd),sans-serif;letter-spacing:.02em} .mebtn .a{position:relative;display:block}
+  .anon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--fill);border:1px solid var(--line2);color:var(--acc)}
+  .mdot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc2);box-shadow:0 0 8px var(--acc2)} .mebtn .mdot{position:absolute;top:-1px;right:-1px;border:2px solid var(--bg);width:12px;height:12px}
+  .mehd{display:flex;align-items:center;gap:12px;margin-bottom:12px} .mehd h2{margin:0!important} .mei{display:flex;align-items:center;gap:13px} .mei > .gi{flex:none;width:23px;height:23px;color:var(--acc)} .mei .ot{flex:1}
   .bar i{background:var(--acc)}
   #sheetbox{background:var(--card);border-top:1px solid var(--line)}
   .dk h3{font-family:var(--fd);font-size:23px;font-weight:700;letter-spacing:.01em}
@@ -42,7 +53,6 @@
   input,select,textarea{background:var(--fill);color:var(--txt);border:1px solid var(--line)}
   input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px var(--acc-t)}
   .lnk{color:var(--acc)}
-  .eresume{background:linear-gradient(90deg,var(--acc),#3d7bff);color:var(--on)} .eresume .mut{color:var(--on)}
   #toast{background:#0e131b;color:var(--txt);border:1px solid var(--line2);box-shadow:0 8px 30px rgba(0,0,0,.6)}
   /* Lebenszähler und Handy-Ansicht: aktiver Spieler in Neon-Cyan */
   #life .lr.act::after{box-shadow:inset 0 0 0 3px var(--acc),inset 0 0 30px rgba(0,224,255,.5);animation:lfneon 2.4s ease-in-out infinite}
@@ -51,15 +61,8 @@
   .rcband.sec{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
   .rco.act{box-shadow:inset 0 0 0 3px var(--acc)} .rcme.act{box-shadow:inset 0 0 0 5px var(--acc),inset 0 0 30px rgba(0,224,255,.4)}
   #life .lf,.rcmid .lf,.rco .olf,.lclk b{font-family:var(--fd);font-weight:700;letter-spacing:0}
-  /* Kopfzeile: Beitreten */
-  .joinbtn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line2);border-radius:980px;background:var(--acc-t);
-    color:var(--acc);font:inherit;font-family:var(--fd);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
-  .joinbtn span{font-size:16px}
-  .lbcode b,.ws{font-family:var(--fd)}
+  .lbcode b{font-family:var(--fd)}
   @media (max-width:420px){ header .brand > span:last-child{display:none} }
-  /* Kopfzeile: Installieren (Download-Symbol), damit es sich von „Beitreten“ unterscheidet */
-  .instbtn{display:inline-grid;place-items:center;color:var(--acc)}
-  .instbtn svg{display:block}
   /* Logo: zwei Karten mit Krone (icons/icon.svg) */
   .brand .logo{background:none;width:32px;height:32px;border-radius:0;overflow:visible}
   .brand .logo img{width:100%;height:100%;display:block}

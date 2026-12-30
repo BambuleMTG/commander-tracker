@@ -20,6 +20,7 @@
     for(i = 0; i < k; i++) pos.push({r:s0 + i, c:'2 / 3', rot:-90});
     return {cols:2, rows:rows, pos:pos};
   }
+  LF.layout = layout;   /* der Tisch im Tab „Spielen“ sieht gleich aus */
   function posOf(i, n){ var G = LF.G; return G.ccw ? ((G.off - i) % n + n) % n : (G.off + i) % n; }
   function isAct(i){ var G = LF.G, p = G.p[i]; return i === G.act && !p.out && !G.win && !G.pauseAt; }
   function ppi(d){

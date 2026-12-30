@@ -1,8 +1,8 @@
 (function(){
   var DEF = [
     {id:'dash',    icon:App.ic('trophy'), short:'Rangliste', title:'Rangliste',       stage:2},
-    {id:'new',     icon:App.ic('plus'), short:'Spiel',     title:'Neues Spiel',     stage:5},
     {id:'decks',   icon:App.ic('cards'), short:'Decks',     title:'Decks',           stage:3},
+    {id:'new',     icon:App.ic('play'), short:'Spielen',   title:'Spielen',         stage:5, main:true},
     {id:'players', icon:App.ic('users'), short:'Spieler',   title:'Spieler & Stats', stage:2},
     {id:'hist',    icon:App.ic('history'), short:'Historie',  title:'Historie',        stage:5}
   ];
@@ -15,6 +15,7 @@
     hist:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>'
   };
   function ico(id){ return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICO[id] || '') + '</svg>'; }
+  ICO['new'] = '<path d="M7 4.5v15l12-7.5z"/>';
   var TABS = {}, dirty = {};
 
    
@@ -61,7 +62,7 @@
   function renderNav(){
     $('#nav').innerHTML = DEF.map(function(d){ return '<button type="button" data-nav="' + d.id + '">' + d.title + '</button>'; }).join('');
     $('#mnav').innerHTML = DEF.map(function(d){
-      return '<button type="button" data-nav="' + d.id + '"><span>' + (ICO[d.id] ? ico(d.id) : d.icon) + '</span>' + d.short + '</button>';
+      return '<button type="button" data-nav="' + d.id + '"' + (d.main ? ' class="navmain"' : '') + '><span>' + (ICO[d.id] ? ico(d.id) : d.icon) + '</span>' + d.short + '</button>';
     }).join('');
   }
   document.addEventListener('click', function(e){
@@ -72,10 +73,45 @@
   });
 
    
+  /* ---------- Profilbild oben rechts: Menü mit allem, was man selten braucht ----------
+     App.menuItem(ordnung, fn): fn liefert {ic, label, sub, dot, run} oder null (nicht anzeigen). dot = Punkt am Profilbild. */
+  var MENU = [], SHOWN = [];
+  App.menuItem = function(order, fn){ MENU.push({o:order, f:fn}); MENU.sort(function(a, b){ return a.o - b.o; }); };
+  function items(){ return MENU.map(function(m){ return m.f(); }).filter(Boolean); }
+  function paintMe(){
+    var b = $('#meBtn'); if(!b) return;
+    var me = App.me && App.me(), dot = items().some(function(x){ return x.dot; });
+    b.innerHTML = (me ? '<span class="n">' + esc(me) + '</span>' : App.dataReady ? '<span class="n">Name wählen</span>' : '') +
+      '<span class="a">' + (me ? App.avatar(me, 'sm') : '<span class="anon">' + App.ic('user', 'cur') + '</span>') + (dot ? '<i class="mdot"></i>' : '') + '</span>';
+  }
+  function meMenu(){
+    var me = App.me && App.me();
+    SHOWN = items();
+    App.sheet.open('<div class="mehd">' + (me ? App.avatar(me) : '<span class="anon">' + App.ic('user', 'cur') + '</span>') + '<h2>' + (me ? esc(me) : 'Wer bist du?') + '</h2></div>' +
+      SHOWN.map(function(x, i){
+        return '<button type="button" class="opt mei" data-mei="' + i + '">' + App.ic(x.ic, 'cur') + '<span class="ot">' + x.label + (x.sub ? '<small>' + x.sub + '</small>' : '') + '</span>' + (x.dot ? '<i class="mdot"></i>' : '') + '</button>';
+      }).join(''), {key:'memenu'});
+  }
+  document.addEventListener('click', function(e){
+    if(!e.target.closest) return;
+    if(e.target.closest('#meBtn')) return meMenu();
+    var b = e.target.closest('#sheetbox [data-mei]'); if(!b) return;
+    var x = SHOWN[+b.getAttribute('data-mei')];
+    App.sheet.close();
+    if(x) x.run();
+  });
+  ['me', 'menu', 'data', 'votes'].forEach(function(ev){ App.on(ev, paintMe); });
+  App.menuItem(10, function(){ var me = App.me && App.me(); return me && App.profile ? {ic:'user', label:'Mein Profil', run:function(){ App.profile(me); }} : null; });
+  App.menuItem(20, function(){
+    return App.pickMe ? {ic:'users', label:App.me() ? 'Namen ändern' : 'Namen wählen', run:function(){ App.pickMe(function(){ App.invalidate(); }); }} : null;
+  });
+  App.menuItem(50, function(){ return {ic:'recycle', label:'Neu laden', sub:'Aktuellen Stand holen', run:function(){ App.reload(); App.emit('refresh'); }}; });
+  App.menuItem(60, function(){
+    return App.isAdmin ? {ic:'unlock', label:'Admin abmelden', sub:'Du bist als Admin angemeldet', run:function(){ App.logout(); }}
+      : {ic:'lock', label:'Admin', sub:'Mit Google anmelden', run:function(){ App.login(); }};
+  });
   function adminUI(){
-    var b = $('#adminBtn'), m = App.mobile();
-    b.innerHTML = App.isAdmin ? App.ic('unlock') + (m ? '' : ' Admin (abmelden)') : App.ic('lock','cur') + (m ? '' : ' Admin');
-    b.classList.toggle('on', App.isAdmin);
+    paintMe();
   }
   /* Admin = mit Google angemeldet und in der Datenbank unter /admins/{uid} eingetragen.
      App.PIN bleibt nur als Merker, die Rechte prüft die Datenbank. */
@@ -158,9 +194,7 @@
     DEF.forEach(function(d){ section(d.id); if(!TABS[d.id]) TABS[d.id] = {render:placeholder(d)}; dirty[d.id] = true; });
     App.started = true;
     adminUI();
-    $('#adminBtn').onclick = function(){ if(App.isAdmin) App.logout(); else App.login(); };
-    $('#refreshBtn').onclick = function(){ App.reload(); App.emit('refresh'); };
-    App.show('dash');
+    App.show('new');   /* Startbildschirm = Spielen */
     if(window.INIT){ App.setData(window.INIT); App.busy(false); }
     else {
       App.busy(true, 'Lade Daten …');

@@ -163,7 +163,14 @@ App.setData = function(d){
 /* Zurück-Taste (Android/Browser) schliesst Fenster, Blätter und Ansichten über den Browser-Verlauf */
 App.layers = (function(){
   /* at = Tiefe des aktuellen Verlaufseintrags, skip = eigene Rücksprünge, deren popstate ignoriert wird */
-  var L = [], ok = !!(window.history && history.pushState), skip = 0, at = 0;
+  var L = [], ok = !!(window.history && history.pushState), skip = 0, at = 0, timer = 0;
+  /* Überzählige Verlaufseinträge in einem Schritt entfernen (mehrere Fenster gleichzeitig zu = nur ein Rücksprung) */
+  function settle(){
+    timer = 0;
+    if(at <= L.length) return;
+    var k = at - L.length; at = L.length; skip++;
+    try { history.go(-k); } catch(e){ skip--; }
+  }
   if(ok){
     try { history.replaceState({d:0}, ''); } catch(e){}
     window.addEventListener('popstate', function(e){
@@ -177,17 +184,15 @@ App.layers = (function(){
     push:function(id, close){
       L = L.filter(function(x){ return x.id !== id; });
       L.push({id:id, close:close});
-      if(ok) try { history.pushState({d:L.length}, ''); at = L.length; } catch(e){}
+      /* gerade ein anderes Fenster geschlossen (at noch höher): dessen Eintrag weiterverwenden */
+      if(ok && at < L.length) try { history.pushState({d:L.length}, ''); at = L.length; } catch(e){}
     },
     drop:function(id){
       var n = L.length;
       L = L.filter(function(x){ return x.id !== id; });
       /* Per Knopf geschlossen: den Verlaufseintrag wieder entfernen. Sonst sammeln sich leere Einträge an,
          und Zurück-Wischen zeigt kurz das zuletzt geschlossene Fenster. */
-      if(ok && n !== L.length && at > L.length){
-        var k = at - L.length; at = L.length; skip++;
-        try { history.go(-k); } catch(e){ skip--; }
-      }
+      if(ok && n !== L.length && at > L.length && !timer) timer = setTimeout(settle, 0);
     },
     top:function(){ return L.length ? L[L.length - 1].id : null; },
     closeTop:function(){ var x = L[L.length - 1]; if(x){ x.close(); return true; } return false; }

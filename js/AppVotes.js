@@ -10,7 +10,7 @@
   App.on('data', rebuild);
 
   App.me = function(){ return ME && App.playerExists(ME) ? ME : null; };
-  App.setMe = function(n){ ME = n; App.store.set('ct_me', n); };
+  App.setMe = function(n){ ME = n; App.store.set('ct_me', n); App.emit('me', n); };
   App.voteCounts = function(id){
     var c = {like:0, dislike:0, ban:0}, v = VM[id] || {};
     Object.keys(v).forEach(function(p){ if(c[v[p]] !== undefined && App.playerExists(p)) c[v[p]]++; });
@@ -57,20 +57,6 @@
           App.avatar(n) + '<span>' + esc(n) + '</span></button>';
       }).join('') + '</div></div>';
   };
-  /* Titelzeile im Tab Decks: eigener Name rechts, Antippen = Namen ändern */
-  function titleChip(id, pt){
-    if(id !== 'decks' || !pt) return;
-    var old = pt.querySelector('.vmechip'); if(old) old.remove();
-    var me = App.me(); if(!me) return;
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'vmechip'; b.setAttribute('data-vme', '1'); b.title = 'Namen ändern';
-    b.style.setProperty('--pc', App.pcolor(me));
-    b.innerHTML = App.avatar(me) + '<span>' + esc(me) + '</span>';
-    pt.appendChild(b);
-  }
-  App.on('title', titleChip);
-  App.on('votes', function(){ if(App.cur === 'decks') titleChip('decks', document.getElementById('pt')); });
-  App.on('data', function(){ if(App.cur === 'decks') titleChip('decks', document.getElementById('pt')); });
 
    
   App.openVote = function(id){

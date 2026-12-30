@@ -1,9 +1,9 @@
 (function(){
-  /* Push-Nachrichten: Glocke in der Kopfzeile. Einschalten = Erlaubnis fragen, FCM-Token holen und unter
+  /* Push-Nachrichten: Eintrag im Profilmenü (Profilbild oben rechts). Einschalten = Erlaubnis fragen, FCM-Token holen und unter
      push/{Spieler}/{k} speichern (ct_push = {n, k}). Erstellt ein Anzeige-Gerät eine Lobby, schickt der
      Apps-Script-Helfer allen eingeladenen Spielern eine Nachricht (sw.js zeigt sie an, Tippen = beitreten).
      iPhone: nur in der installierten App (Startbildschirm), ab iOS 16.4. */
-  var ST = App.store.json('ct_push', null), BTN = null;
+  var ST = App.store.json('ct_push', null);
   /* Zustand des Fensters: ASK = automatische Abfrage, SEL = gewählter Name, MSG = Hinweis im Fenster,
      WANT = Einschalten wurde getippt (weitermachen, sobald die Erlaubnis da ist), DOING = Anmeldung läuft */
   var ASK = false, SEL = null, MSG = '', WANT = false, DOING = false, WAITT = 0, LASTP = '';
@@ -101,10 +101,10 @@
     return '<button type="button" class="btn pshgo" data-psh="copy">Link kopieren</button><span class="insturl">' + esc(location.origin + location.pathname) + '</span>';
   }
   function hint(){
-    if(apk()) return 'Diese Android-App (APK) kann keine Nachrichten empfangen. Öffne den Commander Tracker in <b>Chrome</b>, installiere ihn dort als App und schalte die Glocke ein.' + copyBtn();
-    if(iOS() && !standalone()) return 'Auf dem iPhone gehen Push-Nachrichten nur in der installierten App. Hol sie zuerst auf den Home-Bildschirm, öffne sie dort und schalte die Glocke ein. Nötig ist iOS 16.4 oder neuer.<button type="button" class="btn pshgo" data-insthelp>So installierst du die App</button>';
+    if(apk()) return 'Diese Android-App (APK) kann keine Nachrichten empfangen. Öffne den Commander Tracker in <b>Chrome</b>, installiere ihn dort als App und schalte dort die Benachrichtigungen ein (Profilbild oben rechts).' + copyBtn();
+    if(iOS() && !standalone()) return 'Auf dem iPhone gehen Push-Nachrichten nur in der installierten App. Hol sie zuerst auf den Home-Bildschirm, öffne sie dort und schalte dort die Benachrichtigungen ein (Profilbild oben rechts). Nötig ist iOS 16.4 oder neuer.<button type="button" class="btn pshgo" data-insthelp>So installierst du die App</button>';
     if(iOS()) return 'Dein iPhone unterstützt Push-Nachrichten nicht. Nötig ist iOS 16.4 oder neuer.';
-    return 'Dieser Browser unterstützt keine Push-Nachrichten. Öffne den Commander Tracker in <b>Chrome</b> und schalte die Glocke dort ein.' + copyBtn();
+    return 'Dieser Browser unterstützt keine Push-Nachrichten. Öffne den Commander Tracker in <b>Chrome</b> und schalte dort die Benachrichtigungen ein (Profilbild oben rechts).' + copyBtn();
   }
   function browser(){
     var u = navigator.userAgent;
@@ -125,7 +125,7 @@
   }
   function warn(t){ return '<div class="pshwarn">' + App.ic('warn') + '<div>' + t + '</div></div>'; }
   function goLabel(){ return !SEL ? 'Zuerst Namen wählen' : 'Benachrichtigungen einschalten'; }
-  /* von der Glocke (ask = false) oder automatisch (einmal, ask = true) geöffnet */
+  /* aus dem Menü (ask = false) oder automatisch (einmal, ask = true) geöffnet */
   function open(ask){
     if(App.sheet.isOpen() && !mine()) return;
     ASK = ask === true; MSG = ''; WANT = false;
@@ -205,23 +205,12 @@
   }
   setTimeout(function(){ maybeAsk(); setInterval(maybeAsk, 2000); }, 2500);
 
-  /* ---------- Glocke in der Kopfzeile ---------- */
-  function paintBtn(){
-    if(!BTN) return;
+  /* ---------- Eintrag im Profilmenü ---------- */
+  function paintBtn(){ App.emit('menu'); }
+  App.menuItem(30, function(){
     var x = on();
-    BTN.innerHTML = App.ic(x ? 'bell' : 'belloff', 'cur') + (x ? '' : '<i class="pshdot"></i>');
-    BTN.title = x ? 'Benachrichtigungen an (' + ST.n + ')' : 'Benachrichtigungen einschalten';
-    BTN.classList.toggle('on', x);
-  }
-  (function(){
-    var r = document.querySelector('header .right'); if(!r) return;
-    BTN = document.createElement('button');
-    BTN.type = 'button'; BTN.id = 'pushBtn'; BTN.className = 'iconbtn pshbtn';
-    BTN.onclick = function(){ open(false); };
-    var j = document.getElementById('joinBtn');
-    r.insertBefore(BTN, j ? j.nextSibling : r.firstChild);
-    paintBtn();
-  })();
+    return {ic:x ? 'bell' : 'belloff', label:'Benachrichtigungen', sub:x ? 'An für ' + esc(ST.n) : 'Auf diesem Gerät aus', dot:!x, run:function(){ open(false); }};
+  });
 
   /* ---------- Tippen auf eine Nachricht, während die App schon offen ist (sw.js schickt {t:'join', code}) ---------- */
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){

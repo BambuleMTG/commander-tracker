@@ -548,15 +548,12 @@
     }
     return null;
   }
-  App.on('rendered', function(id, sec){
-    if(id !== 'dash' || !sec) return;
-    var H = bannerHalf(); if(!H) return;
-    var b = document.createElement('div');
-    b.className = 'wrban';
-    b.innerHTML = '<span class="wrbi">' + App.ic('gift','cur') + '</span><span class="wrbt"><small>Rückblick ' + esc(H.label) + '</small><b>Euer Halbjahr ist da</b><span>' + H.n + ' Spiele · Wer war Champion?</span></span>' +
-      '<button type="button" class="btn" data-wropen="' + H.key + '">Ansehen</button><button type="button" class="wrbx" data-wrx="' + H.key + '" aria-label="Ausblenden">✕</button>';
-    sec.insertBefore(b, sec.firstChild);
-  });
+  function bannerHtml(){
+    var H = bannerHalf(); if(!H) return '';
+    return '<div class="wrban"><span class="wrbi">' + App.ic('gift','cur') + '</span><span class="wrbt"><small>Rückblick ' + esc(H.label) + '</small><b>Euer Halbjahr ist da</b><span>' + H.n + ' Spiele · Wer war Champion?</span></span>' +
+      '<button type="button" class="btn" data-wropen="' + H.key + '">Ansehen</button><button type="button" class="wrbx" data-wrx="' + H.key + '" aria-label="Ausblenden">✕</button></div>';
+  }
+  App.on('rendered', function(id, sec){ if(id === 'dash' && sec) sec.insertAdjacentHTML('afterbegin', bannerHtml()); });
   document.addEventListener('click', function(e){
     if(!e.target.closest) return;
     var o = e.target.closest('[data-wropen]');
@@ -575,7 +572,7 @@
   App.on('admin', function(){ App.refreshTab('players'); });
 
   /* Push-Nachricht / Link: ?wrapped=KEY */
-  App.wrapped = {open:open, list:function(){ return LIST.slice(); }, current:current};
+  App.wrapped = {open:open, banner:bannerHtml, list:function(){ return LIST.slice(); }, current:current};
   function fromUrl(){
     try {
       var q = new URLSearchParams(location.search), k = q.get('wrapped');

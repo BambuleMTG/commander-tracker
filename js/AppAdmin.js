@@ -40,7 +40,7 @@
       App.modal.close();
       App.save('renamePlayer', [App.PIN, old, neu], 'Benenne um …').then(function(d){
         if(!d) return;
-        if(App.store.get('ct_me') === old) App.store.set('ct_me', neu);
+        if(App.store.get('ct_me') === old) App.setMe(neu);
         App.toast('„' + old + '“ heisst jetzt „' + neu + '“ ✓');
         App.reload();
       });

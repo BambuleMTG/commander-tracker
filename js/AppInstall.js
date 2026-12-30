@@ -1,4 +1,4 @@
-/* Knopf „Installieren“ oben rechts (immer sichtbar im Browser):
+/* „App installieren“ im Profilmenü (nur im Browser):
    - Bietet der Browser die Installation an (beforeinstallprompt): dessen Fenster direkt öffnen.
    - Sonst (iPhone, oder App schon installiert, dann bietet Chrome nichts mehr an): kurze Anleitung.
    Unsichtbar, wenn die App installiert läuft oder in der Android-App (APK). */
@@ -19,16 +19,9 @@
     return !!navigator.standalone || !!window.Capacitor;
   }
 
-  var btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'iconbtn instbtn'; btn.id = 'installBtn';
-  btn.title = 'App installieren'; btn.setAttribute('aria-label', 'App installieren');
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
-  btn.style.display = 'none';
-  var right = document.querySelector('header .right');
-  if(right) right.insertBefore(btn, right.firstChild);
-
-  function show(){ btn.style.display = installed() ? 'none' : ''; }
+  /* Eintrag im Profilmenü, unsichtbar in der installierten App */
+  App.menuItem(40, function(){ return installed() ? null : {ic:'save', label:'App installieren', sub:'Symbol auf dem Startbildschirm', run:install}; });
+  function show(){ App.emit('menu'); }
 
   window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); PROMPT = e; show(); });
   window.addEventListener('appinstalled', function(){
@@ -49,7 +42,7 @@
       : 'Neben der Adresse auf ' + k('•••') + ' tippen, dann auf ' + sh + ' <b>Teilen</b>.<small>Siehst du ' + sh + ' direkt in der Leiste? Dann gleich darauf tippen.</small>');
     st.push('In der Liste nach unten scrollen und <b>„Zum Home-Bildschirm“</b> wählen.<small>Heisst je nach iOS auch „Zu Home-Bildschirm hinzufügen“. Nicht sofort zu sehen? Auf „Mehr anzeigen“ tippen, falls vorhanden.</small>');
     st.push((chrome ? 'Falls angezeigt, <b>„Als Web-App öffnen“</b> einschalten <span class="instsw"></span>. Dann oben rechts' : !safari || ver >= 26 ? '<b>„Als Web-App öffnen“</b> einschalten <span class="instsw"></span>, dann oben rechts' : 'Oben rechts') + ' auf <b>„Hinzufügen“</b> tippen.');
-    st.push(br + ' schliessen und die App über das neue Symbol <b>„Commander“</b> öffnen.<small>Dort einmal deinen Namen wählen. Für Nachrichten oben auf die Glocke tippen.</small>');
+    st.push(br + ' schliessen und die App über das neue Symbol <b>„Commander“</b> öffnen.<small>Dort einmal deinen Namen wählen. Für Nachrichten oben aufs Profilbild tippen, dann „Benachrichtigungen“.</small>');
     App.sheet.open('<h2>' + App.ic('save') + ' App aufs ' + (ipad ? 'iPad' : 'iPhone') + ' holen</h2>' +
       '<div class="hint">Im App Store gibt es die App nicht, und es wird keine Datei heruntergeladen. Du legst sie direkt aus ' + br + ' auf den Home-Bildschirm.</div>' +
       '<ol class="insts">' + st.map(function(x, n){ return '<li><span class="n">' + (n + 1) + '</span><div class="t">' + x + '</div></li>'; }).join('') + '</ol>' +
@@ -67,7 +60,7 @@
     try { navigator.clipboard.writeText(location.origin + location.pathname).then(function(){ App.toast('Link kopiert. Jetzt in Safari einsetzen.'); }, no); } catch(x){ no(); }
   });
 
-  btn.addEventListener('click', function(){
+  function install(){
     if(PROMPT){
       var p = PROMPT; PROMPT = null;
       p.prompt();
@@ -76,7 +69,7 @@
     }
     if(ios) return iosHelp();
     otherHelp();
-  });
+  }
   function otherHelp(){
     App.sheet.open('<h2>' + App.ic('save') + ' App installieren</h2>' +
       '<div class="hint"><b>Schon installiert?</b> Dann öffne die App über das Icon auf dem Startbildschirm. Der Browser bietet die Installation nicht ein zweites Mal an.</div>' +
@@ -88,9 +81,9 @@
   }
 
   /* Einmaliger Hinweis für iPhone/iPad im Browser: nach „So geht's“ oder ✕ kommt er nie mehr (ct_insthint).
-     Im Tab „Spiel“ ausgeblendet, damit er beim Spielstart nicht stört. */
+     Im Tab „Spielen“ nur auf dem Startbildschirm, damit er am Tisch nicht stört. */
   function hintBar(){
-    var old = document.getElementById('insthint'), want = ios && !installed() && !App.store.get('ct_insthint') && App.cur !== 'new';
+    var old = document.getElementById('insthint'), want = ios && !installed() && !App.store.get('ct_insthint') && !(App.cur === 'new' && App.entry && !App.entry.home());
     if(!want){ if(old) old.remove(); return; }
     var m = document.querySelector('main'); if(old || !m) return;
     var d = document.createElement('div'); d.id = 'insthint';
@@ -104,6 +97,7 @@
     m.insertBefore(d, m.firstChild);
   }
   App.on('show', hintBar);
+  App.on('entryView', hintBar);
   if(App.cur) hintBar();
 
   show();

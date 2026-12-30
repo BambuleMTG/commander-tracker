@@ -7,25 +7,26 @@
 
   function names(){ return LF.G ? LF.G.p.map(function(p){ return p.n; }).join('|') : ''; }
   function save(){
-    App.store.setJson('ct_room', RM ? {code:RM.code, url:RM.url, acks:RM.acks, v:RM.v, stop:!!RM.stop, names:RM.names} : null);
+    App.store.setJson('ct_room', RM ? {code:RM.code, url:RM.url, acks:RM.acks, v:RM.v, stop:!!RM.stop, names:RM.names, open:!!RM.open} : null);
   }
   (function(){
     var o = App.store.json('ct_room', null);
-    if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', con:{}};
+    if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', open:!!o.open, con:{}};
   })();
   function active(){ return !!RM && !RM.stop; }
-  /* Raum anlegen (falls nötig); für die Lobby im Tab „Spiel“ und das Menü */
-  function ensure(){
+  /* Raum anlegen (falls nötig); für den Tisch im Tab „Spielen“, den Spielstart und das Menü */
+  /* quiet = beim Spielstart von selbst angelegt: ohne Netz keine Meldung, der Zähler läuft auch so */
+  function ensure(quiet){
     if(active() || CREATING || !LF.G) return;
     CREATING = true;
     R.create().then(function(r){
       CREATING = false;
-      RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), con:{}};
+      RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), open:true, con:{}};
       PUSH.sig = '';
       save(); push(); listen();
       App.emit('roomCon');
       if(LF.sheetKind() === 'room') hostSheet();
-    }, function(e){ CREATING = false; App.emit('roomCon'); App.toast('Raum konnte nicht erstellt werden: ' + App.err(e), true); });
+    }, function(e){ CREATING = false; App.emit('roomCon'); if(quiet !== true) App.toast('Raum konnte nicht erstellt werden: ' + App.err(e), true); });
   }
   function stopRoom(){ if(RM){ RM.stop = true; save(); push(); App.emit('roomCon'); } }
   App.room = {active:active, con:function(i){ return !!(active() && RM.con[i]); }, ensure:ensure, stop:stopRoom,
@@ -169,7 +170,7 @@
     }
     var link = RM.url ? RM.url + '?join=' + RM.code : '';
     LF.open('room', null, '<h2>' + App.ic('phone') + ' Handys verbinden</h2>' +
-      '<div class="hint">Auf dem eigenen Handy: App öffnen → oben „Beitreten“ und diesen Code eingeben' +
+      '<div class="hint">Auf dem eigenen Handy: App öffnen → „Beitreten“ und diesen Code eingeben' +
       (link ? ' oder den QR-Code scannen' : '') + '.</div><div class="rmcode">' + RM.code + '</div>' +
       (link ? '<div style="text-align:center"><img class="rmqr" alt="QR-Code" src="' + App.qrUrl(link) + '"></div>' : '') +
       LF.G.p.map(function(p, i){
@@ -201,10 +202,20 @@
   App.on('lifeTurn', function(){ if(RM) push(); });
   App.on('lifeEnded', function(){ if(RM){ RM.stop = true; save(); push(); } });
   document.addEventListener('visibilitychange', function(){ if(RM && document.visibilityState === 'visible'){ push(); listen(); } });
-  /* Offene Lobby unter lobbies/{CODE} melden (für das Banner auf den anderen Handys), beim Spielstart wieder entfernen */
+  /* Offene Runde unter lobbies/{CODE} melden (für Banner und Push auf den anderen Handys): am Tisch und noch 10 Min.
+     nach dem Start, bis alle verbunden sind. Danach bleibt sie zu (RM.open = false), auch wenn ein Handy kurz weg ist. */
+  var OPEN_MS = 600000;
+  function inviting(){
+    var G = LF.G; if(!active() || !G) return false;
+    if(G.lobby) return true;
+    if(!RM.open) return false;
+    if(!G.win && Date.now() - G.t0 < OPEN_MS && !G.p.every(function(p, i){ return RM.con[i]; })) return true;
+    RM.open = false; save();
+    return false;
+  }
   var LOB = '';
   function lobbySync(){
-    var want = active() && LF.G && LF.G.lobby ? RM.code : '';
+    var want = inviting() ? RM.code : '';
     if(want === LOB) return;
     if(LOB) R.lobby(LOB, null);
     LOB = want;

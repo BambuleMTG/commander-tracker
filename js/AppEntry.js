@@ -1,5 +1,6 @@
 (function(){
-  var u = App.u, KEY = 'ct_nf2', CUR = null;
+  var u = App.u, KEY = 'ct_nf2', CUR = null, RR = null;   /* RR = Tab „Spielen“ neu zeichnen */
+  var MAXP = 8;
 
   /* ---------- Zustand ---------- */
   function blank(){ return {mode:'live', step:1, date:u.today(), seats:[], rank:[], tie:{}, rounds:'', notes:'', dur:0, first:'', tried:false}; }
@@ -8,7 +9,8 @@
     var o = App.store.json(KEY, null);
     return (o && o.nf && Array.isArray(o.nf.seats) && Date.now() - o.ts < 43200000) ? o.nf : null;
   })();
-  var restored = !!(NF && !empty(NF));
+  if(NF) NF.step = 1;   /* App-Start: immer beim Startbildschirm (offene Lobby holt html() zurück an den Tisch) */
+  var restored = !!(NF && NF.mode === 'post' && !empty(NF));
   if(!NF) NF = blank();
   function persist(st){ if(st === NF) App.store.setJson(KEY, empty(NF) ? null : {ts:Date.now(), nf:NF}); }
   function resetState(st){ var b = blank(); Object.keys(st).forEach(function(k){ delete st[k]; }); Object.assign(st, b); }
@@ -56,14 +58,8 @@
   function head(nr, title, extra){
     return '<div class="ehd"><div class="estep">' + nr + ' · ' + title + '</div>' + (extra || '') + '</div>';
   }
-  function running(){
-    var G = App.LF && App.LF.G; if(!G) return '';
-    return '<button type="button" class="eresume" data-e="cont"><span class="big">' + App.ic('play') + '</span><span class="t"><b>Laufendes Spiel fortsetzen</b><small>' +
-      esc(G.p.map(function(p){ return p.n; }).join(', ')) + ' · Runde ' + G.round + ' · ' + App.ic('clock') + ' ' + u.clock((G.pauseAt || Date.now()) - G.t0) +
-      '</small></span><span class="mut">›</span></button>';
-  }
   /* Teile des Formulars */
-  function playersCard(st, E, lv, nr){
+  function playersCard(st, E, nr){
     var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
     return '<div class="card">' + head(nr, 'Wer spielt mit?') + '<div class="hint">' +
       'In Sitzreihenfolge antippen (im Uhrzeigersinn).' + '</div><div class="pchips">' +
@@ -73,28 +69,113 @@
           (i >= 0 ? '<i>' + (i + 1) + '</i>' : '') + esc(nm) + '</button>';
       }).join('') + '</div>' + (E.seats ? '<div class="errtxt">' + esc(E.seats) + '</div>' : '') + '</div>';
   }
-  function seatsCard(st, E, lv, nr){
+  function seatsCard(st, E, nr){
     var n = st.seats.length, h = '<div class="card">' + head(nr, 'Sitzplätze & Decks');
     if(!n) return h + '<div class="hint" style="margin:0">Zuerst die Spieler antippen.</div></div>';
-    h += '<div class="hint">Am Griff ☰ ziehen, um die Reihenfolge zu ändern.' + (lv ? ' Decks kannst du auch erst nach dem Spiel wählen.' : '') + '</div>' +
+    h += '<div class="hint">Am Griff ☰ ziehen, um die Reihenfolge zu ändern.' + '</div>' +
       (n >= 2 ? '<span class="etl"><button type="button" class="chipbtn" data-e="shuf">' + App.ic('shuffle') + ' Plätze mischen</button></span>' : '') +
       '<div class="seats">' + st.seats.map(function(s, i){
         return '<div class="seat" data-i="' + i + '"><span class="hdl" data-i="' + i + '" aria-label="Verschieben">☰</span><span class="sn">' + (i + 1) + '</span>' +
           '<div class="sb"><div class="sp"><span class="pdot" style="background:' + App.pcolor(s.p) + '"></span>' + esc(s.p) +
-          (!lv && st.first === s.p ? ' <small class="mut">hat begonnen</small>' : '') + '</div>' + deckBtn(s, E) + '</div></div>';
+          (st.first === s.p ? ' <small class="mut">hat begonnen</small>' : '') + '</div>' + deckBtn(s, E) + '</div></div>';
       }).join('') + '</div>' + (E.decks ? '<div class="errtxt">' + esc(E.decks) + '</div>' : '');
     return h + '</div>';
   }
-  function rulesCard(nr){
-    var LF = App.LF, opt = (LF && LF.opt) || {life:40, cmdLife:true};
-    return '<div class="card">' + head(nr, 'Regeln') + '<div class="mut" style="font-size:13px;margin-bottom:6px">Startleben</div><div class="lseg">' +
-      [20, 25, 30, 40].map(function(v){
-        return '<button type="button" data-ll="' + v + '"' + (opt.life === v ? ' class="on"' : '') + '>' + v + '</button>';
-      }).join('') + '</div>' +
-      '<label class="lchk"><input type="checkbox" id="lscmd"' + (opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
-      '<label class="lchk"><input type="checkbox" id="lsroll"' + (opt.roll !== false ? ' checked' : '') + '> ' + App.ic('dice') + ' Startspieler beim Start auswürfeln</label>' +
-      '<div class="hint" style="margin:6px 0 0">Anzeige-Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren. Sitz 1 sitzt unten bzw. links unten.</div>' +
-      ((LF && LF.hooks.setup) || []).map(function(f){ return f() || ''; }).join('') + '</div>';
+  /* ---------- Startbildschirm „Spielen“ ---------- */
+  function game(){ return (App.LF && App.LF.G) || null; }
+  /* Commander-Bild als eigene Ebene; data-art erlaubt es, beim Neuzeichnen das alte Element weiterzuverwenden (kein Flackern) */
+  function art(id){
+    var d = App.deck(id), c = d ? App.cmdParts(d.Commander) : []; if(!c.length) return '';
+    return '<i class="tart" data-art="' + esc(d.Commander) + '" style="' + esc(c[1] ? '' : App.artStyle(d.Commander)) + '">' + (c[1] ? App.ppImgs(App.artUrl(c[0]), App.artUrl(c[1])) : '') + '</i>';
+  }
+  /* Raster wie im Zähler; o.cell(i) liefert den Inhalt einer Kachel */
+  function board(n, cls, o){
+    var LF = App.LF, slots = Math.max(2, n), L = LF.layout(slots), G = game();
+    /* Drehung/Richtung wie LF.newGame: nur bei gleicher Spielerzahl übernommen */
+    var same = G && G.p.length === slots, off = same ? G.off || 0 : 0, ccw = same && G.ccw, h = '';
+    var fr = L.rows.map(parseFloat), sum = fr.reduce(function(a, b){ return a + b; }, 0);
+    for(var i = 0; i < slots; i++){
+      var k = ccw ? ((off - i) % slots + slots) % slots : (off + i) % slots, p = L.pos[k], full = L.cols === 1 || p.c === '1 / 3', top = 0;
+      for(var q = 0; q < p.r - 1; q++) top += fr[q];
+      var bottom = (top + fr[p.r - 1]) / sum;
+      h += o.cell(i, (full ? ' tful' : p.c.charAt(0) === '2' ? ' trgt' : '') + (bottom > .4 && bottom < .68 ? ' tmid' : ''), 'grid-row:' + p.r + ';grid-column:' + p.c);
+    }
+    return '<div class="tgrid ' + cls + '" style="grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr));grid-template-rows:' + L.rows.map(function(x){ return 'minmax(0,' + x.replace(/^\./, '0.') + ')'; }).join(' ') + ';--rows:' + sum + '">' + h + '</div>';
+  }
+  function deckName(id){ var d = App.deck(id); return d ? esc(d.Name) : ''; }
+  /* Letzte Runde: gleiche Spieler, Sitze und Decks */
+  function lastSeats(){
+    var g = App.S && App.S.lastGame; if(!g) return [];
+    var a = g.filter(function(p){ return App.playerExists(p.Player); }).map(function(p){ return {p:p.Player, d:App.deck(p.DeckID) ? p.DeckID : ''}; });
+    return a.length >= 2 && a.length <= MAXP ? a : [];
+  }
+  function homeHtml(st){
+    var G = game(), h = '', last = lastSeats();
+    if(G){
+      var ms = (G.pauseAt || Date.now()) - G.t0;
+      h += '<div class="hmain"><div class="hmh"><b>' + (G.win ? esc(G.p[G.win.i].n) + ' hat gewonnen' : 'Runde ' + G.round) + '</b><span>' + App.ic('clock', 'cur') + ' ' + u.clock(ms) +
+        (G.win || !G.p[G.act] ? '' : ' · ' + esc(G.p[G.act].n) + ' ist dran') + '</span></div>' +
+        board(G.p.length, 'mini', {cell:function(i, c, pos){
+          var p = G.p[i];
+          return '<button type="button" class="tt' + c + (p.out ? ' out' : '') + '" data-e="cont" style="' + pos + ';--pc:' + App.pcolor(p.n) + '">' + art(p.deck) +
+            '<em>' + (p.out ? App.ic('skull', 'cur') : p.life) + '</em><span class="tx"><b>' + esc(p.n) + '</b><small>' + deckName(p.deck) + '</small></span></button>';
+        }}) +
+        '<button type="button" class="btn hgo2" data-e="cont">' + App.ic(G.win ? 'finish' : 'play', 'cur') + (G.win ? ' Zum Ergebnis' : ' Weiterspielen') + '</button></div>';
+    } else if(last.length){
+      h += '<div class="hmain"><div class="hmh"><b>Gleiche Runde wie zuletzt</b><button type="button" class="lnk" data-e="adjust">Anpassen ›</button></div>' +
+        board(last.length, 'mini', {cell:function(i, c, pos){
+          var s = last[i];
+          return '<button type="button" class="tt' + c + '" data-e="adjust" style="' + pos + ';--pc:' + App.pcolor(s.p) + '">' + art(s.d) +
+            '<span class="tx"><b>' + esc(s.p) + '</b><small>' + (deckName(s.d) || 'Deck fehlt') + '</small></span></button>';
+        }}) +
+        '<button type="button" class="btn hgo2" data-e="again">' + App.ic('play', 'cur') + ' Los geht’s</button></div>';
+    } else {
+      h += '<div class="hmain"><div class="hmh"><b>Bereit für die erste Runde?</b></div><button type="button" class="btn hgo2" data-e="table">' + App.ic('play', 'cur') + ' Neue Runde</button></div>';
+    }
+    return '<div class="home">' + h + '<div class="hside"><div class="hact">' +
+      '<button type="button" data-e="table">' + App.ic('users', 'cur') + (G || last.length ? 'Andere Runde' : 'Neue Runde') + '</button>' +
+      '<button type="button" data-rcjoin="new">' + App.ic('join', 'cur') + 'Beitreten</button></div>' +
+      '<div class="epostl"><button type="button" class="lnk" data-e="mode" data-m="post">' + App.ic('pencil', 'cur') + ' Schon gespielt? Ergebnis nachtragen</button></div>' +
+      (App.wrapped && App.wrapped.banner ? App.wrapped.banner() : '') + '</div></div>';
+  }
+
+  /* ---------- Tisch: Spieler, Sitzplätze, Decks und Regeln auf einem Bild ---------- */
+  function rulesText(){ var o = App.LF.opt; return o.life + ' Leben · ' + (o.roll !== false ? 'Start auswürfeln' : 'Sitz 1 beginnt'); }
+  function phonesText(){
+    var G = game(), R = App.room, n = 0; if(!G || !G.lobby || !R || !R.code()) return 'Handys verbinden';
+    G.p.forEach(function(p, i){ if(R.con(i)) n++; });
+    return 'Raum ' + esc(R.code()) + ' · ' + n + ' von ' + G.p.length + ' verbunden';
+  }
+  function tableHtml(st){
+    var n = st.seats.length, names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
+    return '<div class="table"><div class="tleft"><div class="pchips">' + names.map(function(nm){
+        return '<button type="button" class="pc' + (idx(st, nm) >= 0 ? ' on' : '') + '" data-e="tp" data-n="' + esc(nm) + '" style="--pc:' + App.pcolor(nm) + '">' + esc(nm) + '</button>';
+      }).join('') + (n > 1 ? '<button type="button" class="pc mix" data-e="mix" aria-label="Plätze mischen">' + App.ic('shuffle', 'cur') + ' Mischen</button>' : '') + '</div>' +
+      '<div class="tbox">' + board(n, 'big', {cell:function(i, c, pos){
+        var s = st.seats[i];
+        if(!s) return '<div class="tt free' + c + '" style="' + pos + '"><span>' + (n ? 'Noch jemand?' : 'Namen antippen') + '</span></div>';
+        return '<button type="button" class="tt' + c + '" data-e="deck" data-i="' + i + '" data-n="' + esc(s.p) + '" style="' + pos + ';--pc:' + App.pcolor(s.p) + '">' + art(s.d) + '<i class="tn">' + (i + 1) + '</i>' +
+          '<span class="tx"><b>' + esc(s.p) + '</b><small>' + (deckName(s.d) || 'Deck wählen …') + '</small></span></button>';
+      }}) + '<button type="button" class="tgo' + (n > 4 ? ' sm' : '') + '" data-e="begin"' + (n < 2 ? ' disabled' : '') + '>' + App.ic('play', 'cur') + 'Start</button></div>' +
+      '<div class="hint tc">Kachel antippen = Deck wählen, ziehen = Platz tauschen.</div></div>' +
+      '<div class="tright"><button type="button" class="topt" data-e="rules">' + App.ic('gear', 'cur') + '<span>' + rulesText() + '</span><u>Ändern</u></button>' +
+      '<button type="button" class="topt" data-e="phones"' + (n < 2 ? ' disabled' : '') + '>' + App.ic('phone', 'cur') + '<span id="tphones">' + phonesText() + '</span><u>QR zeigen</u></button></div></div>';
+  }
+  function rulesSheet(){
+    var LF = App.LF, opt = LF.opt;
+    var box = App.sheet.open('<h2>Regeln</h2><div class="mut" style="font-size:13px;margin-bottom:6px">Startleben</div><div class="lseg">' +
+      [20, 25, 30, 40].map(function(v){ return '<button type="button" data-life="' + v + '"' + (opt.life === v ? ' class="on"' : '') + '>' + v + '</button>'; }).join('') + '</div>' +
+      '<label class="lchk"><input type="checkbox" id="trcmd"' + (opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
+      '<label class="lchk"><input type="checkbox" id="trroll"' + (opt.roll !== false ? ' checked' : '') + '> ' + App.ic('dice') + ' Startspieler beim Start auswürfeln</label>' +
+      '<div class="hint" style="margin:6px 0 0">Anzeige-Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren.</div>' +
+      LF.hooks.setup.map(function(f){ return f() || ''; }).join('') +
+      '<button type="button" class="btn" data-shx="1" style="width:100%;margin-top:12px">Fertig</button>', {key:'erules'});
+    function done(){ LF.saveOpt(); syncLobby(NF); if(RR) RR(); }
+    $$('[data-life]', box).forEach(function(b){
+      b.onclick = function(){ opt.life = +b.getAttribute('data-life'); $$('[data-life]', box).forEach(function(x){ x.classList.toggle('on', x === b); }); done(); };
+    });
+    $('#trcmd', box).onchange = function(){ opt.cmdLife = this.checked; done(); };
+    $('#trroll', box).onchange = function(){ opt.roll = this.checked; done(); };
   }
   /* Lobby: Code + QR, wer ist verbunden; wird bei Verbindungsänderungen allein neu gezeichnet */
   function lobbyInner(){
@@ -105,59 +186,59 @@
     return (code ? '<div class="lbtop">' + (link ? '<img class="lbqr" alt="QR-Code zum Beitreten" src="' + esc(App.qrUrl(link, 240)) + '">' : '') +
         '<div class="lbcode"><small>Code</small><b>' + esc(code) + '</b></div></div>'
       : '<div class="empty">' + (R.creating() ? 'Erstelle Raum …' : 'Kein Raum (offline?). Ihr könnt trotzdem ohne Handys starten.') + '</div>') +
-      '<div class="hint">Mitspieler: App öffnen → oben <b>' + App.ic('join') + ' Beitreten</b> → QR-Code scannen oder Code eingeben. Der QR-Code geht auch mit der normalen Kamera-App.</div>' +
+      '<div class="hint">Mitspieler: App öffnen → <b>' + App.ic('join') + ' Beitreten</b> → QR-Code scannen oder Code eingeben. Der QR-Code geht auch mit der normalen Kamera-App.</div>' +
       '<div class="lbseats">' + G.p.map(function(p, i){
         var on = R.con(i);
         return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? App.ic('phone') + ' verbunden' : 'wartet …') + '</b></div>';
       }).join('') + '</div>' +
       '<div class="lbcount" data-con="' + con + '">' + con + ' von ' + G.p.length + ' Handys verbunden</div>';
   }
-  function lobbyCard(nr){
-    return '<div class="card lobby">' + head(nr, 'Lobby') + '<div id="lobbybox">' + lobbyInner() + '</div></div>';
+  function phonesSheet(){
+    App.sheet.open('<h2>' + App.ic('phone') + ' Handys verbinden</h2><div class="lobby" id="lobbybox">' + lobbyInner() + '</div>' +
+      '<button type="button" class="btn" data-shx="1" style="width:100%;margin-top:12px">Zurück zum Tisch</button>', {key:'ephones'});
   }
-  App.on('roomCon', function(){ var b = $('#lobbybox'); if(b) b.innerHTML = lobbyInner(); });
+  App.on('roomCon', function(){
+    var b = $('#lobbybox'), t = $('#tphones');
+    if(b) b.innerHTML = lobbyInner();
+    if(t) t.innerHTML = phonesText();
+  });
 
-  var STEPS = ['Spieler', 'Decks', 'Regeln', 'Lobby'];
-  function stepper(cur){
-    return '<div class="wiz">' + STEPS.map(function(s, i){
-      var k = i + 1;
-      return '<button type="button" class="ws' + (k < cur ? ' done' : '') + (k === cur ? ' on' : '') + '"' + (k < cur && cur < 4 ? ' data-e="wz" data-to="' + k + '"' : ' disabled') + '>' +
-        '<i>' + (k < cur ? '✓' : k) + '</i><span>' + s + '</span></button>';
-    }).join('') + '</div>';
+  /* Welche Ansicht zeigt der Tab: post = Formular, table = Tisch, home = Startbildschirm */
+  function view(st){ return st.mode === 'post' ? 'post' : st.step === 2 ? 'table' : 'home'; }
+  function title(){ var v = view(NF); return v === 'post' ? 'Ergebnis nachtragen' : v === 'table' ? 'Wer sitzt wo?' : game() ? 'Spiel läuft' : 'Spielen'; }
+  /* Titelzeile, untere Leiste und Zurück-Taste passend zur Ansicht */
+  var LAYER = false;
+  function chrome(){
+    var here = App.cur === 'new', v = view(NF), t = here && v === 'table', pt = $('#pt');
+    if(here && pt) pt.innerHTML = (v === 'home' ? '' : '<button type="button" class="ptb" data-ehome="1" aria-label="Zurück">‹</button>') + title();
+    document.body.classList.toggle('attable', t);
+    if(t && !LAYER){ LAYER = true; App.layers.push('table', function(){ LAYER = false; if(RR) goHome(NF, RR); }); }
+    else if(!t && LAYER){ LAYER = false; App.layers.drop('table'); }
+    if(here) App.emit('entryView', v);
   }
-  function bar(back, fwd){
-    return '<div class="ebar' + (back ? ' two' : '') + '">' + (back || '') + fwd + '</div>';
+  App.on('title', function(id){ if(id === 'new') chrome(); });
+  App.on('show', chrome);
+  document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('[data-ehome]') && RR) goHome(NF, RR); });
+  function goHome(st, rr){
+    var G = game();
+    if(G && G.lobby){ if(App.room) App.room.stop(); App.LF.discard(); }
+    st.mode = 'live'; st.step = 1; st.tried = false;
+    rr(); window.scrollTo(0, 0);
   }
   function html(st, o){
     var E = st.tried ? problems(st) : {}, pl = places(st), n = st.seats.length, lv = live(st, o), nr = 0;
     var h = '';
     if(o.edit) h += '<div class="ehead"><h2>Spiel bearbeiten</h2><button type="button" class="shx" data-e="cancel" aria-label="Abbrechen">✕</button></div>';
-    else if(!lv) h += '<div class="ehead epost"><button type="button" class="lnk eback" data-e="mode" data-m="live">‹ Zum Spielstart</button>' +
-      '<h2>' + App.ic('pencil') + ' Ergebnis nachtragen</h2></div>';
 
     if(lv){
-      var G = App.LF && App.LF.G;
-      if(G && G.lobby) st.step = 4;
-      else if(st.step === 4 || !st.step) st.step = st.step === 4 ? 3 : 1;
-      if(st.step > 1 && n < 2) st.step = 1;
-      var s = st.step;
-      h += stepper(s);
-      if(s === 1){
-        h += running() + playersCard(st, E, lv, 1);
-        h += bar('', '<button type="button" class="btn esave" data-e="wz" data-to="2"' + (n < 2 ? ' disabled' : '') + '>' +
-          (n < 2 ? 'Mindestens 2 Spieler wählen' : 'Weiter: Sitzplätze & Decks ›') + '</button>');
-      } else if(s === 2){
-        h += seatsCard(st, E, lv, 2);
-        h += bar('<button type="button" class="btn sec" data-e="wz" data-to="1">‹</button>', '<button type="button" class="btn esave" data-e="wz" data-to="3">Weiter: Regeln ›</button>');
-      } else if(s === 3){
-        h += rulesCard(3);
-        h += bar('<button type="button" class="btn sec" data-e="wz" data-to="2">‹</button>', '<button type="button" class="btn esave" data-e="lobby">Weiter zur Lobby ›</button>');
-      } else {
-        h += lobbyCard(4);
-        h += bar('<button type="button" class="btn sec" data-e="unlobby">‹</button>', '<button type="button" class="btn esave" data-e="begin">' + App.ic('play','cur') + ' Spiel starten</button>');
+      var G = game();
+      if(G && G.lobby){   /* offener Raum: an den Tisch, auch nach einem Neustart */
+        st.step = 2;
+        if(names(st) !== G.p.map(function(p){ return p.n; }).join('|')) st.seats = G.p.map(function(p){ return {p:p.n, d:p.deck}; });
       }
+      return view(st) === 'table' ? tableHtml(st) : homeHtml(st);
     } else {
-      h += playersCard(st, E, lv, ++nr) + seatsCard(st, E, lv, ++nr);
+      h += playersCard(st, E, ++nr) + seatsCard(st, E, ++nr);
       var open = st.seats.filter(function(s){ return st.rank.indexOf(s.p) < 0; });
       h += '<div class="card">' + head(++nr, 'Platzierung');
       if(n < 2) h += '<div class="hint" style="margin:0">Sobald mindestens 2 Spieler gewählt sind.</div>';
@@ -187,38 +268,91 @@
         (E.dur ? '<div class="errtxt">' + esc(E.dur) + '</div>' : '') + '</div>';
       h += '<div class="ebar"><button type="button" class="btn esave" data-e="submit">Weiter zur Zusammenfassung</button></div>';
     }
-    if(lv && st.step === 1) h += '<div class="epostl"><button type="button" class="lnk" data-e="mode" data-m="post">' + App.ic('pencil','cur') + ' Schon gespielt? Ergebnis nachtragen</button></div>';
-    if(!o.edit && !empty(st) && !(lv && st.step === 4)) h +='<div style="text-align:center;margin-top:10px"><button type="button" class="lnk" data-e="reset">Formular leeren</button></div>';
+    if(!o.edit && !empty(st)) h += '<div style="text-align:center;margin-top:10px"><button type="button" class="lnk" data-e="reset">Formular leeren</button></div>';
     return h;
   }
 
-  /* ---------- Lobby öffnen, abbrechen, Spiel starten ---------- */
-  function openLobby(st, rr){
-    var LF = App.LF; if(!LF || !LF.show) return App.toast('Lebenszähler nicht geladen.');
-    if(st.seats.length < 2){ st.step = 1; rr(); return App.toast('Mindestens 2 Spieler antippen.'); }
+  /* ---------- Raum am Tisch, Spiel starten ---------- */
+  function names(st){ return st.seats.map(function(s){ return s.p; }).join('|'); }
+  /* Offener Raum am Tisch: Decks und Regeln live nachführen; andere Spieler oder Plätze = Raum zu (neuer QR-Code nötig) */
+  function syncLobby(st){
+    var LF = App.LF, G = game(); if(!G || !G.lobby) return;
+    if(names(st) !== G.p.map(function(p){ return p.n; }).join('|')){
+      var had = G.p.some(function(p, i){ return App.room && App.room.con(i); });
+      if(App.room) App.room.stop();
+      LF.discard();
+      if(had) App.toast('Die Plätze haben sich geändert. Bitte den neuen QR-Code scannen.');
+      return;
+    }
+    G.start = LF.opt.life; G.cmdLife = LF.opt.cmdLife !== false;
+    G.p.forEach(function(p, i){ p.deck = st.seats[i].d || ''; p.life = G.start; });
+    LF.save(); LF.changed(true);
+  }
+  /* Spiel anlegen (Uhr steht noch); ein anderes laufendes Spiel nur nach Rückfrage verwerfen */
+  function prepare(st, next){
+    var LF = App.LF, G = game();
+    if(st.seats.length < 2) return App.toast('Mindestens 2 Spieler antippen.');
+    if(G && G.lobby){ syncLobby(st); if(game()) return next(); G = null; }
     function go(){
-      var c = $('#lscmd'), r = $('#lsroll');
-      if(c) LF.opt.cmdLife = c.checked;
-      if(r) LF.opt.roll = r.checked;
-      LF.saveOpt();
       if(App.room && App.room.active()) App.room.stop();   /* alter Raum vom letzten Spiel */
       LF.newGame(st.seats.map(function(s){ return {p:s.p, d:s.d}; }), LF.opt, true);
-      st.step = 4; rr(); window.scrollTo(0, 0);
+      next();
     }
-    if(LF.G && !LF.G.lobby) App.confirm('Es läuft noch ein Spiel (' + LF.G.p.map(function(p){ return p.n; }).join(', ') + '). Verwerfen und neu starten?', go, 'Neu starten');
+    if(G) App.confirm('Es läuft noch ein Spiel (' + G.p.map(function(p){ return p.n; }).join(', ') + '). Verwerfen und neu starten?', go, 'Neu starten');
     else go();
   }
-  function closeLobby(st, rr){
-    if(App.room) App.room.stop();
-    if(App.LF && App.LF.G && App.LF.G.lobby) App.LF.discard();
-    st.step = 3; rr();
-  }
+  function openPhones(st, rr){ prepare(st, function(){ rr(); phonesSheet(); }); }
   function begin(st, rr){
-    var LF = App.LF; if(!LF || !LF.G) return closeLobby(st, rr);
-    if(LF.opt.roll !== false && LF.G.p.length > 1) LF.G.rolling = true;   /* Handys warten aufs Auswürfeln, statt Sitz 1 als „dran“ zu melden */
-    LF.begin();
-    st.step = 1; rr();
-    LF.show();   /* würfelt selbst, wenn G.rolling gesetzt ist */
+    prepare(st, function(){
+      var LF = App.LF;
+      if(LF.opt.roll !== false) LF.G.rolling = true;   /* Handys warten aufs Auswürfeln, statt Sitz 1 als „dran“ zu melden */
+      LF.begin();
+      st.step = 1; persist(st); rr();
+      LF.show();   /* würfelt selbst, wenn G.rolling gesetzt ist */
+      if(App.room) App.room.ensure(true);   /* Raum immer anlegen: Eingeladene bekommen Banner und Push, auch ohne QR-Schritt */
+    });
+  }
+
+  function tableDrag(box, st, rr){
+    var TD = null;
+    function tEnd(){
+      if(!TD) return;
+      TD.el.style.transform = ''; TD.el.classList.remove('drag');
+      $$('.tt.drop', box).forEach(function(x){ x.classList.remove('drop'); });
+      TD = null;
+    }
+    box.addEventListener('pointerdown', function(e){
+      var t = e.target.closest && e.target.closest('.tgrid.big .tt[data-i]');
+      if(!t || TD || (e.button || 0) !== 0 || st.seats.length < 2) return;
+      TD = {el:t, i:+t.getAttribute('data-i'), to:-1, id:e.pointerId, x:e.clientX, y:e.clientY, on:false};
+    });
+    box.addEventListener('pointermove', function(e){
+      if(!TD || e.pointerId !== TD.id) return;
+      var dx = e.clientX - TD.x, dy = e.clientY - TD.y;
+      if(!TD.on){
+        if(Math.hypot(dx, dy) < 12) return;
+        TD.on = true; TD.el.classList.add('drag');
+        try { TD.el.setPointerCapture(TD.id); } catch(x){}
+      }
+      TD.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.94)';
+      TD.to = -1;
+      $$('.tgrid.big .tt[data-i]', box).forEach(function(x){
+        var q = x.getBoundingClientRect(), hit = x !== TD.el && e.clientX > q.left && e.clientX < q.right && e.clientY > q.top && e.clientY < q.bottom;
+        x.classList.toggle('drop', hit);
+        if(hit) TD.to = +x.getAttribute('data-i');
+      });
+    });
+    box.addEventListener('pointerup', function(e){
+      if(!TD || e.pointerId !== TD.id) return;
+      var d = TD; tEnd();
+      if(!d.on) return;
+      box._noclick = Date.now() + 350;
+      if(d.to < 0) return;
+      var x = st.seats[d.i]; st.seats[d.i] = st.seats[d.to]; st.seats[d.to] = x;
+      try { if(navigator.vibrate) navigator.vibrate(15); } catch(er){}
+      syncLobby(st); rr();
+    });
+    box.addEventListener('pointercancel', tEnd);
   }
 
   /* ---------- Formular einbinden (Tab oder Bearbeiten-Dialog) ---------- */
@@ -226,7 +360,10 @@
     function rr(){
       clean(st);
       var y = window.scrollY;
+      var old = {};
+      $$('.tart', box).forEach(function(x){ (old[x.getAttribute('data-art')] = old[x.getAttribute('data-art')] || []).push(x); });
       box.innerHTML = html(st, o);
+      $$('.tart', box).forEach(function(x){ var a = old[x.getAttribute('data-art')], y0 = a && a.shift(); if(y0) x.parentNode.replaceChild(y0, x); });
       if(!o.edit) window.scrollTo(0, y);
       $$('[data-f]', box).forEach(function(inp){
         inp.addEventListener('input', function(){
@@ -238,19 +375,23 @@
         if(inp.getAttribute('data-f') === 'first') inp.addEventListener('change', rr);   /* „hat begonnen“ beim Sitz nachführen */
       });
       persist(st);
+      if(st === NF) chrome();
     }
+    if(st === NF) RR = rr;
     box.onclick = function(e){
       var b = e.target.closest && e.target.closest('[data-e]');
-      if(!b || b.disabled) return;
+      if(!b || b.disabled || Date.now() < (box._noclick || 0)) return;   /* nach dem Ziehen einer Kachel den Klick schlucken */
       var k = b.getAttribute('data-e'), n = b.getAttribute('data-n'), a = st.seats;
       if(k === 'tp'){
         var j = idx(st, n);
         if(j >= 0){ a.splice(j, 1); st.rank = st.rank.filter(function(x){ return x !== n; }); delete st.tie[n]; }
+        else if(a.length >= MAXP) return App.toast('Höchstens ' + MAXP + ' Spieler.');
         else a.push({p:n, d:defDeck(n)});
+        if(!o.edit && st.mode !== 'post') syncLobby(st);
         rr();
       }
       else if(k === 'mode'){ st.mode = b.getAttribute('data-m'); st.tried = false; rr(); window.scrollTo(0, 0); }
-      else if(k === 'deck'){ CUR = {st:st, n:n, rr:rr}; deckSheet(); }
+      else if(k === 'deck'){ CUR = {st:st, n:n, rr:function(){ if(st === NF && st.mode !== 'post') syncLobby(st); rr(); }}; deckSheet(); }
       else if(k === 'rk'){
         if(st.rank.indexOf(n) < 0) st.rank.push(n);
         var rest = a.filter(function(s){ return st.rank.indexOf(s.p) < 0; });
@@ -260,15 +401,21 @@
       else if(k === 'unrk'){ st.rank = st.rank.filter(function(x){ return x !== n; }); delete st.tie[n]; rr(); }
       else if(k === 'tie'){ if(st.tie[n]) delete st.tie[n]; else st.tie[n] = true; rr(); }
       else if(k === 'start' || k === 'shuf') drawSeats(st, k, rr);
-      else if(k === 'wz'){ st.step = +b.getAttribute('data-to') || 1; rr(); window.scrollTo(0, 0); }
-      else if(k === 'lobby') openLobby(st, rr);
-      else if(k === 'unlobby') closeLobby(st, rr);
+      else if(k === 'mix'){ shuffle(a); syncLobby(st); rr(); }
+      else if(k === 'table'){ st.step = 2; rr(); window.scrollTo(0, 0); }
+      else if(k === 'adjust'){ st.seats = lastSeats(); st.rank = []; st.tie = {}; st.step = 2; rr(); window.scrollTo(0, 0); }
+      else if(k === 'again'){ st.seats = lastSeats(); st.rank = []; st.tie = {}; begin(st, rr); }
+      else if(k === 'rules') rulesSheet();
+      else if(k === 'phones') openPhones(st, rr);
       else if(k === 'begin') begin(st, rr);
       else if(k === 'cont'){ if(App.LF && App.LF.G) App.LF.show(); }
       else if(k === 'submit') submit(st, o, rr);
       else if(k === 'reset') App.confirm('Formular wirklich leeren?', function(){ resetState(st); rr(); }, 'Leeren');
       else if(k === 'cancel') App.modal.close();
     };
+    /* Tisch: Kachel auf eine andere ziehen = Plätze tauschen */
+    /* der Tab-Bereich bleibt bestehen und wird mehrfach eingebunden: Zuhörer nur einmal anhängen */
+    if(!box._drag){ box._drag = true; tableDrag(box, st, rr); }
     /* Sitzplätze per Griff ziehen */
     var DG = null;
     box.onpointerdown = function(e){
@@ -301,11 +448,12 @@
   }
 
   /* ---------- Auslosen ---------- */
+  function shuffle(a){ for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } }
   function drawSeats(st, kind, rr){
     var a = st.seats;
     if(a.length < 2) return;
     if(kind === 'shuf'){
-      for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+      shuffle(a);
     } else {
       var r = Math.floor(Math.random() * a.length);
       st.seats = a.slice(r).concat(a.slice(0, r));   /* Reihenfolge im Kreis bleibt */
@@ -546,7 +694,7 @@
     else if(k === 'save') doSave();
     else if(k === 'edit' || k === 'nosave'){
       App.sheet.close(true);
-      if(k === 'nosave') App.toast(CUR.o && CUR.o.edit ? 'Nicht gespeichert.' : 'Nicht gespeichert. Die Angaben bleiben im Tab „Spiel“, du kannst später noch speichern.');
+      if(k === 'nosave') App.toast(CUR.o && CUR.o.edit ? 'Nicht gespeichert.' : 'Nicht gespeichert. Die Angaben bleiben im Tab „Spielen“, du kannst später noch speichern.');
     }
     else if(k === 'back') reopen();
     else if(k === 'share' && App.shareGame){
@@ -572,7 +720,7 @@
   };
 
   /* ---------- Tab ---------- */
-  App.entry = {state:function(){ return NF; }, places:places};
+  App.entry = {state:function(){ return NF; }, places:places, home:function(){ return view(NF) === 'home'; }};
   App.tab('new', {
     render:function(sec){
       mount(sec, NF, {});

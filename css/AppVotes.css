@@ -30,10 +30,3 @@
   .vme span{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.03em;color:color-mix(in srgb,var(--pc) 82%,#fff)}
   .vme:hover{border-color:var(--pc);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 35%,transparent)}
   .vme:active{transform:scale(.96)}
-  /* Mit Namen: Chip rechts in der Titelzeile */
-  #pt:has(.vmechip){display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .vmechip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 4px;border:1px solid var(--line2);border-radius:980px;
-           background:var(--fill);color:color-mix(in srgb,var(--pc) 82%,#fff);font-family:var(--fd);font-weight:700;font-size:15px;
-           letter-spacing:.03em;text-transform:none;cursor:pointer;flex:none}
-  .vmechip .pfav{width:30px;height:30px;font-size:13px;box-shadow:0 0 0 2px var(--pc)}
-  .vmechip:hover{border-color:var(--pc)}

@@ -34,10 +34,6 @@
               font-weight:500;cursor:pointer;white-space:nowrap}
   .seg button.on{background:var(--segon);box-shadow:0 1px 3px rgba(0,0,0,.2)}
   .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
-  .iconbtn,.adminbtn{background:var(--fill);color:var(--txt);border:0;border-radius:980px;padding:7px 13px;font:inherit;
-                     font-size:13px;font-weight:500;cursor:pointer}
-  .iconbtn{font-size:15px;line-height:1}
-  .adminbtn.on{background:rgba(52,199,89,.18);color:var(--ok)}
   #mnav{display:none}
   main{max-width:1100px;margin:auto;padding:22px 20px 64px}
   .pt{font-size:32px;font-weight:700;letter-spacing:-.035em;margin:6px 0 18px}
