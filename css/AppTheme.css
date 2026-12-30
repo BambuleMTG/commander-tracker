@@ -5,6 +5,15 @@
     --glass:rgba(6,8,12,.8);--glow:rgba(0,224,255,.18);--ok:#3dffa2;--bad:#ff4d6d;--warn:#ffc53d}
   :root{color-scheme:dark}
   html,body{background:var(--bg)}
+  /* Kein eckiges Antipp-Rechteck vom Browser (vererbt sich auf alles); das Leuchten macht tapGlow in AppNav.js */
+  html{-webkit-tap-highlight-color:transparent}
+  button,summary,[role=button]{-webkit-user-select:none;user-select:none}
+  ::selection{background:rgba(0,224,255,.35);color:#fff}
+  /* Bedienung mit der Tastatur: Neonrahmen statt Browser-Rahmen */
+  :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .mebtn:focus-visible{outline:none;filter:drop-shadow(0 0 3px rgba(0,224,255,.95)) drop-shadow(0 0 10px rgba(0,224,255,.6))}
+  /* Leben tippen (Zähler und Handy): weiches Leuchten statt graues Rechteck */
+  .lpad:active,.rcpad:active{background:radial-gradient(closest-side,rgba(0,224,255,.34),rgba(0,224,255,0))}
   body{font-family:var(--fb),-apple-system,"Segoe UI",Roboto,sans-serif}
   header{background:color-mix(in srgb,var(--bg) 82%,transparent);border-bottom:1px solid var(--line)}
   .brand{font-family:var(--fd);text-transform:uppercase;letter-spacing:.08em;font-weight:700}

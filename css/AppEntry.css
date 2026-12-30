@@ -28,7 +28,7 @@
   .ehead h2{margin:0}
   .epostl{text-align:center;margin-top:14px}
   .epostl .lnk{display:inline-flex;align-items:center;gap:6px;color:var(--mut,#8a93a3);font-size:13.5px}
-  .epostl .lnk:hover{color:var(--acc)}
+  @media(hover:hover){.epostl .lnk:hover{color:var(--acc)}}
   .ehd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;min-height:28px}
   .ehd .estep{margin:0}
   .etl{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 6px}

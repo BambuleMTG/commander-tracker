@@ -28,5 +28,5 @@
        background:var(--fill);color:var(--txt);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .1s}
   .vme .pfav{width:46px;height:46px;font-size:19px;box-shadow:0 0 0 2px var(--pc)}
   .vme span{font-family:var(--fd);font-weight:700;font-size:15px;letter-spacing:.03em;color:color-mix(in srgb,var(--pc) 82%,#fff)}
-  .vme:hover{border-color:var(--pc);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 35%,transparent)}
+  @media(hover:hover){.vme:hover{border-color:var(--pc);box-shadow:0 0 14px color-mix(in srgb,var(--pc) 35%,transparent)}}
   .vme:active{transform:scale(.96)}

@@ -116,6 +116,33 @@
     b.classList.remove('glow'); void b.offsetWidth; b.classList.add('glow');
   });
   document.addEventListener('animationend', function(e){ var b = e.target.closest && e.target.closest('#mnav button.glow'); if(b) b.classList.remove('glow'); });
+  /* Überall sonst: Das Angetippte leuchtet in seiner eigenen Form kurz in Cyan auf (statt des eckigen Rechtecks vom Browser).
+     Läuft über element.animate, damit bestehende Klassen und Animationen unberührt bleiben. Kacheln im Zähler haben ihr eigenes Leuchten (.lpad/.rcpad). */
+  var TAP = null, TAPT = 0;
+  function tapTarget(t){
+    if(!t || !t.closest || t.closest('#mnav,#pko,input,select,textarea')) return null;
+    var b = t.closest('button,a[href],summary,label,[role=button],th.sortable');
+    if(b) return b.disabled ? null : b;
+    if(t.closest('#life,#rmc') || getComputedStyle(t).cursor !== 'pointer') return null;
+    while(t.parentElement && getComputedStyle(t.parentElement).cursor === 'pointer') t = t.parentElement;
+    return t;
+  }
+  function tapGlow(){
+    clearTimeout(TAPT);
+    var b = TAP && TAP.el; if(!b || TAP.an || !b.animate) return;
+    var f = getComputedStyle(b).filter, base = f && f !== 'none' ? f + ' ' : '';
+    var on = base + 'drop-shadow(0 0 3px rgba(0,224,255,.95)) drop-shadow(0 0 10px rgba(0,224,255,.6))';
+    TAP.an = b.animate([{filter:on}, {filter:on, offset:.15}, {filter:base + 'drop-shadow(0 0 3px rgba(0,224,255,0)) drop-shadow(0 0 10px rgba(0,224,255,0))'}], {duration:750, easing:'ease-out'});
+  }
+  document.addEventListener('pointerdown', function(e){
+    clearTimeout(TAPT); TAP = null;
+    if(e.button) return;
+    var b = tapTarget(e.target); if(!b) return;
+    TAP = {el:b};
+    if(e.pointerType === 'touch') TAPT = setTimeout(tapGlow, 70); else tapGlow();   /* kurz warten: beim Scrollen soll nichts aufleuchten */
+  }, true);
+  document.addEventListener('pointerup', function(){ tapGlow(); TAP = null; }, true);
+  document.addEventListener('pointercancel', function(){ clearTimeout(TAPT); if(TAP && TAP.an) TAP.an.cancel(); TAP = null; }, true);
   function adminUI(){
     paintMe();
   }
