@@ -14,46 +14,17 @@
   #life .lr.out .lf{color:#777;text-decoration:line-through}
   .lpad{position:absolute;top:0;bottom:0;width:50%;z-index:2;display:flex;align-items:center}
   .lpad.m{left:0;padding-left:14px} .lpad.p{right:0;justify-content:flex-end;padding-right:14px}
-  .lpad i{font-style:normal;font-size:calc(var(--ls) * .3);opacity:.3}
   .lpad:active{background:rgba(255,255,255,.16)}
-  .lpad:active i{opacity:.8}
   .ldyn{position:absolute;inset:0;z-index:3;pointer-events:none}
-  .ldyn button,.ldyn .lk{pointer-events:auto}
-  .lnm{position:absolute;top:8px;left:52px;right:52px;z-index:1;text-align:center;font-size:var(--fs);font-weight:600;
-       text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lmain{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:2px;
-         padding:calc(var(--fs) * 2.4) 8px 54px;text-align:center;overflow:hidden}
-  .lmain > .lf{margin-top:auto} .lmain > :last-child{margin-bottom:auto}
+  .ldyn button{pointer-events:auto}
   .lf{font-size:var(--ls);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-  .lr.hasc .lf{font-size:calc(var(--ls) * .72)}
   .ldel{font-size:calc(var(--fs) * 1.5);font-weight:800;min-height:1.2em;text-shadow:0 1px 4px #000;animation:lfdl .2s ease-out}
   @keyframes lfdl{from{transform:scale(1.35)}} .ldel.pos{color:#30d158} .ldel.neg{color:#ff453a}
   .lwhy{font-size:calc(var(--fs) * .85);color:#ff9f0a}
-  .lcnt{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%;padding:2px}
-  .lk{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:92px;height:44px;padding:0 24px;
-      border-radius:12px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.18);font-size:var(--fs);font-weight:600;color:#fff}
-  .lk.hot{background:#c4302b;border-color:#ff8a80}
-  .lk > span{white-space:nowrap;font-variant-numeric:tabular-nums}
-  .lk .nm{display:inline-block;max-width:6em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-  .lk .ini{display:none} .lk .ex{opacity:.75;font-weight:500;font-size:.85em}
-  .lk .h{position:absolute;top:0;bottom:0;width:50%;border:0;background:none;color:rgba(255,255,255,.55);font:inherit;font-size:18px;
-         cursor:pointer;display:flex;align-items:center;padding:0 7px}
-  .lk .h.m{left:0;justify-content:flex-start;border-radius:12px 0 0 12px}
-  .lk .h.p{right:0;justify-content:flex-end;border-radius:0 12px 12px 0}
-  .lk .h:active{background:rgba(255,255,255,.22)}
-  .lmore{flex:none;pointer-events:auto;height:44px;min-width:60px;padding:0 12px;border:1px dashed rgba(255,255,255,.45);border-radius:12px;
-         background:rgba(0,0,0,.62);color:#fff;font:inherit;font-size:var(--fs);font-weight:600;cursor:pointer}
-  .lr.fit1 .lf{font-size:calc(var(--ls) * .5)!important}
-  .lr.fit2 .lk{min-width:74px;height:40px;padding:0 19px;font-size:calc(var(--fs) * .88)}
-  .lr.fit2 .lk .nm,.lr.fit2 .lk .ex{display:none} .lr.fit2 .lk .ini{display:inline}
-  .lr.fit3 .lf{font-size:calc(var(--ls) * .38)!important} .lr.fit3 .ldel{display:none}
-  .lr.fit4 .lk{min-width:62px;height:34px;padding:0 16px;border-radius:10px}
-  .lr.fit4 .lk .h{font-size:15px;padding:0 5px} .lr.fit4 .lmore{height:34px}
-  .lb{position:absolute;bottom:8px;z-index:4;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:16px;cursor:pointer}
-  .lb.l{left:8px} .lb.r{right:8px}
-  .lband{position:absolute;left:56px;right:56px;bottom:8px;height:40px;z-index:4;border:0;border-radius:980px;background:#0a84ff;color:#fff;
+  .lsd{position:absolute;inset:0;z-index:4;pointer-events:none}
+  .lband{position:absolute;left:12px;right:12px;bottom:8px;height:calc(36px * min(var(--k,1),1.6));z-index:4;border:0;border-radius:980px;background:#0a84ff;color:#fff;
          display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:calc(var(--fs) * .95);cursor:pointer;
-         box-shadow:0 4px 14px rgba(0,0,0,.45);animation:lfpu 2s ease-in-out infinite;max-width:260px;margin:0 auto}
+         box-shadow:0 4px 14px rgba(0,0,0,.45);animation:lfpu 2s ease-in-out infinite;max-width:calc(170px * var(--k,1));margin:0 auto}
   .lband b{font-weight:700;white-space:nowrap} .lband .ltm{font-variant-numeric:tabular-nums;opacity:.9}
   .lband:active{transform:scale(.96)}
   .lband.warn{background:#ff9f0a;animation-duration:1s} .lband.late{background:#ff3b30;animation-duration:.5s}

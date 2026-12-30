@@ -37,7 +37,7 @@
     DR = null;
     var G = LF.G;
     if(!G || G.win || (G.pauseAt && !G.pauseAuto) || !e.target.closest) return;
-    if(e.target.closest('button,.lk,.lmore,.lhub,#lov')) return;
+    if(e.target.closest('button:not([data-rgd]),.lhub,#lov')) return;
     var t = e.target.closest('.lt'); if(!t) return;
     var from = +t.getAttribute('data-i');
     if(G.p[from].out) return;

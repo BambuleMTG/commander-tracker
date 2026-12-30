@@ -619,7 +619,7 @@
     var w0 = winners[0], wd = w0 ? App.deck(st.seats[idx(st, w0)].d) : null;
     var art = wd && wd.Commander ? App.artUrl(wd.Commander) : '';
     var h = '<h2>' + App.ic('finish') + ' Spielende</h2><div class="sm"><div class="smhero" style="--pc:' + App.pcolor(w0 || '') + '">' +
-      (art ? '<div class="smart" style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"></div>' : '') + '<div class="smsh"></div>' +
+      (art ? '<div class="smart" style="background-image:url(\'' + esc(art.replace(/'/g, '%27')) + '\')"></div>' : '') + '<div class="smsh"></div>' +
       '<div class="smin"><div class="smtag">' + (winners.length > 1 ? 'Unentschieden' : 'Sieger') + '</div>' +
       '<div class="smwin">' + winners.map(function(nm){ return '<span>' + App.avatar(nm, 'md') + '<b>' + esc(nm) + '</b></span>'; }).join('') + '</div>' +
       (winners.length === 1 && wd ? '<div class="smdeck">' + esc(wd.Name) + '</div>' : '') +

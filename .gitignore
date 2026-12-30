@@ -5,6 +5,7 @@ fixes/
 # Lokale Testseite (braucht data/)
 tools/test.html
 tools/mock-firebase.js
+tools/ringtest.html
 .claude/
 # Interne Projektnotizen für Claude Code
 CLAUDE.md

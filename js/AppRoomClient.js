@@ -504,15 +504,11 @@
         var i = at[k], p = v.p[i];
         if(!p) return '<button type="button" class="tt free' + c + (open === k ? ' want' : '') + '" data-rcsit="' + k + '" style="' + pos + '"><span><b>' + (k + 1) + '</b>' + (open === k ? 'Moment …' : 'Hier sitzen') + '</span></button>';
         return '<button type="button" class="tt' + c + (i === RC.seat ? ' mine' : '') + '" data-rcsit="' + k + '"' + (i === RC.seat ? '' : ' disabled') + ' style="' + pos + ';--pc:' + App.pcolor(p.n) + '">' +
-          (p.art ? '<i class="tart" style="' + (p.art2 ? '' : 'background-image:url(\'' + esc(p.art).replace(/'/g, '%27') + '\')') + '">' + (p.art2 ? App.ppImgs(p.art, p.art2) : '') + '</i>' : '') +
+          (p.art ? '<i class="tart" style="' + (p.art2 ? '' : 'background-image:url(\'' + esc(p.art.replace(/'/g, '%27')) + '\')') + '">' + (p.art2 ? App.ppImgs(p.art, p.art2) : '') + '</i>' : '') +
           '<i class="tn">' + (k + 1) + '</i><span class="tx"><b>' + esc(p.n) + '</b><small>' + (p.deck ? esc(p.deck) : i === RC.seat ? 'Deck wählen …' : '') + '</small></span></button>';
       }}) +
       (mine >= 0 ? '<button type="button" class="btn rclobd" data-rcsit="' + mine + '">' + App.ic('cards', 'cur') + ' Deck ändern</button>' : '') +
       (idle.length ? '<p class="mut">Noch ohne Platz: ' + idle.map(esc).join(', ') + '</p>' : '') + '</div>';
-  }
-  function chip(label, a, hot){
-    return '<span class="rck' + (hot ? ' hot' : '') + '"><button type="button" class="h m" data-rcc="' + a + '|-1" aria-label="verringern">−</button>' +
-      '<span>' + label + '</span><button type="button" class="h p" data-rcc="' + a + '|1" aria-label="erhöhen">+</button></span>';
   }
   function html(){
     if(RC.gone) return msg('Raum nicht mehr vorhanden', 'Das Anzeige-Gerät hat die Verbindung beendet oder der Raum ist abgelaufen.');
@@ -540,39 +536,27 @@
             '<button type="button" data-rcx="pickx" aria-label="Abbrechen">✕</button></div>';
     /* Gegner ohne Luecken verteilen */
     var opp = []; v.p.forEach(function(p, j){ if(j !== RC.seat) opp.push(j); });
-    var rows = ROWS[opp.length] || [opp.length], Lc = rows.reduce(function(a, b){ return a * b / gcd(a, b); }, 1), span = [];
-    rows.forEach(function(c){ for(var k = 0; k < c; k++) span.push(Lc / c); });
+    var rows = ROWS[opp.length] || [opp.length], Lc = rows.reduce(function(a, b){ return a * b / gcd(a, b); }, 1), span = [], cols = [];
+    rows.forEach(function(c){ for(var k = 0; k < c; k++){ span.push(Lc / c); cols.push(c); } });
     h += '<div class="rcopp" style="grid-template-columns:repeat(' + Lc + ',minmax(0,1fr));grid-template-rows:repeat(' + rows.length + ',minmax(0,1fr))">' +
       opp.map(function(j, x){
-        var p = v.p[j], mx = 0;
-        Object.keys(p.cmd || {}).forEach(function(s){ if(p.cmd[s] > mx) mx = p.cmd[s]; });
+        var p = v.p[j], l = App.rings.list(p.cmd, v.p), nar = cols[x] > 2;
         var bg = p.art ? "background-image:url('" + p.art.replace(/'/g, '%27') + "');" + (p.art2 ? "--a2:url('" + p.art2.replace(/'/g, '%27') + "');" : '') : '';
-        return '<div class="rco' + (p.art2 ? ' pp' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
-          esc(bg + 'grid-column:span ' + (span[x] || 1)) + '">' + App.ppImgs(p.art, p.art2) + '<div class="sh"></div><div class="in"><div class="nm"><span class="pdot" style="background:' +
-          App.pcolor(p.n) + '"></span>' + esc(p.n) + (v.mon === j ? ' ' + App.ic('crown') : '') + (v.ini === j ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + ((v.con || {})[j] ? ' ' + App.ic('phone') : '') + '</div>' +
-          (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + ' ' + grl(v, j) + '</span>' : '') +
-          '<div class="olf">' + p.life + '</div><div class="ch">' + (p.poi ? '<span class="' + (p.poi >= 7 ? 'hot' : '') + '">' + App.ic('flask') + ' ' + p.poi + '</span>' : '') +
-          (mx ? '<span class="' + (mx >= 15 ? 'hot' : '') + '">' + App.ic('swords') + ' ' + mx + '</span>' : '') + (p.out ? '<span>' + App.ic('skull','cur') + '</span>' : '') + '</div></div></div>';
+        return '<div class="rco' + (nar ? ' nar' : '') + (p.art2 ? ' pp' : '') + (j === v.act && !v.win ? ' act' : '') + (p.out ? ' out' : '') + '" data-oi="' + j + '" style="' +
+          esc(bg + 'grid-column:span ' + (span[x] || 1)) + '">' + App.ppImgs(p.art, p.art2) + '<div class="sh"></div><div class="in"><div class="rgl"><div class="nm">' +
+          App.pname(p.n) + (v.mon === j ? App.ic('crown') : '') + (v.ini === j ? App.ic('map') : '') + (p.safe ? App.ic('shield') : '') + ((v.con || {})[j] ? App.ic('phone') : '') +
+          (grl(v, j) ? '<span class="rcgrl">' + App.ic('salt','cur') + grl(v, j) + '</span>' : '') + '</div>' +
+          '<div class="olf">' + p.life + '</div>' + App.rings.poison(p.poi, true) + (p.out ? App.ic('skull','cur') : '') + '</div>' + App.rings.mini(l, 2) + '</div>' +
+          (RC.oo === j && !RC.pick ? App.rings.detail(p, l) : '') + '</div>';
       }).join('') + '</div>';
 
     var alive = opp.filter(function(j){ return !v.p[j].out; }).length;
     if(!me.out && !v.win && alive >= 2) h += '<div class="rco rcall" data-oi="all" role="button">' + App.ic('target','cur') + ' Alle Gegner</div>';
 
     /* Eigene Kachel */
-    var cnt = '';
-    if(me.poi) cnt += chip(App.ic('flask') + ' ' + me.poi + '/10', 'cnt|poi', me.poi >= 7);
-    opp.forEach(function(j){
-      var q = v.p[j];
-      (q.src || [q.n]).forEach(function(src, si){
-        var val = (me.cmd || {})[src] || 0;
-        if(val) cnt += chip(App.ic('swords') + ' ' + esc(String(src).replace(/\s*\(.*\)$/, '').slice(0, 8)) + ' ' + val, 'cmd|' + j + '|' + si, val >= 15);
-      });
-    });
-    if(me.tax) cnt += chip(App.ic('tax') + ' ' + me.tax + ' (+' + (2 * me.tax) + ')', 'cnt|tax');
-    if(me.en) cnt += chip(App.ic('bolt') + ' ' + me.en, 'cnt|en');
-    if(me.exp) cnt += chip(App.ic('spark') + ' ' + me.exp, 'cnt|exp');
-    if(me.rad) cnt += chip(App.ic('rad') + ' ' + me.rad, 'cnt|rad');
-
+    var ml = App.rings.list(me.cmd, v.p), sum = ml.reduce(function(a, e){ return a + e.v; }, 0);
+    if(RC.rsum !== undefined && sum > RC.rsum) RC.rt = Date.now() + 4000;   /* neuer Commander-Schaden: kurz von selbst aufklappen (beat() zeichnet jede Sekunde) */
+    RC.rsum = sum;
     var band = '';
     if(v.win) band = '<div class="rcinfo">' + App.ic('trophy') + ' ' + esc(v.p[v.win.i].n) + ' gewinnt</div>';
     else if(v.paused) band = '<div class="rcinfo p">' + App.ic('pause') + ' Pausiert</div>';
@@ -585,14 +569,12 @@
     }
     var bg2 = me.art ? "background-image:url('" + me.art.replace(/'/g, '%27') + "')" + (me.art2 ? ";--a2:url('" + me.art2.replace(/'/g, '%27') + "')" : '') : '';
     h += '<div class="rcme' + (me.art2 ? ' pp' : '') + (act ? ' act' : '') + (me.out ? ' out' : '') + (band ? ' band' : '') + '" style="' + esc(bg2) + '">' + App.ppImgs(me.art, me.art2) + '<div class="sh"></div>' +
-      '<div class="rcpad m" data-rcl="-1"><i>−</i></div><div class="rcpad p" data-rcl="1"><i>+</i></div>' +
-      '<div class="rcmid"><div class="nm">' + esc(me.n) + (v.mon === RC.seat ? ' ' + App.ic('crown') : '') + (v.ini === RC.seat ? ' ' + App.ic('map') : '') + (me.safe ? ' ' + App.ic('shield') : '') +
-      (grl(v, RC.seat) ? ' <button type="button" class="rcgrl me" data-rcx="salt">' + App.ic('salt','cur') + ' ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +
-      '<div class="lf">' + me.life + '</div>' +
-      (me.out ? '<div class="why">' + App.ic('skull','cur') + ' ' + esc(me.why) + '</div>' : (cnt ? '' : '<div class="dk">' + esc(me.deck) + '</div>')) +
-      (cnt ? '<div class="rccnt">' + cnt + '</div>' : '') + '</div>' +
-      '<button type="button" class="rcb l" data-rcx="cmd" aria-label="Commander-Schaden">' + App.ic('swords') + '</button>' +
-      '<button type="button" class="rcb r" data-rcx="menu" aria-label="Mehr">⋯</button>' + band + '</div>';
+      '<div class="rcpad m" data-rcl="-1"></div><div class="rcpad p" data-rcl="1"></div>' +
+      '<div class="rcmid"><div class="rgc"><div class="rgn"><button type="button" data-rgd data-rcx="menu" aria-label="Menü">' + App.pname(me.n) + (v.mon === RC.seat ? App.ic('crown') : '') + (v.ini === RC.seat ? App.ic('map') : '') + (me.safe ? App.ic('shield') : '') + '<small>⋯</small></button>' +
+      (grl(v, RC.seat) ? '<button type="button" class="rcgrl me" data-rcx="salt">' + App.ic('salt','cur') + ' ' + grl(v, RC.seat) + '</button>' : '') + '</div>' +
+      '<div class="lf">' + me.life + '</div>' + App.rings.poison(me.poi) +
+      (me.out ? '<div class="why">' + App.ic('skull','cur') + ' ' + esc(me.why) + '</div>' : '') + '</div></div>' +
+      App.rings.side(me, ml, {open:!!RC.ro || RC.rt > Date.now(), max:3, attr:'data-rcx="rings"'}) + band + '</div>';
     var tgt = v.act !== RC.seat && v.p[v.act] && !v.p[v.act].out ? v.p[v.act].n : '';
     if(!me.out && !v.win && RC.pick === 'ctr' && tgt){   /* NEIN! nochmals = Spieler am Zug */
       h += '<div class="rcact"><button type="button" class="rcno on" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN! → ' + esc(tgt) + '</b><small>Nochmals tippen = Spieler am Zug</small></button></div>';
@@ -607,13 +589,18 @@
   function fit(){
     var me = $('#rmc .rcme');
     if(me){
-      var mid = me.querySelector('.rcmid');
-      var ls = Math.round(Math.max(48, Math.min(mid.clientHeight * .45, me.clientWidth * .34)));
-      me.style.setProperty('--ls', ls + 'px');
-      while(ls > 40 && mid.scrollHeight > mid.clientHeight + 1){ ls -= 8; me.style.setProperty('--ls', ls + 'px'); }
+      var w = me.clientWidth, h = me.clientHeight, b = me.querySelector('.rcband,.rcinfo'), use = h - (b ? b.offsetHeight : 0);
+      App.rings.fit(me, w, use, {k:Math.max(.7, Math.min(use / 225, w / 260, 2.2)), life:Math.min(h * .53, w * .48)});
     }
+    $$('#rmc .rgv').forEach(function(e){ for(var k = 1; k > .5; k -= .06){ e.style.setProperty('--rv', k.toFixed(2)); if(e.scrollHeight <= e.clientHeight + 1) break; } });
     $$('#rmc .rco:not(.rcall)').forEach(function(o){
-      o.style.setProperty('--ol', Math.round(Math.max(20, Math.min(o.clientHeight * .36, o.clientWidth * .3))) + 'px');
+      var w = o.clientWidth, h = o.clientHeight, nar = o.classList.contains('nar'), g = o.querySelector('.rgo'), n = g ? g.querySelectorAll('.rgr').length : 0, more = g && g.querySelector('.rgm') ? 22 : 0;
+      var z = !n ? 0 : nar ? Math.min(38, h * .24, (w - 12 - (more ? 34 : 0) - (n - 1) * 4) / n) : Math.min(44, (h - 14 - more - (n - 1) * 4) / n);
+      o.style.setProperty('--z', Math.round(z) + 'px');
+      var l = o.querySelector('.rgl'), rest = h - 12 - (nar && n ? z + 6 : 0), lf = o.querySelector('.olf'), used = 0;
+      for(var i = 0; i < l.children.length; i++) if(l.children[i] !== lf) used += l.children[i].offsetHeight + 5;
+      var room = w - 16 - (!nar && n ? z + 8 : 0);
+      o.style.setProperty('--ol', Math.round(Math.max(18, Math.min((rest - used) / .72, room / (Math.max(2, lf.textContent.length) * .54), 96))) + 'px');
     });
   }
   /* Nur Geändertes im DOM anpassen (kein Neuaufbau): sonst flackern Commander-Bilder und Animationen starten neu */
@@ -726,7 +713,7 @@
       R = null;
       if(!RC || !RC.st || RC.st.ended || RC.gone || !e.target.closest || fingers() > 1) return;
       var me = e.target.closest('#rmc .rcme');
-      if(!me || e.target.closest('button,.rck')) return;
+      if(!me || e.target.closest('button:not([data-rgd])')) return;
       var v = view(); if(v.win || v.p[RC.seat].out) return;
       var r = me.getBoundingClientRect();
       R = {id:e.pointerId, sx:e.clientX, sy:e.clientY, cx:r.left + r.width / 2, cy:r.top + r.height * .4, on:false};
@@ -900,6 +887,7 @@
             if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();
       if(x === 'cmd') return cmdSheet();
+      if(x === 'rings'){ RC.ro = !(RC.ro || RC.rt > Date.now()); RC.rt = 0; return paint(); }   /* eigenen Commander-Schaden auf-/zuklappen */
       return;
     }
     var c = b.getAttribute('data-rcc');
@@ -927,7 +915,10 @@
     }
   });
   document.addEventListener('click', function(e){
-    if(RC && e.target.closest && e.target.closest('#rmc .rcall')) dmg(null, true);
+    if(!RC || !e.target.closest) return;
+    if(e.target.closest('#rmc .rcall')) return dmg(null, true);
+    var o = e.target.closest('#rmc .rco[data-oi]');   /* Gegner antippen: genaue Werte auf-/zuklappen */
+    if(o && !RC.pick){ var j = +o.getAttribute('data-oi'); RC.oo = RC.oo === j ? -1 : j; paint(); }
   });
 
   document.addEventListener('visibilitychange', function(){

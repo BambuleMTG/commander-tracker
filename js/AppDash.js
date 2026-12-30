@@ -87,7 +87,7 @@
   function hero(r, fold){
     if(!r.length) return '';
     var n = r[0][0], v = r[0][1], d = favDeck(n), art = d && d.Commander ? App.artUrl(d.Commander) : '';
-    return '<div class="hero' + (fold ? ' mrh' : '') + '"' + (fold ? '' : ' data-prof="' + esc(n) + '"') + (art ? ' style="background-image:url(\'' + esc(art).replace(/'/g, '%27') + '\')"' : '') + '>' +
+    return '<div class="hero' + (fold ? ' mrh' : '') + '"' + (fold ? '' : ' data-prof="' + esc(n) + '"') + (art ? ' style="background-image:url(\'' + esc(art.replace(/'/g, '%27')) + '\')"' : '') + '>' +
       '<div class="hsh"></div>' + (fold ? '<span class="chev">›</span>' : '') + '<div class="hin2"><div class="htag">#1 · Spitzenreiter</div>' +
       '<div class="hrow">' + App.avatar(n, 'lg') + '<div class="hname"><b>' + esc(n) + '</b><small>' + (d ? esc(d.Name) : '') + '</small></div></div>' +
       '<div class="hstats"><div><b>' + Math.round(v.elo) + '</b><span>Elo</span></div><div><b>' + u.pct(v.wins / v.games) + '</b><span>Siegquote</span></div>' +

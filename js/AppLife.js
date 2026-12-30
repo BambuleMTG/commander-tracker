@@ -28,9 +28,9 @@
     return cp[1] ? App.ppImgs(App.artUrl(cp[0]), App.artUrl(cp[1])) : '';
   }
   function cls(i){
-    var p = LF.G.p[i], k = Object.keys(p.vis || {}).length;
+    var p = LF.G.p[i];
     var dk = App.deck(p.deck);
-    return 'lr' + (dk ? App.ppCls(dk.Commander) : '') + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') + (k ? ' hasc' : '') +
+    return 'lr' + (dk ? App.ppCls(dk.Commander) : '') + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') +
       (FLASH.i === i && Date.now() < FLASH.until ? ' flash' : '');
   }
   function stage(){
@@ -44,39 +44,28 @@
   }
 
    
-  function chip(label, act, hot, aria){
-    return '<span class="lk' + (hot ? ' hot' : '') + '">' +
-      '<button type="button" class="h m" data-la="' + act + '|-1" aria-label="' + esc(aria) + ' verringern">−</button>' +
-      '<span>' + label + '</span>' +
-      '<button type="button" class="h p" data-la="' + act + '|1" aria-label="' + esc(aria) + ' erhöhen">+</button></span>';
-  }
-  function ini(src){ var m = String(src).match(/^(.*?)\s*\((.*)\)$/); return m ? m[1].slice(0, 4) + '·' + m[2].slice(0, 3) : String(src).slice(0, 4); }
-  function counters(i){
-    var p = LF.G.p[i], v = p.vis || {}, h = '';
-    if(v.poi) h += chip(App.ic('flask') + ' ' + p.poi + '<span class="ex">/10</span>', 'poi|' + i, p.poi >= 7, 'Gift');
-    Object.keys(v).forEach(function(k){
-      if(k.indexOf('c:') !== 0) return;
-      var src = k.slice(2), js = String(v[k]).split('|'), val = p.cmd[src] || 0;
-      h += chip(App.ic('swords') + ' <span class="nm">' + esc(src) + '</span><span class="ini">' + esc(ini(src)) + '</span> ' + val,
-        'cmd|' + i + '|' + js[0] + '|' + (js[1] || 0), val >= 15, 'Commander-Schaden von ' + src);
+  /* Kachel: Mitte (Name = Menü, Leben, Gift) und rechts die Commander-Ringe (AppRings.js) */
+  var RO = {}, RT = {}, RSUM = {};   /* aufgeklappt: von Hand (Sitz → true) · von selbst nach neuem Commander-Schaden (Sitz → bis wann) · letzte Summe */
+  function pl(){
+    return LF.G.p.map(function(q, j){
+      var d = App.deck(q.deck), c = d ? App.cmdParts(d.Commander) : [];
+      return {n:q.n, src:LF.sources(j), art:c[0] ? App.artUrl(c[0]) : '', art2:c[1] ? App.artUrl(c[1]) : ''};
     });
-    if(v.tax) h += chip(App.ic('tax') + ' ' + p.tax + '<span class="ex"> (+' + (2 * p.tax) + ')</span>', 'tax|' + i, false, 'Commander-Steuer');
-    if(v.en) h += chip(App.ic('bolt') + ' ' + p.en, 'en|' + i, false, 'Energie');
-    if(v.exp) h += chip(App.ic('spark') + ' ' + p.exp, 'exp|' + i, false, 'Erfahrung');
-    if(v.rad) h += chip(App.ic('rad') + ' ' + p.rad, 'rad|' + i, false, 'Rad');
-    return h ? '<div class="lcnt">' + h + '</div>' : '';
+  }
+  function side(i){
+    var p = LF.G.p[i], l = App.rings.list(p.cmd, pl()), sum = l.reduce(function(a, e){ return a + e.v; }, 0);
+    if(RSUM[i] !== undefined && sum > RSUM[i]){ RT[i] = Date.now() + 4000; setTimeout(function(){ if(ON && LF.G) refresh(true); }, 4050); }
+    RSUM[i] = sum;
+    return App.rings.side(p, l, {open:!!RO[i] || RT[i] > Date.now(), max:2, attr:'data-lx="rg|' + i + '"'});
   }
   function dyn(i){
     var G = LF.G, p = G.p[i], dl = LF.LD[i];
-    var h = '<div class="lnm"><span class="pdot" style="background:' + App.pcolor(p.n) + '"></span>' + esc(p.n) +
-      (G.mon === i ? ' ' + App.ic('crown') : '') + (G.ini === i ? ' ' + App.ic('map') : '') + (p.safe ? ' ' + App.ic('shield') : '') + (G.win && G.win.i === i ? ' ' + App.ic('trophy') : '') +
-      (LF.grudges(i) ? ' <span class="lgrl">' + App.ic('salt','cur') + LF.grudges(i) + '</span>' : '') +
-      H.badge.map(function(f){ return f(i) || ''; }).join('') + '</div>' +
-      '<div class="lmain"><div class="lf">' + p.life + '</div>' +
-      '<div class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '') + dl.v : '') + '</div>' +
-      counters(i) + (p.out ? '<div class="lwhy">' + App.ic('skull','cur') + ' ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">' + App.ic('shield','cur') + ' Kann nicht verlieren</div>' : '') + '</div>' +
-      '<button type="button" class="lb l" data-lx="cmd|' + i + '" aria-label="Commander-Schaden">' + App.ic('swords') + '</button>' +
-      '<button type="button" class="lb r" data-lx="pl|' + i + '" aria-label="Mehr">⋯</button>';
+    var h = '<div class="rgc"><div class="rgn"><button type="button" data-rgd data-lx="pl|' + i + '" aria-label="Menü ' + esc(p.n) + '">' + App.pname(p.n) +
+      (G.mon === i ? App.ic('crown') : '') + (G.ini === i ? App.ic('map') : '') + (p.safe ? App.ic('shield') : '') + (G.win && G.win.i === i ? App.ic('trophy') : '') +
+      (LF.grudges(i) ? '<span class="lgrl">' + App.ic('salt','cur') + LF.grudges(i) + '</span>' : '') +
+      H.badge.map(function(f){ return f(i) || ''; }).join('') + '<small>⋯</small></button></div>' +
+      '<div class="lf">' + p.life + '<span class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '−') + Math.abs(dl.v) : '') + '</span></div>' +
+      App.rings.poison(p.poi) + (p.out ? '<div class="lwhy">' + App.ic('skull','cur') + ' ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">Kann nicht verlieren</div>' : '') + '</div>';
     if(isAct(i)){
       var st = stage();
       h += '<button type="button" class="lband' + (st === 2 ? ' late' : st === 1 ? ' warn' : '') + '" data-lx="next" aria-label="Zug beenden, weiter: ' +
@@ -231,8 +220,8 @@
       var bg = d && d.Commander ? App.artStyle(d.Commander) : '';
       h += '<div class="lt" data-i="' + i + '" data-rot="' + ps.rot + '" style="grid-row:' + ps.r + ';grid-column:' + ps.c + '">' +
         '<div class="' + cls(i) + '" style="' + esc(bg) + '">' + ppi(d) + '<div class="sh"></div>' +
-        '<div class="lpad m" data-lp="' + i + '" data-d="-1"><i>−</i></div><div class="lpad p" data-lp="' + i + '" data-d="1"><i>+</i></div>' +
-        '<div class="ldyn">' + dyn(i) + '</div></div></div>';
+        '<div class="lpad m" data-lp="' + i + '" data-d="-1"></div><div class="lpad p" data-lp="' + i + '" data-d="1"></div>' +
+        '<div class="ldyn">' + dyn(i) + '</div><div class="lsd">' + side(i) + '</div></div></div>';
     });
     h += '</div><div class="lhub" id="lhub"><button type="button" data-lx="undo" aria-label="Rückgängig">' + App.ic('undo') + '</button>' +
       '<span class="lclk" data-lx="menu"><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><small>R ' + G.round + (G.rev ? ' · ' + App.ic('reverse') : '') + '</small></span>' +
@@ -251,6 +240,8 @@
       var i = +t.getAttribute('data-i'), r = t.firstChild;
       r.className = cls(i);
       r.querySelector('.ldyn').innerHTML = dyn(i);
+      var s = r.querySelector('.lsd'), sh = side(i);   /* nur bei Änderung neu, sonst flackern die Bilder */
+      if(s._h !== sh){ s.innerHTML = sh; s._h = sh; }
     });
     paintLov();
     clk();
@@ -271,7 +262,6 @@
       var side = Math.abs(rot) === 90, iw = side ? hh : w, ih = side ? w : hh;
       r.style.width = iw + 'px'; r.style.height = ih + 'px';
       r.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'deg)';
-      r.style.setProperty('--ls', Math.round(Math.min(ih * .42, iw * .3)) + 'px');
       r.style.setProperty('--fs', Math.round(Math.max(12, Math.min(ih * .075, iw * .05, 22))) + 'px');
     });
   }
@@ -291,24 +281,37 @@
       var rest = $$('#life .lt').filter(function(e){ return side.indexOf(e) < 0; });
       if(Object.keys(tops).length === 1 && rest.length) { var hh = hb.offsetHeight / 2 - 6; y = rest[0].getBoundingClientRect().top >= b - 2 ? b - hh : t + hh; }
     }
+    /* Drei Reihen (7–8 Spieler): Mitte = mittlere Kacheln → Leiste auf die Kante darunter */
+    if(side.length === 6) y = Math.max.apply(null, side.map(function(e){ return e.getBoundingClientRect().bottom; }).filter(function(v){ return v < b - 5; })) + 3;
     hb.style.left = ((l + r) / 2 - lr.left) + 'px';
     hb.style.top = (y - lr.top) + 'px';
   }
   LF.placeHub = hub;
    
+  /* Grössen je Kachel; neben der Mittelleiste rücken die Commander-Bilder nach aussen */
   function fitTile(r){
-    var main = r.querySelector('.lmain'); if(!main) return;
-    function over(){ return main.scrollHeight > main.clientHeight + 1 || main.scrollWidth > main.clientWidth + 1; }
-    for(var lv = 1; lv <= 4 && over(); lv++) r.classList.add('fit' + lv);
-    var chips = $$('.lk', main), cnt = main.querySelector('.lcnt');
-    if(!over() || !chips.length || !cnt) return;
-    var mb = document.createElement('button');
-    mb.type = 'button'; mb.className = 'lmore';
-    mb.setAttribute('data-lx', 'pl|' + r.parentNode.getAttribute('data-i'));
-    mb.setAttribute('aria-label', 'Alle Zähler anzeigen');
-    cnt.appendChild(mb);
-    var hidden = 0;
-    while(over() && hidden < chips.length){ chips[chips.length - 1 - hidden].style.display = 'none'; hidden++; mb.textContent = '+' + hidden + ' ⋯'; }
+    var w = r.clientWidth, h = r.clientHeight; if(!w || !h) return;
+    var k = Math.max(.7, Math.min(h / 186, w / 200, 2.4)), band = r.querySelector('.lband'), hb = $('#lhub'), sd = r.querySelector('.rgs');
+    r.style.setProperty('--k', k.toFixed(3));
+    var use = h - (band ? band.offsetHeight + 8 : 0);
+    var lf = r.querySelector('.lf'), v = LF.G.p[+r.parentNode.getAttribute('data-i')];
+    var o = {k:k, life:Math.min(h * .66, w * .5), digits:String(v ? v.life : '').length, l:0, r:0};
+    App.rings.fit(r, w, use, o);
+    if(!hb) return;
+    /* Ragt die Mittelleiste über Bilder oder Zahl: bei seitlichen Kacheln diesen Rand freihalten, sonst die Zahl verkleinern */
+    var t = r.parentNode, rot = +t.getAttribute('data-rot'), T = t.getBoundingClientRect(), B = hb.getBoundingClientRect();
+    if(B.left >= T.right || B.right <= T.left || B.top >= T.bottom || B.bottom <= T.top) return;
+    function hit(e){ if(!e) return false; var a = e.getBoundingClientRect(); return a.left < B.right + 3 && a.right > B.left - 3 && a.top < B.bottom + 3 && a.bottom > B.top - 3; }
+    function mid(){ return hit(lf) || hit(r.querySelector('.rgn')) || hit(r.querySelector('.rgp')); }
+    var low = B.bottom > T.bottom ? T.bottom - B.top + 3 : 0, up = B.top < T.top ? B.bottom - T.top + 3 : 0, turned = Math.abs(rot) === 90;
+    for(var n = 0; n < 7; n++){
+      var m = mid(), sh = hit(sd), l = o.l, e = o.r;
+      if(!m && !sh) return;
+      if(turned && sh) o.r = rot === 90 ? low : up;
+      if(turned && m) o.l = rot === 90 ? up : low;
+      if(l === o.l && e === o.r) o.life = Math.min(o.life, parseFloat(r.style.getPropertyValue('--ls')) || o.life) * .85;
+      App.rings.fit(r, w, use, o);
+    }
   }
   function fit(){ $$('#life .lr').forEach(fitTile); }
   window.addEventListener('resize', function(){ if(ON) setTimeout(function(){ size(); hub(); fit(); }, 50); });
@@ -430,7 +433,7 @@
 
   function show(){
     if(!LF.G) return;
-    OUTS = null; IAS = null; CH = {key:'', html:'', fresh:false};   /* beim Öffnen keine Animationen für alten Stand */
+    OUTS = null; IAS = null; RO = {}; RT = {}; RSUM = {}; CH = {key:'', html:'', fresh:false};   /* beim Öffnen keine Animationen für alten Stand */
     if(LF.G.lobby){ App.show('new'); return; }   /* Lobby läuft im Tab „Spiel“ */
     if(LF.G.pauseAt && LF.G.pauseAuto) LF.resume();
     ON = true;
@@ -573,6 +576,7 @@
   function action(v){
     var a = v.split('|'), x = a[0], n = +a[1], G = LF.G;
     switch(x){
+      case 'rg': RO[n] = !(RO[n] || RT[n] > Date.now()); RT[n] = 0; return refresh(true);   /* Commander-Schaden auf-/zuklappen */
       case 'pl': return playerSheet(n);
       case 'cmd': return cmdSheet(n);
       case 'menu': return menu();
@@ -678,7 +682,7 @@
 
   App.champHtml = function(o){
     return '<div class="champ" style="--pc:' + App.pcolor(o.n) + '"><div class="chbg"' +
-      (o.art ? ' style="background-image:url(\'' + esc(o.art).replace(/'/g, '%27') + '\')"' : '') + '></div><div class="chsh"></div><canvas class="chcf"></canvas>' +
+      (o.art ? ' style="background-image:url(\'' + esc(o.art.replace(/'/g, '%27')) + '\')"' : '') + '></div><div class="chsh"></div><canvas class="chcf"></canvas>' +
       '<div class="chc" style="transform:rotate(' + (o.rot || 0) + 'deg)"><div class="chtag">Sieg</div>' + App.avatar(o.n, 'lg') +
       '<div class="chname">' + esc(o.n) + '</div>' + (o.deck ? '<div class="chdeck">' + esc(o.deck) + (o.alt ? ' · Alternativsieg' : '') + '</div>' : (o.alt ? '<div class="chdeck">Alternativsieg</div>' : '')) +
       '<div class="chst"><div><b>' + o.round + '</b><span>Runden</span></div><div><b>' + o.time + '</b><span>Spielzeit</span></div><div><b>' + o.kills + '</b><span>Kills</span></div></div>' +
