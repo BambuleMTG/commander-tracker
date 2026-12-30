@@ -103,7 +103,7 @@
     App.sheet.open('<div class="rcintro"><h2>Neue Knöpfe</h2>' +
       '<div class="rcir"><div class="rcik rcno">' + App.ic('nein','cur') + ' NEIN!</div><p>Du <b>counterst</b> oder verhinderst etwas. Danach den Spieler antippen, den du counterst, oder <b>NEIN! nochmals</b> für den Spieler am Zug.</p></div>' +
       '<div class="rcir"><div class="rcik rcrg">' + App.ic('salt','cur') + ' SALZ</div><p>Du hast etwas <b>zerstört, geklaut, exiliert</b> oder abwerfen lassen. Danach den <b>betroffenen Spieler</b> antippen, <b>SALZ nochmals</b> für den Spieler am Zug oder „Alle Gegner“, z. B. bei einem Wipe.</p></div>' +
-      '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht <b>deine</b> letzte Aktion rückgängig, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
+      '<div class="rcir"><div class="rcik rctop">' + App.ic('undo') + ' ' + App.ic('pause') + '</div><p>Oben: <b>' + App.ic('undo') + '</b> macht die <b>letzte Aktion im Spiel</b> rückgängig, egal von wem, <b>' + App.ic('pause') + '</b> pausiert das Spiel für alle.</p></div>' +
       '<div class="hint">Wer wegen dir salzig ist und dich später rausnimmt: ' + App.ic('swords','ky') + ' Rache ist süss!</div>' +
       '<button type="button" class="btn" data-shx="1" style="width:100%">Verstanden</button></div>', {key:'rc-intro'});
   }
@@ -479,7 +479,7 @@
     var h = '<div class="rcw' + (RC.pick ? ' rcpick' : '') + '"><div class="rchd"><span>R <b>' + v.round + '</b>' + (v.rev ? ' ' + App.ic('reverse') : '') + (v.tot !== undefined ? ' · ' + App.ic('clock') + ' <b class="rctot"></b>' : '') + '</span>' +
       (!act && !v.win && v.p[v.act] ? '<span class="rcon">' + App.ic('play') + ' <b>' + esc(v.p[v.act].n) + '</b> <span class="rctm"></span></span>' : '') +
       '<span class="' + stt[0] + '">' + stt[1] + '</span><span class="rchb">' +
-      '<button type="button" class="x hb" data-rcx="undo" aria-label="Meine letzte Aktion rückgängig"' + (un ? '' : ' disabled') + '>' + App.ic('undo') + '</button>' +
+      '<button type="button" class="x hb" data-rcx="undo" aria-label="Letzte Aktion im Spiel rückgängig"' + (un ? '' : ' disabled') + '>' + App.ic('undo') + '</button>' +
       '<button type="button" class="x hb" data-rcx="pause" aria-label="Pause"' + (v.win || v.paused ? ' disabled' : '') + '>' + App.ic('pause') + '</button>' +
       '<button type="button" class="x" data-rcx="leave" aria-label="Schliessen">✕</button></span></div>';
 

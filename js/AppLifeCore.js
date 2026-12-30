@@ -63,7 +63,7 @@
   /* Startspieler setzen (nach dem Auswürfeln) */
   LF.startWith = function(i){
     var G = LF.G; if(!G || !G.p[i] || G.p[i].out) return;
-    G.act = G.first = i; G.tt = Date.now();
+    G.act = G.first = i; turnStart(G);
     LF.save(); changed();
     App.emit('lifeTurn');
   };
@@ -74,20 +74,30 @@
     var now = Date.now();
     if(key && key === SNAP.k && now - SNAP.t < 1500){ SNAP.t = now; return; }
     SNAP = {k:key || '', t:now};
-    UNDO.push(JSON.stringify(LF.G));
+    UNDO.push({g:JSON.stringify(LF.G), at:now});
     if(UNDO.length > 150) UNDO.shift();
   };
+  LF.undoCount = function(){ return UNDO.length; };
   LF.canUndo = function(){ return UNDO.length > 0; };
+  /* Gilt für Anzeige-Gerät und Handys. Die Uhren (Gesamtzeit, Pause) laufen weiter wie bisher.
+     Wird ein Zugwechsel zurückgenommen, geht die Zugzeit dort weiter, wo weitergegeben wurde. */
   LF.undo = function(){
     if(!UNDO.length) return;
-    LF.G = JSON.parse(UNDO.pop()); SNAP = {k:'', t:0}; LF.LD = {};
+    var cur = LF.G, u = UNDO.pop(), G = LF.G = JSON.parse(u.g), turn = (G.tn || 0) !== (cur.tn || 0);
+    G.tt = turn ? (cur.pauseAt || Date.now()) - Math.max(0, (G.pauseAt || u.at) - G.tt) : cur.tt;
+    G.t0 = cur.t0; G.pauseAt = cur.pauseAt; G.pauseAuto = cur.pauseAuto;
+    if(cur.pb) G.pb = cur.pb; else delete G.pb;
+    SNAP = {k:'', t:0}; LF.LD = {};
     gx(); LF.save(); changed();
+    if(turn) App.emit('lifeTurn');
   };
 
    
   LF.alive = function(){ var a = []; LF.G.p.forEach(function(p, i){ if(!p.out) a.push(i); }); return a; };
   /* Spielrichtung: G.rev = umgekehrt (z. B. durch eine Karte) */
   function step(G, k){ var n = G.p.length; return ((G.act + (G.rev ? -k : k)) % n + n) % n; }
+  /* G.tn zählt Zugwechsel: daran erkennt LF.undo, ob ein Zug zurückgenommen wird */
+  function turnStart(G){ G.tn = (G.tn || 0) + 1; G.tt = Date.now(); }
   LF.nextAlive = function(){
     var G = LF.G, n = G.p.length;
     for(var k = 1; k <= n; k++){ var j = step(G, k); if(!G.p[j].out) return j; }
@@ -119,7 +129,7 @@
       if(!G.p[j].out){ G.act = j; break; }
     }
     if(wrapped){ (G.log = G.log || []).push([G.round].concat(G.p.map(function(p){ return p.life; }))); G.round++; }
-    G.tt = Date.now();
+    turnStart(G);
   }
 
    
@@ -150,9 +160,8 @@
   };
   LF.unInteract = function(id){
     var G = LF.G; if(!G || !id) return;
-    var n = G.ia.length;
-    G.ia = G.ia.filter(function(e){ return e.id !== id; });
-    if(G.ia.length !== n){ LF.snap(); LF.save(); changed(); }
+    var L = G.ia.filter(function(e){ return e.id !== id; });
+    if(L.length !== G.ia.length){ LF.snap(); G.ia = L; LF.save(); changed(); }
   };
   /* Salz: wie salzig ist Spieler i (Einträge, in denen i das Opfer ist) */
   LF.grudges = function(i){ return (LF.G && LF.G.ia || []).filter(function(e){ return e.k === 'grl' && e.t === i; }).length; };
@@ -234,63 +243,9 @@
       G.dmg.push({f:att.n, t:att.n, n:n * tg.length, k:'ll', r:G.round, x:x});   /* Lebensgewinn durch Lifelink (f = t) */
     }
     LF.check();
-    return {t:'dmg', x:x, tg:tg, n:n, kk:k === 'poi' ? 'poi' : src ? 'cmd' : 'dmg', src:src || '', cl:!!G.cmdLife, ll:!!a.ll && k !== 'poi', px:px};
-  };
-  function unDeal(i, op){
-    var G = LF.G, att = G.p[i];
-    LF.snap();
-    op.tg.forEach(function(j){
-      var p = G.p[j]; if(!p) return;
-      if(op.kk === 'poi') p.poi = Math.max(0, (p.poi || 0) - op.n);
-      else if(op.kk === 'cmd'){ p.cmd[op.src] = Math.max(0, (p.cmd[op.src] || 0) - op.n); if(!p.cmd[op.src]) delete p.cmd[op.src]; if(op.cl){ p.life += op.n; bump(j, op.n); } }
-      else { p.life += op.n; bump(j, op.n); }
-      if(op.px) p.poi = Math.max(0, (p.poi || 0) - op.px);
-    });
-    if(op.ll && att){ att.life -= op.n * op.tg.length; bump(i, -op.n * op.tg.length); }
-    G.dmg = G.dmg.filter(function(e){ return e.x !== op.x; });
-    LF.check();
-  }
-
-  /* ---------- Rückgängig pro Spieler (Handy): nur die eigenen Aktionen, Schritt für Schritt ---------- */
-  LF.track = function(i, op){
-    var G = LF.G; if(!G || !op) return;
-    var ub = G.ub = G.ub || {}, L = ub[i] = ub[i] || [], last = L[L.length - 1], now = Date.now();
-    op.ts = now;
-    var same = last && now - last.ts < 2000 && (op.t === 'life' || op.t === 'cnt' || op.t === 'cmd') &&
-      last.t === op.t && last.k === op.k && last.j === op.j && last.s === op.s;
-    if(same){ last.d += op.d; last.ts = now; if(!last.d) L.pop(); }   /* schnelle Tipps = ein Schritt */
-    else L.push(op);
-    if(L.length > 30) L.shift();
-    LF.save();
-  };
-  LF.undoCount = function(i){ var G = LF.G; return G && G.ub && G.ub[i] ? G.ub[i].length : 0; };
-  LF.turnState = function(){ var G = LF.G; return {act:G.act, tt:G.tt, round:G.round, tl:G.turns.length, ll:(G.log || []).length}; };
-  LF.undoBy = function(i){
-    var G = LF.G, L = G && G.ub && G.ub[i]; if(!L || !L.length) return false;
-    var op = L.pop();
-    if(op.t === 'life') LF.addLife(i, -op.d);
-    else if(op.t === 'cnt') LF.addCnt(i, op.k, -op.d);
-    else if(op.t === 'cmd') LF.addCmd(i, op.j, op.s, -op.d);
-    else if(op.t === 'dmg') unDeal(i, op);
-    else if(op.t === 'ia') LF.unInteract(op.id);
-    else if(op.t === 'iam'){
-      var e = G.ia.filter(function(x){ return x.id === op.id; })[0];
-      if(e){ LF.snap(); e.merged = false; e.k = op.was; LF.save(); changed(); }
-    }
-    else if(op.t === 'out') LF.concede(i);
-    else if(op.t === 'safe') LF.toggleSafe(i);
-    else if(op.t === 'next'){
-      var pr = op.pre;
-      if(G.act === op.post && !G.win){   /* nur solange niemand weitergeschaltet hat */
-        LF.snap();
-        G.act = pr.act; G.tt = pr.tt; G.round = pr.round; G.turns.length = pr.tl; if(G.log) G.log.length = pr.ll;
-        LF.save(); changed(); App.emit('lifeTurn');
-      } else { LF.save(); changed(); }
-    }
     return true;
   };
 
-   
   LF.pause = function(auto){ var G = LF.G; if(!G || G.pauseAt) return; G.pauseAt = Date.now(); G.pauseAuto = !!auto; delete G.pb; LF.save(); };
   /* Pause von einem Handy: alle sehen, wer pausiert hat */
   LF.pauseBy = function(n){ var G = LF.G; if(!G || G.pauseAt || G.win || G.lobby) return; LF.pause(false); G.pb = String(n || ''); LF.save(); changed(); };
@@ -313,13 +268,13 @@
   };
   LF.setAct = function(i){
     var G = LF.G; if(G.p[i].out) return false;
-    LF.snap(); G.act = i; G.tt = Date.now(); LF.save(); changed();
+    LF.snap(); G.act = i; turnStart(G); LF.save(); changed();
     return true;
   };
   LF.drawFirst = function(){
     var al = LF.alive(); if(!al.length) return null;
     var r = al[Math.floor(Math.random() * al.length)];
-    LF.snap(); LF.G.act = LF.G.first = r; LF.G.tt = Date.now(); LF.save(); changed();
+    LF.snap(); LF.G.act = LF.G.first = r; turnStart(LF.G); LF.save(); changed();
     return r;
   };
   LF.concede = function(i){
