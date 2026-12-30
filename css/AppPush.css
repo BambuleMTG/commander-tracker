@@ -17,6 +17,13 @@
   box-shadow:0 0 0 1px var(--line2),0 0 30px var(--glow);animation:pshring 2.4s ease-in-out infinite}
 .pshask .gi{width:32px;height:32px}
 .pshaskh{text-align:center}
-.pshlater{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.pshoff{display:flex;gap:10px;align-items:center;margin:6px 0 10px;color:var(--acc2);font-family:var(--fd),sans-serif;font-size:18px}
+.pshoff .gi{flex:none;width:22px;height:22px}
+.btn.pshgo{display:block;width:100%;margin-top:14px;padding:15px 18px;font-size:17px}
+.btn.sec.pshgo{margin-top:8px;padding:12px 18px;font-size:15px}
+.pshc{text-align:center;margin-top:8px}
+.pshnever{display:block;margin:6px auto 0;padding:10px 14px;border:0;background:none;color:var(--mut);font-size:14px;text-decoration:underline;cursor:pointer}
 @keyframes pshring{0%,70%,100%{transform:rotate(0)}75%{transform:rotate(-12deg)}80%{transform:rotate(10deg)}85%{transform:rotate(-6deg)}90%{transform:rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){ .pshask{animation:none} }
+.pshme{display:flex;align-items:center;gap:10px;margin-top:12px}
+.pshme .pshnever{margin:0 0 0 auto}

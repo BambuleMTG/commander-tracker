@@ -3,7 +3,10 @@
      push/{Spieler}/{k} speichern (ct_push = {n, k}). Erstellt ein Anzeige-Gerät eine Lobby, schickt der
      Apps-Script-Helfer allen eingeladenen Spielern eine Nachricht (sw.js zeigt sie an, Tippen = beitreten).
      iPhone: nur in der installierten App (Startbildschirm), ab iOS 16.4. */
-  var ST = App.store.json('ct_push', null), BTN = null, BUSY = false;
+  var ST = App.store.json('ct_push', null), BTN = null;
+  /* Zustand des Fensters: ASK = automatische Abfrage, SEL = gewählter Name, MSG = Hinweis im Fenster,
+     WANT = Einschalten wurde getippt (weitermachen, sobald die Erlaubnis da ist), DOING = Anmeldung läuft */
+  var ASK = false, SEL = null, MSG = '', WANT = false, DOING = false, WAITT = 0, LASTP = '';
 
   function iOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
   function standalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
@@ -23,20 +26,35 @@
     return 'k' + ('000000' + a.toString(36)).slice(-7) + ('000000' + b.toString(36)).slice(-7);
   }
   function token(){
-    return navigator.serviceWorker.ready.then(function(reg){
+    var t = 0, stop = new Promise(function(ok, no){ t = setTimeout(function(){ no(new Error('Die Anmeldung dauert zu lange. Prüfe das Internet und versuch es nochmals.')); }, 25000); });
+    return Promise.race([navigator.serviceWorker.ready.then(function(reg){
       return firebase.messaging().getToken({serviceWorkerRegistration:reg});
-    });
+    }), stop]).then(function(x){ clearTimeout(t); return x; }, function(e){ clearTimeout(t); throw e; });
   }
 
   /* ---------- Einschalten / Ausschalten ---------- */
-  function enable(name){
-    if(BUSY) return; BUSY = true;
-    /* Erlaubnis zuerst und direkt im Tipp (iPhone verlangt das) */
-    Promise.resolve(Notification.requestPermission()).then(function(p){
-      if(p !== 'granted') throw new Error(p === 'denied' ? 'Benachrichtigungen sind blockiert. Erlaube sie in den Einstellungen (siehe Hinweis).' : 'Keine Erlaubnis erteilt.');
-      App.busy(true, 'Melde Gerät an …');
-      return token();
-    }).then(function(t){
+  function mine(){ return App.sheet.isOpen() && App.sheet.key() === 'push'; }
+  function redraw(){ if(mine()) sheet(); }
+  function enable(){
+    if(DOING || !SEL) return;
+    WANT = true; MSG = ''; clearTimeout(WAITT);
+    if(perm() === 'granted') return register();
+    /* Erlaubnis direkt im Tipp anfordern (iPhone verlangt das). Manche Browser zeigen dabei kein Fenster und
+       antworten nie: nach 2,5 s einen Hinweis zeigen, der Knopf bleibt benutzbar. */
+    WAITT = setTimeout(function(){ if(WANT && !DOING && perm() !== 'granted'){ MSG = 'wait'; redraw(); } }, 2500);
+    var done = function(p){
+      clearTimeout(WAITT);
+      if(p === 'granted') return register();
+      if(DOING) return;
+      MSG = p === 'denied' ? 'denied' : 'closed'; redraw();
+    };
+    try { Promise.resolve(Notification.requestPermission()).then(done, function(){ done(perm()); }); } catch(e){ done(perm()); }
+  }
+  function register(){
+    if(DOING || !WANT || !SEL) return;
+    var name = SEL; DOING = true; WANT = false; clearTimeout(WAITT);
+    App.busy(true, 'Melde Gerät an …');
+    token().then(function(t){
       if(!t) throw new Error('Kein Push-Token erhalten.');
       var k = hash(t), old = ST;
       return App.pushApi.save(name, k, t).then(function(){
@@ -45,14 +63,22 @@
         save({n:name, k:k});
       });
     }).then(function(){
-      BUSY = false; App.busy(false); sheet(); App.toast('Benachrichtigungen sind an.');
-    }, function(e){ BUSY = false; App.busy(false); sheet(); App.toast(App.err(e), true); });
+      DOING = false; MSG = ''; ASK = false; App.busy(false); redraw(); App.toast('Benachrichtigungen sind an.');
+    }, function(e){ DOING = false; App.busy(false); MSG = 'Die Erlaubnis ist da, aber die Anmeldung hat nicht geklappt: ' + App.err(e); redraw(); });
+  }
+  /* Zurück aus den Einstellungen: Ist die Erlaubnis jetzt da, geht es von selbst weiter */
+  function check(){
+    paintBtn();
+    if(!mine() || DOING) return;
+    var p = perm();
+    if(p === 'granted' && WANT) return register();
+    if(p !== LASTP){ MSG = ''; redraw(); }
   }
   function disable(){
     var old = ST;
     try { if(basic()) firebase.messaging().deleteToken().catch(function(){}); } catch(e){}
     if(old && old.k) App.pushApi.remove(old.n, old.k);
-    save(null); sheet(); App.toast('Benachrichtigungen sind aus.');
+    save(null); SEL = old ? old.n : SEL; MSG = ''; redraw(); App.toast('Benachrichtigungen sind aus.');
   }
   /* Beim Start: Token auffrischen (kann sich ändern), Erlaubnis entzogen = Eintrag entfernen */
   function refresh(){
@@ -71,47 +97,84 @@
   }
 
   /* ---------- Fenster ---------- */
+  function copyBtn(){
+    return '<button type="button" class="btn pshgo" data-psh="copy">Link kopieren</button><span class="insturl">' + esc(location.origin + location.pathname) + '</span>';
+  }
   function hint(){
-    if(apk()) return 'In der Android-App gehen Push-Nachrichten nicht. Öffne den Commander Tracker im Browser (Chrome) und installiere ihn dort als App.';
-    if(iOS() && !standalone()) return 'Auf dem iPhone gehen Push-Nachrichten nur in der installierten App. Hol sie zuerst auf den Home-Bildschirm, öffne sie dort und schalte die Glocke ein. Nötig ist iOS 16.4 oder neuer.<button type="button" class="btn" data-insthelp style="width:100%;margin-top:12px">So installierst du die App</button>';
+    if(apk()) return 'Diese Android-App (APK) kann keine Nachrichten empfangen. Öffne den Commander Tracker in <b>Chrome</b>, installiere ihn dort als App und schalte die Glocke ein.' + copyBtn();
+    if(iOS() && !standalone()) return 'Auf dem iPhone gehen Push-Nachrichten nur in der installierten App. Hol sie zuerst auf den Home-Bildschirm, öffne sie dort und schalte die Glocke ein. Nötig ist iOS 16.4 oder neuer.<button type="button" class="btn pshgo" data-insthelp>So installierst du die App</button>';
     if(iOS()) return 'Dein iPhone unterstützt Push-Nachrichten nicht. Nötig ist iOS 16.4 oder neuer.';
-    return 'Dieser Browser unterstützt keine Push-Nachrichten. Nimm Chrome (Android) oder die installierte App.';
+    return 'Dieser Browser unterstützt keine Push-Nachrichten. Öffne den Commander Tracker in <b>Chrome</b> und schalte die Glocke dort ein.' + copyBtn();
   }
-  function deniedHint(){
-    if(iOS()) return 'iPhone: Einstellungen → Mitteilungen → Commander → Mitteilungen erlauben.';
-    if(standalone()) return 'App-Symbol lange drücken → App-Info (ⓘ) → Benachrichtigungen → erlauben.';
-    return 'Neben der Adresse aufs Schloss-Symbol tippen → Berechtigungen → Benachrichtigungen → Erlauben.';
+  function browser(){
+    var u = navigator.userAgent;
+    return /SamsungBrowser/.test(u) ? 'Samsung Internet' : /EdgA?\//.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : 'Chrome';
   }
-  /* ask = automatische Abfrage (einmal): eigener Titel, unten „Später“ / „Nicht mehr fragen“ */
-  function sheet(ask){
-    ask = ask === true;
-    if(App.sheet.isOpen() && App.sheet.key() !== 'push') return;
+  /* Weg von Hand, wenn der Browser nicht (mehr) fragt */
+  function steps(){
+    var br = browser(), and = /Android/.test(navigator.userAgent), st;
+    if(iOS()) st = ['<b>Einstellungen</b> des iPhones öffnen.', '<b>Mitteilungen → Commander</b> wählen und <b>„Mitteilungen erlauben“</b> einschalten.'];
+    else if(and && standalone()) st = ['Auf dem Startbildschirm das Symbol <b>Commander</b> lange drücken und <b>ⓘ (App-Info)</b> antippen.',
+      '<b>Benachrichtigungen</b> öffnen und <b>erlauben</b>.<small>Nichts zu finden? Einstellungen → Apps → ' + br + ' → Benachrichtigungen erlauben.</small>'];
+    else if(and) st = [br === 'Samsung Internet' ? 'Links neben der Adresse aufs Symbol tippen und <b>Benachrichtigungen</b> erlauben.<small>Nichts zu finden? Menü ☰ → Einstellungen → Benachrichtigungen.</small>'
+        : 'Links neben der Adresse aufs Symbol tippen, dann <b>Berechtigungen → Benachrichtigungen</b> erlauben.',
+      'In den Handy-Einstellungen <b>Apps → ' + br + ' → Benachrichtigungen</b> prüfen: müssen auch erlaubt sein.'];
+    else st = ['Links neben der Adresse aufs Symbol klicken und <b>Benachrichtigungen</b> erlauben.'];
+    st.push('Hierher zurückkommen und <b>„Nochmals versuchen“</b> tippen.');
+    return '<ol class="insts">' + st.map(function(x, n){ return '<li><span class="n">' + (n + 1) + '</span><div class="t">' + x + '</div></li>'; }).join('') + '</ol>';
+  }
+  function warn(t){ return '<div class="pshwarn">' + App.ic('warn') + '<div>' + t + '</div></div>'; }
+  function goLabel(){ return !SEL ? 'Zuerst Namen wählen' : 'Benachrichtigungen einschalten'; }
+  /* von der Glocke (ask = false) oder automatisch (einmal, ask = true) geöffnet */
+  function open(ask){
+    if(App.sheet.isOpen() && !mine()) return;
+    ASK = ask === true; MSG = ''; WANT = false;
+    SEL = (App.me && App.me()) || null;
+    sheet(true);
+  }
+  function sheet(fresh){
     supported().then(function(ok){
-      var me = App.me ? App.me() : null, h = ask
+      if(fresh ? (App.sheet.isOpen() && !mine()) : !mine()) return;
+      var ps = ((App.D && App.D.players) || []).map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
+      if(SEL && ps.length && ps.indexOf(SEL) < 0) SEL = null;
+      var p = perm(), blocked = p === 'denied', h = ASK
         ? '<div class="pshask">' + App.ic('bell', 'cur') + '</div><h2 class="pshaskh">Nie mehr eine Lobby verpassen</h2>'
         : '<h2>' + App.ic('bell') + ' Benachrichtigungen</h2>';
+      LASTP = p;
       if(!ok) h += '<div class="hint">' + hint() + '</div>';
       else if(on()){
         h += '<div class="pshon">' + App.ic('bell', 'cur') + '<div><b>An für ' + esc(ST.n) + '</b><small>Du bekommst eine Nachricht, sobald eine Lobby mit dir erstellt wird, auch wenn die App zu ist.</small></div></div>' +
           '<button type="button" class="opt" data-psh="off" style="color:var(--bad)">' + App.ic('belloff', 'cur') + ' Ausschalten</button>';
       } else {
-        h += '<div class="hint">Erstellt jemand eine Lobby mit dir, kommt eine Nachricht aufs Handy, auch wenn die App zu ist. Ein Tipp darauf, und du bist im Spiel.</div>';
-        if(perm() === 'denied') h += '<div class="pshwarn">' + App.ic('warn') + ' Benachrichtigungen sind für diese App blockiert. ' + deniedHint() + '</div>';
-        else h += '<div class="pshq">Wer bist du?</div><div class="pshnames">' + App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); }).map(function(n){
-          return '<button type="button" class="opt' + (n === me ? ' sel' : '') + '" data-psh="on" data-pshn="' + esc(n) + '">' + App.avatar(n) + '<span class="ot">' + esc(n) + '</span></button>';
-        }).join('') + '</div><div class="hint" style="margin-top:10px">Danach fragt das Handy, ob die App Mitteilungen senden darf: „Zulassen“ tippen.</div>';
-        if(ask) h += '<div class="pshlater"><button type="button" class="btn sec" data-psh="later">Später</button>' +
-          '<button type="button" class="btn sec" data-psh="never">Nicht mehr fragen</button></div>' +
-          '<div class="hint" style="text-align:center">Jederzeit über die Glocke oben einschaltbar.</div>';
+        h += '<div class="pshoff">' + App.ic('belloff', 'cur') + '<b>' + (blocked ? 'Auf diesem Gerät blockiert' : 'Auf diesem Gerät aus') + '</b></div>' +
+          '<div class="hint">Erstellt jemand eine Lobby mit dir, kommt eine Nachricht aufs Handy, auch wenn die App zu ist.</div>';
+        /* Mit Hinweis: Namensliste einklappen, damit Schritte und Knopf ohne Scrollen näher sind */
+        if(SEL && (blocked || MSG)) h += '<div class="pshme">' + App.avatar(SEL) + '<b>' + esc(SEL) + '</b><button type="button" class="pshnever" data-psh="who">Ändern</button></div>';
+        else h += '<div class="pshq">Wer bist du?</div>' + (ps.length ? '<div class="pshnames">' + ps.map(function(n){
+          return '<button type="button" class="opt' + (n === SEL ? ' sel' : '') + '" data-psh="name" data-pshn="' + esc(n) + '">' + App.avatar(n) + '<span class="ot">' + esc(n) + '</span></button>';
+        }).join('') + '</div>' : '<div class="hint">Die Spieler sind noch nicht geladen. Schliess dieses Fenster und versuch es gleich nochmals.</div>');
+        if(blocked) h += warn('Das Handy fragt nicht mehr von selbst. So erlaubst du die Nachrichten von Hand:') + steps();
+        else if(MSG === 'wait') h += warn('<b>Kein Fenster zum Zulassen zu sehen?</b> Dann hält es der Browser zurück. So erlaubst du die Nachrichten von Hand:') + steps();
+        else if(MSG === 'closed') h += warn('Noch nicht erlaubt. Tippe nochmals auf den Knopf und dann auf <b>„Zulassen“</b>. Kommt keine Frage, geht es von Hand:') + steps();
+        else if(MSG) h += warn(esc(MSG));
+        h += '<button type="button" class="btn pshgo" data-psh="on"' + (SEL ? '' : ' disabled') + '>' + (SEL && (blocked || MSG) ? 'Nochmals versuchen' : goLabel()) + '</button>';
+        if(!blocked && !MSG) h += '<div class="hint pshc">Danach fragt das Gerät nach der Erlaubnis: „Zulassen“ tippen.</div>';
+        if(ASK) h += '<button type="button" class="btn sec pshgo" data-psh="later">Später</button>' +
+          '<button type="button" class="pshnever" data-psh="never">Nicht mehr fragen</button>';
       }
-      if(App.sheet.isOpen() && App.sheet.key() === 'push') App.sheet.close(true);
       App.sheet.open(h, {key:'push'});
     });
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-psh]'); if(!b) return;
     var a = b.getAttribute('data-psh');
-    if(a === 'on') enable(b.getAttribute('data-pshn'));
+    if(a === 'on') enable();
+    else if(a === 'name'){ SEL = b.getAttribute('data-pshn'); redraw(); }
+    else if(a === 'who'){ SEL = null; redraw(); }
+    else if(a === 'copy'){
+      var no = function(){ App.toast('Kopieren geht hier nicht. Den Link darunter gedrückt halten und kopieren.'); };
+      try { navigator.clipboard.writeText(location.origin + location.pathname).then(function(){ App.toast('Link kopiert. Jetzt in Chrome einsetzen.'); }, no); } catch(x){ no(); }
+    }
     else if(a === 'off') disable();
     else if(a === 'later'){ App.store.set('ct_pushask', String(Date.now() + 3 * 86400000)); App.sheet.close(true); }
     else if(a === 'never'){ App.store.set('ct_pushask', 'nie'); App.sheet.close(true); }
@@ -137,7 +200,7 @@
     supported().then(function(ok){
       if(!ok || busyUi()){ ASKED = false; return; }
       App.store.set('ct_pushask', String(Date.now() + 3 * 86400000));   /* einfach wegklicken zählt wie „Später“ */
-      sheet(true);
+      open(true);
     });
   }
   setTimeout(function(){ maybeAsk(); setInterval(maybeAsk, 2000); }, 2500);
@@ -154,7 +217,7 @@
     var r = document.querySelector('header .right'); if(!r) return;
     BTN = document.createElement('button');
     BTN.type = 'button'; BTN.id = 'pushBtn'; BTN.className = 'iconbtn pshbtn';
-    BTN.onclick = sheet;
+    BTN.onclick = function(){ open(false); };
     var j = document.getElementById('joinBtn');
     r.insertBefore(BTN, j ? j.nextSibling : r.firstChild);
     paintBtn();
@@ -180,5 +243,6 @@
   };
 
   if(App.dataReady) refresh(); else App.on('data', function once(){ if(once.done) return; once.done = true; refresh(); });
-  window.addEventListener('focus', paintBtn);
+  window.addEventListener('focus', check);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') check(); });
 })();
