@@ -1,0 +1,86 @@
+/* Emotes (js/AppEmotes.js). Ohne Bewegung zeigt jede Figur ihre Grundstellung */
+.emo{display:block;width:100%;height:100%;overflow:visible;--ed:color-mix(in srgb,var(--ec) 52%,#0b0f16)}
+.emo text{font-family:var(--fd,sans-serif);font-weight:700}
+.emo g,.emo path,.emo ellipse,.emo circle,.emo text{transform-box:fill-box;transform-origin:center}
+.emo .hd{transform-box:view-box;transform-origin:60px 96px}
+.emo .el{transform-box:view-box;transform-origin:34px 64px} .emo .er{transform-box:view-box;transform-origin:86px 64px}
+.emob{position:absolute;z-index:6;pointer-events:none;animation:emin 3.2s both;filter:drop-shadow(0 3px 7px rgba(0,0,0,.6))}
+#rcstamps .emob{position:fixed}
+@keyframes emin{0%{opacity:0;transform:scale(.2) rotate(-14deg)}7%{opacity:1;transform:scale(1.18) rotate(4deg)}12%{transform:scale(1)}91%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6)}}
+
+/* Auswahl */
+.emog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.emog button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line,#2a3846);background:#141b25;color:var(--txt);cursor:pointer}
+.emog button:active{transform:scale(.94);border-color:var(--acc)}
+.emog .emo{width:min(100%,72px);height:auto;aspect-ratio:1}
+.emog small{font-size:12px;line-height:1.15;text-align:center;color:var(--mut)}
+.shf.side .emog{grid-template-columns:repeat(6,minmax(0,1fr))}
+.rcact .rcemo{flex:none;width:58px;justify-content:center;background:rgba(0,224,255,.1);color:var(--acc,#00e0ff);border:1.5px solid var(--acc,#00e0ff);font-size:28px;padding:0}
+.rcact .rcemo.wide{flex:1;width:auto;flex-direction:row;gap:8px;padding:11px 8px}
+
+@media (prefers-reduced-motion:no-preference){
+  .emo *{animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+  /* Haha */
+  .e-lach .hd{animation:emlaugh .42s infinite} .e-lach .mo{transform-origin:50% 0;animation:emopen .42s infinite}
+  .e-lach .t1{animation:emfl .84s infinite ease-out} .e-lach .t2{animation:emfr .84s .3s infinite ease-out}
+  @keyframes emlaugh{0%,100%{transform:rotate(-5deg)}50%{transform:translateY(-6px) rotate(5deg)}}
+  @keyframes emopen{50%{transform:scaleY(.72)}}
+  @keyframes emfl{0%{opacity:0;transform:translate(6px,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(-22px,-14px) scale(1.1) rotate(-50deg)}}
+  @keyframes emfr{0%{opacity:0;transform:translate(-6px,0) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(22px,-14px) scale(1.1) rotate(50deg)}}
+  /* Heul */
+  .e-wein .hd{animation:emsob .5s infinite} .e-wein .fl{animation:emflow .3s infinite linear} .e-wein .mo{animation:emwob .25s infinite}
+  .e-wein .pf{animation:empud 1.6s infinite alternate} .e-wein .t1{animation:emfl .8s infinite} .e-wein .t2{animation:emfr .8s .4s infinite}
+  .e-wein .el{animation:emdrl 1s infinite} .e-wein .er{animation:emdrr 1s infinite}
+  @keyframes emsob{50%{transform:translateY(3px) scaleY(.96)}} @keyframes emflow{to{stroke-dashoffset:-12}} @keyframes emwob{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1.5px) scaleX(.92)}}
+  @keyframes empud{from{transform:scaleX(.7)}to{transform:scaleX(1.1)}} @keyframes emdrl{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(-30deg)}} @keyframes emdrr{0%,100%{transform:rotate(24deg)}50%{transform:rotate(30deg)}}
+  /* Wut */
+  .e-wut .hd{animation:emshake .14s infinite linear} .e-wut .rd{animation:emred 1s infinite} .e-wut .vn{animation:empulse .5s infinite}
+  .e-wut .s1{animation:emstl .8s infinite ease-out} .e-wut .s2{animation:emstr .8s infinite ease-out}
+  @keyframes emshake{0%,100%{transform:translate(-1.5px,.8px)}50%{transform:translate(1.5px,-.8px)}} @keyframes emred{0%,100%{opacity:.72}50%{opacity:.98}} @keyframes empulse{50%{transform:scale(1.3)}}
+  @keyframes emstl{0%{opacity:0;transform:translate(10px,10px) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translate(-10px,-14px) scale(1.3)}} @keyframes emstr{0%{opacity:0;transform:translate(-10px,10px) scale(.3)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-14px) scale(1.3)}}
+  /* Was?! */
+  .e-schock .hd{animation:emjump 1.3s infinite} .e-schock .ey{animation:embig 1.3s infinite} .e-schock .mo{transform-origin:50% 0;animation:emjaw 1.3s infinite}
+  .e-schock .x1{transform-origin:50% 100%;animation:emexl 1.3s infinite} .e-schock .x2{transform-origin:50% 100%;animation:emexr 1.3s infinite}
+  .e-schock .el{animation:emupl 1.3s infinite} .e-schock .er{animation:emupr 1.3s infinite}
+  @keyframes emjump{0%,55%,100%{transform:none}8%{transform:scale(1.05,.9)}20%{transform:translateY(-13px) scale(.96,1.06)}34%{transform:scale(1.04,.95)}42%{transform:none}}
+  @keyframes embig{0%,8%,100%{transform:scale(.8)}20%,80%{transform:scale(1.1)}} @keyframes emjaw{0%,8%,100%{transform:scale(.7,.4)}20%,80%{transform:scale(1.05,1.1)}}
+  @keyframes emexl{0%,8%,100%{transform:scale(0)}22%{transform:scale(1.3) rotate(-14deg)}30%,85%{transform:rotate(-10deg)}} @keyframes emexr{0%,8%,100%{transform:scale(0)}22%{transform:scale(1.3) rotate(14deg)}30%,85%{transform:rotate(10deg)}}
+  @keyframes emupl{0%,8%,100%{transform:none}20%,70%{transform:rotate(18deg)}} @keyframes emupr{0%,8%,100%{transform:none}20%,70%{transform:rotate(-18deg)}}
+  /* Hmm */
+  .e-denk .hd{animation:emtilt 2.4s infinite} .e-denk .pu{animation:emlook 2.4s infinite} .e-denk .br{animation:embrow 2.4s infinite} .e-denk .hn{animation:emrub .8s infinite}
+  .e-denk .b1{animation:embub 2.4s infinite} .e-denk .b2{animation:embub 2.4s .2s infinite both} .e-denk .b3{animation:embub 2.4s .4s infinite both}
+  @keyframes emtilt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(5deg)}} @keyframes emlook{0%,40%{transform:none}55%,90%{transform:translateX(-5px)}} @keyframes embrow{50%{transform:translateY(-4px)}} @keyframes emrub{50%{transform:translateX(3px)}}
+  @keyframes embub{0%{opacity:0;transform:scale(0)}12%{opacity:1;transform:scale(1.2)}18%,78%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(.6)}}
+  /* Gähn */
+  .e-schlaf .hd{animation:emnod 2s infinite} .e-schlaf .bu{transform-origin:0 50%;animation:emsnot 2s infinite} .e-schlaf .mo{animation:emopen 2s infinite}
+  .e-schlaf .z1{animation:emz 2s infinite both} .e-schlaf .z2{animation:emz 2s .6s infinite both} .e-schlaf .z3{animation:emz 2s 1.2s infinite both}
+  @keyframes emnod{0%,100%{transform:rotate(3deg)}50%{transform:translateY(4px) rotate(8deg)}} @keyframes emsnot{0%,100%{transform:scale(.35)}50%{transform:scale(1.15)}}
+  @keyframes emz{0%{opacity:0;transform:translate(-12px,16px) scale(.4)}30%{opacity:1}100%{opacity:0;transform:translate(5px,-9px) scale(1.15) rotate(12deg)}}
+  /* Stark! */
+  .e-gut .hd{animation:emyes 1.2s infinite} .e-gut .th{transform-origin:20% 90%;animation:emthumb 1.2s infinite} .e-gut .sp{animation:emspark 1.2s .3s infinite both}
+  @keyframes emyes{0%,100%{transform:rotate(-3deg)}30%{transform:translateY(4px) rotate(-1deg)}60%{transform:translateY(-3px) rotate(-5deg)}}
+  @keyframes emthumb{0%,100%{transform:rotate(6deg)}30%{transform:scale(1.18) rotate(-12deg)}60%{transform:rotate(3deg)}} @keyframes emspark{0%,70%,100%{opacity:0;transform:scale(0)}25%{opacity:1;transform:scale(1.2) rotate(45deg)}}
+  /* Popcorn */
+  .e-pop .ey .pu{animation:emwatch 2s infinite} .e-pop .mo{animation:emchew .34s infinite} .e-pop .hd{animation:embop .68s infinite}
+  .e-pop .c1{animation:emthrow .9s infinite linear} .e-pop .c2{animation:emthrow2 .9s .45s infinite linear both} .e-pop .c3{animation:embop .34s infinite}
+  @keyframes emwatch{0%,40%{transform:translateX(-3.5px)}50%,90%{transform:translateX(3.5px)}100%{transform:translateX(-3.5px)}} @keyframes emchew{50%{transform:scale(1.1,.35)}} @keyframes embop{50%{transform:translateY(1.8px)}}
+  @keyframes emthrow{0%{opacity:1;transform:none}55%{opacity:1;transform:translate(3px,-24px) rotate(120deg)}90%{opacity:1;transform:translate(11px,-7px) scale(.8) rotate(200deg)}100%{opacity:0;transform:translate(12px,-6px) scale(.3)}}
+  @keyframes emthrow2{0%{opacity:1;transform:none}55%{opacity:1;transform:translate(-3px,-24px) rotate(-120deg)}90%{opacity:1;transform:translate(-9px,-7px) scale(.8) rotate(-200deg)}100%{opacity:0;transform:translate(-10px,-6px) scale(.3)}}
+  /* Ich doch nicht */
+  .e-engel .ha{animation:emhalo 1.6s infinite} .e-engel .hd{animation:emsway 1.6s infinite} .e-engel .pu{animation:emlook 3s infinite} .e-engel .mo{animation:emwhis .5s infinite}
+  .e-engel .n1{animation:emnote 1.6s infinite} .e-engel .n2{animation:emnote 1.6s .8s infinite both}
+  @keyframes emhalo{0%,100%{transform:rotate(-5deg)}50%{transform:translateY(-4px) rotate(5deg)}} @keyframes emsway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}} @keyframes emwhis{50%{transform:scale(.7)}}
+  @keyframes emnote{0%{opacity:0;transform:translate(-22px,-2px) scale(.4)}25%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(9px,-36px) scale(1.7) rotate(18deg)}}
+  /* Easy */
+  .e-cool .gl{animation:emglass 3s infinite} .e-cool .gt{animation:emglint 3s infinite} .e-cool .hd{animation:emcool 3s infinite}
+  @keyframes emglass{0%{opacity:0;transform:translateY(-46px) rotate(-16deg)}18%{opacity:1;transform:translateY(2px)}23%{transform:translateY(-3px)}28%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+  @keyframes emglint{0%,32%,60%,100%{opacity:0;transform:scale(0)}45%{opacity:1;transform:scale(1.5) rotate(60deg)}} @keyframes emcool{0%,16%{transform:none}20%{transform:translateY(3px)}26%,60%,92%{transform:none}70%,82%{transform:translateY(3px)}76%,88%{transform:translateY(-2px)}}
+  /* Liebe */
+  .e-herz .h1,.e-herz .h2{animation:embeat .7s infinite} .e-herz .hd{animation:emsway 1.4s infinite}
+  .e-herz .f1{animation:emrise 1.6s infinite} .e-herz .f2{animation:emrise 1.6s .5s infinite both} .e-herz .f3{animation:emrise 1.6s 1s infinite both}
+  @keyframes embeat{0%,100%{transform:scale(.88)}30%{transform:scale(1.25)}} @keyframes emrise{0%{opacity:0;transform:translateY(22px) scale(.3)}30%{opacity:1}65%{opacity:1;transform:translate(4px,-4px)}100%{opacity:0;transform:translate(-3px,-18px) scale(1.15)}}
+  /* Ätsch */
+  .e-frech .hd{animation:emtease .6s infinite} .e-frech .zu{transform-origin:50% 0;animation:emtong .3s infinite} .e-frech .l1{transform-origin:70% 90%;animation:emwavl .3s infinite} .e-frech .l2{transform-origin:30% 90%;animation:emwavr .3s infinite}
+  @keyframes emtease{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}} @keyframes emtong{50%{transform:scaleY(1.25) rotate(6deg)}} @keyframes emwavl{50%{transform:rotate(-20deg)}} @keyframes emwavr{50%{transform:rotate(20deg)}}
+}
+@media (prefers-reduced-motion:reduce){ .emob{animation:none} }

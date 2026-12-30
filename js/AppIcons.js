@@ -4,6 +4,7 @@
 (function(){
   var I = {
     swords: "<path d=\"M9.13 17.13L19.29 6.97 20 4l-2.97.71L6.87 14.87\"/><path d=\"M17.13 14.87l-1.92-1.92M11.05 8.79L6.97 4.71 4 4l.71 2.97 4.08 4.08M12.95 15.21l1.92 1.92\"/><path d=\"M5.6 13.6l4.8 4.8M18.4 13.6l-4.8 4.8M8 16l-2.6 2.6M16 16l2.6 2.6\"/><circle cx=\"4.5\" cy=\"19.5\" r=\"1.2\"/><circle cx=\"19.5\" cy=\"19.5\" r=\"1.2\"/>",
+    smile: "<path d=\"M12 5.5c4.6 0 7.2 2.8 7.2 6.5 0 4.4-3.2 7.3-7.2 7.3S4.8 16.4 4.8 12c0-3.7 2.6-6.5 7.2-6.5z\"/><path d=\"M5.2 9.8L1.8 8.6c.3 2.8 1.3 4.7 3.2 5.6M18.8 9.8l3.4-1.2c-.3 2.8-1.3 4.7-3.2 5.6M8.5 14.2c1.9 2.2 5.1 2.2 7 0\"/><circle cx=\"9.3\" cy=\"11\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14.7\" cy=\"11\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/>",
     skull: "<path d=\"M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.6 1.3 4.6 3 5.8V19a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-2.7c1.7-1.2 3-3.2 3-5.8A7.5 7.5 0 0 0 12 3z\"/><circle cx=\"9\" cy=\"11\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"11\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 13.6l-1 1.9h2z\" fill=\"currentColor\"/><path d=\"M10.5 20v-2.4M13.5 20v-2.4\"/>",
     target: "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\" fill=\"currentColor\"/>",
     grave: "<path d=\"M6.5 20V9.5a5.5 5.5 0 0 1 11 0V20\"/><path d=\"M3.5 20.5h17M12 8v6.5M9.5 10.5h5\"/>",

@@ -80,6 +80,36 @@
     });
     if(!App.store.get('ct_iaintro')) setTimeout(iaIntro, 600);
   }
+  /* ---------- Emotes (AppEmotes.js) ---------- */
+  function emoCheck(){
+    var s = RC.st; if(!s || !s.p || s.lobby) return;
+    var first = !RC.emSeen; if(first) RC.emSeen = {};
+    (s.em || []).forEach(function(e){
+      if(RC.emSeen[e[2]]) return;
+      RC.emSeen[e[2]] = true;
+      if(!first && R.now() - e[3] < 8000) emoShow(e[0], e[1]);   /* nichts Altes nachholen (App war im Hintergrund) */
+    });
+  }
+  function emoShow(i, k){
+    var tile = i === RC.seat ? $('#rmc .rcme') : $('#rmc .rco[data-oi="' + i + '"]'), p = RC.st.p[i];
+    if(!tile || !p) return;
+    var r = tile.getBoundingClientRect(), z = tile.querySelector('.lf,.olf');
+    App.emotes.show(STEL, k, p.n, r.width, r.height, z ? z.getBoundingClientRect().width : 0, i, r.left, r.top);
+  }
+  function emoSheet(){
+    App.sheet.open('<h2>Emote</h2>' + App.emotes.grid(RC.n, function(k){ return 'data-rce="' + k + '"'; }), {key:'rc-emo'});
+  }
+  /* Eigenes Emote sofort zeigen; das Anzeige-Gerät verteilt es an die anderen */
+  function emoSend(k){
+    App.sheet.close();
+    if(!RC.st || !RC.st.p || Date.now() - (RC.emAt || 0) < 1200) return;
+    RC.emAt = Date.now();
+    var a = {t:'emo', e:k, at:R.now()};
+    act(a); vibr(20);
+    if(!RC.emSeen) RC.emSeen = {};
+    RC.emSeen[RC.dev + ':' + a.id] = true;
+    emoShow(RC.seat, k);
+  }
   function iaStamp(e, s){
     var on = e[1];   /* Stempel immer auf dem Getroffenen */
     var tile = on === RC.seat ? $('#rmc .rcme') : $('#rmc .rco[data-oi="' + on + '"]');
@@ -387,7 +417,7 @@
       if(RC.lob && !lobby && /^e(pick|new)$/.test(App.sheet.key() || '')) App.sheet.close();   /* Spiel startet: Deckwahl zu */
       if(first || RC.lob !== lobby){ RC.lob = lobby; send(); }
     }
-    fxCheck(); iaCheck();
+    fxCheck(); iaCheck(); emoCheck();
     var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
     if(!RC.st.ended && RC.st.p){
@@ -582,7 +612,10 @@
       h += '<div class="rcact"><button type="button" class="rcrg on" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ → ' + esc(tgt) + '</b><small>Nochmals tippen = Spieler am Zug</small></button></div>';
     } else if(!me.out && !v.win && !RC.pick){
       h += '<div class="rcact"><button type="button" class="rcno" data-rcx="ctr"><b>' + App.ic('nein','cur') + ' NEIN!</b><small>Ich countere …</small></button>' +
-        '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ</b><small>Ich habe was zerstört</small></button></div>';
+        '<button type="button" class="rcrg" data-rcx="grl"><b>' + App.ic('salt','cur') + ' SALZ</b><small>Ich habe was zerstört</small></button>' +
+        '<button type="button" class="rcemo" data-rcx="emo" aria-label="Emote zeigen">' + App.ic('smile','cur') + '</button></div>';
+    } else if(me.out && !v.win){   /* Ausgeschiedene dürfen weiter mitreden */
+      h += '<div class="rcact"><button type="button" class="rcemo wide" data-rcx="emo">' + App.ic('smile','cur') + ' <b>EMOTE</b></button></div>';
     }
     return h + (me.out || v.win ? '' : '<div class="rchint">' + App.ic('burst') + ' Schaden: von deiner Kachel auf einen Gegner ziehen</div>') + '</div>';
   }
@@ -863,7 +896,7 @@
   /* ---------- Klicks ---------- */
   document.addEventListener('click', function(e){
     if(!e.target.closest) return;
-    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcsit],[data-rcup],[data-rcx],[data-rcc],[data-rd]');
+    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcsit],[data-rcup],[data-rcx],[data-rcc],[data-rd],[data-rce]');
     if(!b || b.disabled) return;
     if(b.hasAttribute('data-rcjoin')){
       var sv = saved();
@@ -876,6 +909,7 @@
     if(!RC) return;
     if(b.hasAttribute('data-rcup')){ App.sheet.close(); if(RC.st && RC.st.lobby) ask(-1, ''); return; }
     if(b.hasAttribute('data-rcsit')) return sit(+b.getAttribute('data-rcsit'));
+    if(b.hasAttribute('data-rce')) return emoSend(b.getAttribute('data-rce'));
     var x = b.getAttribute('data-rcx');
     if(x){
       if(x === 'leave') return leave(false);
@@ -889,6 +923,7 @@
       if(x === 'salt') return saltSheet();
       if(x === 'ctr') return nein();
       if(x === 'grl') return salz();
+      if(x === 'emo') return emoSheet();
       if(x === 'pickx') return pickEnd();
             if(x === 'dmg') return dmg(null, false);
       if(x === 'menu') return menu();

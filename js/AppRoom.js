@@ -49,6 +49,7 @@
     });
     return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, pb:G.pb || '', un:G.p.map(function(){ return LF.undoCount(); }), el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
       cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con, here:G.lobby ? Object.keys(RM.here) : undefined, sn:G.lobby ? G.sn : undefined, sl:G.lobby ? G.sl : undefined, wa:G.lobby ? RM.wacks : undefined, prev:G.lobby ? RM.prev : undefined,
+      em:LF.emotes(),
       ia:(G.ia || []).slice(-40).map(function(e){ return [e.f, e.t, e.k, e.id]; }),
       p:G.p.map(function(p, i){
         var d = App.deck(p.deck);
@@ -166,6 +167,7 @@
     else if(a.t === 'safe') LF.toggleSafe(i);
     else if(a.t === 'ctr'){ if(G.p[+a.to]) LF.interact(i, +a.to, 'ctr', dev + ':' + a.id); }   /* Handy i countert a.to */
     else if(a.t === 'grl'){ if(G.p[+a.to]) LF.interact(i, +a.to, 'grl', dev + ':' + a.id, !!a.all); }   /* Handy i hat a.to getroffen → a.to ist salzig */
+    else if(a.t === 'emo'){ if(R.now() - (+a.at || 0) < 15000) LF.emote(i, String(a.e), dev + ':' + a.id); }   /* zu spät angekommen (Funkloch): nicht mehr zeigen */
     else if(a.t === 'unia') LF.unInteract(dev + ':' + a.k);
     else if(a.t === 'undo') LF.undo();   /* letzte Aktion am Tisch, wie am Anzeige-Gerät */
     else if(a.t === 'pause') LF.pauseBy(G.p[i].n);
@@ -211,6 +213,7 @@
   /* Herzschlag unabhängig von Änderungen (z. B. in der Lobby, wo lange nichts passiert) */
   setInterval(function(){ if(active() && LF.G) push(); }, BEAT / 2);
   App.on('lifeTurn', function(){ if(RM) push(); });
+  App.on('emote', function(){ if(RM) push(); });
   App.on('lifeEnded', function(){ if(RM){ RM.stop = true; save(); push(); } });
   document.addEventListener('visibilitychange', function(){ if(RM && document.visibilityState === 'visible'){ push(); listen(); } });
   /* Offene Runde unter lobbies/{CODE} melden (für Banner und Push auf den anderen Handys): am Tisch und noch 10 Min.
