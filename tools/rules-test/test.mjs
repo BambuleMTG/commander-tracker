@@ -190,6 +190,16 @@ await no('Spielstand zu gross', () => withRoom(who.gast(), { 'rooms/AB23/s': { v
 await yes('Handy schreibt Aktionen', () => withRoom(who.gast(), { 'rooms/AB23/q/2': { dev: 'abc123', ts: TSV, a: '[{"id":1,"t":"life","d":-1}]' } }));
 await no('Aktionen für Sitz 9', () => withRoom(who.gast(), { 'rooms/AB23/q/9': { dev: 'abc123', ts: TSV, a: '[]' } }));
 await no('Aktionen ohne Raum', () => up(who.gast(), { 'rooms/ZZ99/q/0': { dev: 'abc123', ts: TSV, a: '[]' } }));
+const wt = (over = {}) => Object.assign({ n: 'Timo', ts: TSV, id: 1, s: 2 }, over);
+await yes('Handy wählt Platz in der Lobby', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt() }));
+await yes('Handy wählt Deck in der Lobby', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ d: '7f6f1f9e' }) }));
+await no('Deck in der Lobby zu lang', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ d: 'x'.repeat(41) }) }));
+await yes('Handy steht vom Platz auf', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ s: -1 }) }));
+await yes('Handy verlässt die Lobby', async () => { await withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt() }); return up(who.gast(), { 'rooms/AB23/w/abc123': null }); });
+await no('Platz 9 in der Lobby', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ s: 8 }) }));
+await no('Lobby-Handy ohne Name', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ n: '' }) }));
+await no('Lobby-Handy mit Zusatzfeld', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ x: 1 }) }));
+await no('Lobby-Handy mit falscher Zeit', () => withRoom(who.gast(), { 'rooms/AB23/w/abc123': wt({ ts: 5 }) }));
 await no('Erstellzeit ändern', () => withRoom(who.gast(), { 'rooms/AB23/c': Date.now() + 1000 }));
 await no('Gast löscht laufenden Raum', () => withRoom(who.gast(), { 'rooms/AB23': null }));
 await yes('Gast löscht abgelaufenen Raum (> 6 h)', async () => {

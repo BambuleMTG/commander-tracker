@@ -161,6 +161,19 @@
   App.joinGame = function(code){ join(typeof code === 'string' ? code : ''); };
   /* Raum, mit dem dieses Handy gerade in einem laufenden Spiel verbunden ist ('' nach Spielende) */
   App.joinGame.code = function(){ return RC && !RC.gone && !(RC.st && RC.st.ended) ? RC.code : ''; };
+  /* Dieses Handy zeigt noch das Ende einer Runde und am gleichen Tisch ist eine neue Lobby offen: von selbst mitkommen.
+     true = wird geprüft oder verbunden (kein Banner nötig) */
+  var FOL = {};
+  App.joinGame.follow = function(code, name){
+    if(!RC || !RC.st || !RC.st.ended || RC.code === code || FOL[code] === 'no') return false;
+    if(FOL[code]) return true;
+    var me = RC; FOL[code] = 'wait';
+    R.peek(code).then(function(r){
+      if(RC === me && r && r.s && r.s.lobby && r.s.prev === me.code){ fxHide(); vibr(40); start(code, -1, me.n || name); }
+      else FOL[code] = 'no';
+    }, function(){ delete FOL[code]; });
+    return true;
+  };
   /* Direkt als „name“ beitreten (Lobby-Banner); klappt das nicht, öffnet sich die normale Auswahl */
   App.joinGame.as = function(code, name){
     App.busy(true, 'Verbinde …');
@@ -168,6 +181,7 @@
       App.busy(false);
       var p = r && r.s && !r.s.ended && r.s.p ? r.s.p : [], i = -1;
       p.forEach(function(x, k){ if(x.n === name) i = k; });
+      if(r && r.s && !r.s.ended && r.s.lobby && App.playerExists(name)) return start(code, i, name);   /* Lobby: Platz wählt man am Tisch */
       if(i >= 0 && !(r.s.con || {})[i]) return start(code, i, name);
       join(code);
     }, function(){ App.busy(false); join(code); });
@@ -300,12 +314,14 @@
     App.busy(true, 'Suche Raum …');
     R.peek(code).then(function(r){
       App.busy(false);
-      if(!r || !r.s || r.s.ended || !r.s.p || !r.s.p.length) return App.toast('Raum nicht gefunden oder das Spiel läuft noch nicht.', true);
+      if(!r || !r.s || r.s.ended || !r.s.p || (!r.s.p.length && !r.s.lobby)) return App.toast('Raum nicht gefunden oder das Spiel läuft noch nicht.', true);
       var me = App.me ? App.me() : null;
-      App.sheet.open('<h2>Wer bist du?</h2><div class="hint">Raum ' + esc(code) + '</div>' + r.s.p.map(function(p, i){
+      var lob = r.s.lobby, list = lob ? App.D.players.map(function(p){ return {n:p.Name}; }) : r.s.p;
+      App.sheet.open('<h2>Wer bist du?</h2><div class="hint">Raum ' + esc(code) + '</div>' + list.map(function(p, i){
+        if(lob) i = -1;
         return '<button type="button" class="opt' + (p.n === me ? ' sel' : '') + '" data-rcseat="' + i + '" data-rccode="' + esc(code) +
           '" data-rcname="' + esc(p.n) + '"><span class="ot">' + esc(p.n) + '<small>' + esc(p.deck || '') +
-          ((r.s.con || {})[i] ? ' · bereits ein Handy verbunden' : '') + '</small></span></button>';
+          ((lob ? (r.s.here || []).indexOf(p.n) >= 0 : (r.s.con || {})[i]) ? (lob ? '' : ' · ') + 'bereits ein Handy verbunden' : '') + '</small></span></button>';
       }).join(''), {key:'rc-seat'});
     }, function(e){ App.busy(false); App.toast(App.err(e), true); });
   }
@@ -313,7 +329,7 @@
     App.sheet.close();
     if(RC) unsub();
     RC = {code:code, seat:seat, dev:devId(), seq:0, pend:[], st:null, v:0, recvAt:0, ts:0, busy:false, again:false,
-          sentAt:0, err:'', online:true, gone:false, wasAct:false, drag:false, hold:false, html:'', off:[], n:name || ''};
+          sentAt:0, err:'', online:true, gone:false, wasAct:false, drag:false, hold:false, html:'', off:[], n:name || '', wid:0, ws:-1};
     setSaved({code:code, seat:seat, n:name || '', on:true, ts:Date.now()});
     if(name && App.setMe && App.playerExists(name)) App.setMe(name);
     el.classList.add('on'); document.body.style.overflow = 'hidden';
@@ -328,6 +344,7 @@
   function unsub(){ if(RC) RC.off.forEach(function(f){ try { f(); } catch(e){} }); }
   function leave(forget){
     if(!RC) return;
+    if(RC.st && RC.st.lobby && !RC.gone) R.wait(RC.code, RC.dev, null).catch(function(){});   /* Lobby: sofort als weg anzeigen */
     unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
@@ -357,7 +374,19 @@
       if(RC.resumed && RC.st.ended && !RC.v && R.now() - RC.ts > 600000){ hideToast(); return leave(true); }
       RC.v = r.v; RC.recvAt = Date.now();
     }
-    if(RC.st.p && RC.st.p[RC.seat]) RC.n = RC.st.p[RC.seat].n;
+    var lobby = !!RC.st.lobby, first = RC.lob === undefined;
+    if(RC.st.p && !RC.st.ended){
+      /* Platz über den Namen bestimmen: in der Lobby kann er jederzeit wechseln */
+      if(!RC.n && RC.st.p[RC.seat]) RC.n = RC.st.p[RC.seat].n;
+      var seat = -1; RC.st.p.forEach(function(p, i){ if(p.n === RC.n) seat = i; });
+      if(seat !== RC.seat){
+        if(lobby && seat >= 0 && !first) vibr(40);
+        RC.seat = seat;
+        var sv = saved(); if(sv && sv.code === RC.code){ sv.seat = seat; setSaved(sv); }
+      }
+      if(RC.lob && !lobby && /^e(pick|new)$/.test(App.sheet.key() || '')) App.sheet.close();   /* Spiel startet: Deckwahl zu */
+      if(first || RC.lob !== lobby){ RC.lob = lobby; send(); }
+    }
     fxCheck(); iaCheck();
     var ack = ((RC.st.acks || {})[RC.seat] || {})[RC.dev] || 0;
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
@@ -370,11 +399,11 @@
   }
   /* Offene Aktionen schreiben (ersetzt die Liste dieses Sitzes). Offline wartet Firebase und schreibt beim Wiederverbinden. */
   function send(){
-    if(!RC || RC.gone || (RC.st && RC.st.ended)) return;
+    if(!RC || RC.gone || !RC.st || RC.st.ended || (!RC.st.lobby && RC.seat < 0)) return;
     if(RC.busy){ RC.again = true; return; }
     RC.busy = true; RC.again = false; RC.sentAt = Date.now();
     var me = RC;
-    R.send(RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200))).then(function(){
+    (RC.st.lobby ? R.wait(RC.code, RC.dev, {n:RC.n, id:RC.wid, s:RC.ws, d:RC.wd}) : R.send(RC.code, RC.seat, RC.dev, JSON.stringify(RC.pend.slice(0, 200)))).then(function(){
       if(RC !== me) return;
       RC.busy = false; RC.err = '';
       if(RC.again) send(); else paint();
@@ -385,6 +414,19 @@
     });
   }
   function kick(){ send(); }
+  /* Lobby: freien Platz nehmen; eigener Platz = Deck wählen oder aufstehen */
+  function sit(i){
+    if(!RC || !RC.st || !RC.st.lobby) return;
+    if(i >= 0 && i === (RC.st.sl || [])[RC.seat]) return deckPick();
+    ask(i, '');
+  }
+  function ask(i, d){ RC.ws = i; RC.wd = d; RC.wid++; vibr(15); send(); paint(); }
+  function deckPick(){
+    App.entry.deckFor(RC.st.p.map(function(p){ return {p:p.n, d:p.did || ''}; }), RC.n, function(d){
+      var i = RC && RC.st && RC.st.lobby ? (RC.st.sl || [])[RC.seat] : -1;
+      if(i >= 0 && d) ask(i, d);
+    }, '<button type="button" class="opt" data-rcup="1">' + App.ic('undo') + ' Vom Platz aufstehen</button>');
+  }
   /* Jede Sekunde: Uhr und Status auffrischen, alle 5 s Herzschlag ("verbunden" auf dem Anzeige-Gerät) */
   function beat(){
     if(!RC) return;
@@ -447,18 +489,26 @@
       '<p class="mut">Das Ergebnis wird am Anzeige-Gerät gespeichert.</p>' +
       '<button type="button" class="btn" data-rcx="forget">Schliessen</button></div></div>';
   }
-  /* Lobby: verbunden, warten auf den Start; danach kurz das Auswürfeln */
+  /* Lobby: Tisch mit Platzwahl; danach kurz das Auswürfeln */
   function wait(v){
-    var con = v.con || {};
-    return '<div class="rcmsg"><div class="card rcwait">' +
-      (v.rolling ? '<div class="rcdice">' + App.ic('dice') + '</div><h2>Startspieler wird ausgewürfelt …</h2><p class="mut">Schau aufs Anzeige-Handy.</p>'
-        : '<div class="rcok">✓</div><h2>Verbunden als ' + esc(v.p[RC.seat].n) + '</h2><p class="mut">Raum ' + esc(RC.code) + ' · Warte, bis das Spiel startet …</p>' +
-          '<div class="lbseats">' + v.p.map(function(p, j){
-            var on = j === RC.seat || con[j];
-            return '<div class="lbs' + (on ? ' on' : '') + '">' + App.avatar(p.n, 'sm') + '<span class="n">' + esc(p.n) + '</span><b>' + (on ? App.ic('phone','cur') + ' bereit' : 'wartet …') + '</b></div>';
-          }).join('') + '</div>' +
-          '<button type="button" class="btn sec" data-rcx="leave" style="width:100%;margin-top:12px">Verlassen</button>') +
-      '</div></div>';
+    if(v.rolling) return '<div class="rcmsg"><div class="card rcwait"><div class="rcdice">' + App.ic('dice') + '</div><h2>Startspieler wird ausgewürfelt …</h2><p class="mut">Schau aufs Anzeige-Handy.</p></div></div>';
+    var here = v.here || [], sl = v.sl || [], mine = RC.seat >= 0 ? sl[RC.seat] : -1, at = {};
+    sl.forEach(function(k, i){ at[k] = i; });
+    var open = RC.wid > ((v.wa || {})[RC.dev] || 0) && !RC.wd ? RC.ws : -1;   /* gewünschter Platz, noch nicht bestätigt */
+    var idle = here.filter(function(n){ return n !== RC.n && !v.p.some(function(p){ return p.n === n; }); });
+    return '<div class="rclob"><div class="rclh">' + App.avatar(RC.n, 'sm') + '<div><b>' + esc(RC.n) + '</b><small>Raum ' + esc(RC.code) + '</small></div>' +
+      '<button type="button" class="btn sec" data-rcx="leave">Verlassen</button></div>' +
+      '<h2>' + (mine >= 0 ? 'Du sitzt auf Platz ' + (mine + 1) : 'Wo sitzt du?') + '</h2>' +
+      '<p class="mut">' + (RC.err || !RC.online ? 'Keine Verbindung …' : lag() > STALE ? 'Das Anzeige-Gerät antwortet nicht.' : mine >= 0 ? 'Tippe deinen Platz an, um das Deck zu ändern, oder einen freien zum Wechseln.' : 'Tippe einen freien Platz an.') + '</p>' +
+      App.board(v.sn || 4, 'big', {plain:true, cell:function(k, c, pos){
+        var i = at[k], p = v.p[i];
+        if(!p) return '<button type="button" class="tt free' + c + (open === k ? ' want' : '') + '" data-rcsit="' + k + '" style="' + pos + '"><span><b>' + (k + 1) + '</b>' + (open === k ? 'Moment …' : 'Hier sitzen') + '</span></button>';
+        return '<button type="button" class="tt' + c + (i === RC.seat ? ' mine' : '') + '" data-rcsit="' + k + '"' + (i === RC.seat ? '' : ' disabled') + ' style="' + pos + ';--pc:' + App.pcolor(p.n) + '">' +
+          (p.art ? '<i class="tart" style="' + (p.art2 ? '' : 'background-image:url(\'' + esc(p.art).replace(/'/g, '%27') + '\')') + '">' + (p.art2 ? App.ppImgs(p.art, p.art2) : '') + '</i>' : '') +
+          '<i class="tn">' + (k + 1) + '</i><span class="tx"><b>' + esc(p.n) + '</b><small>' + (p.deck ? esc(p.deck) : i === RC.seat ? 'Deck wählen …' : '') + '</small></span></button>';
+      }}) +
+      (mine >= 0 ? '<button type="button" class="btn rclobd" data-rcsit="' + mine + '">' + App.ic('cards', 'cur') + ' Deck ändern</button>' : '') +
+      (idle.length ? '<p class="mut">Noch ohne Platz: ' + idle.map(esc).join(', ') + '</p>' : '') + '</div>';
   }
   function chip(label, a, hot){
     return '<span class="rck' + (hot ? ' hot' : '') + '"><button type="button" class="h m" data-rcc="' + a + '|-1" aria-label="verringern">−</button>' +
@@ -467,10 +517,11 @@
   function html(){
     if(RC.gone) return msg('Raum nicht mehr vorhanden', 'Das Anzeige-Gerät hat die Verbindung beendet oder der Raum ist abgelaufen.');
     if(!RC.st) return msg('Verbinde …', '');
-    if(RC.st.ended) return ended(RC.st.fin);
+    if(RC.st.ended) return RC.st.lob ? msg('Lobby geschlossen', 'Das Anzeige-Gerät hat die Lobby verlassen.') : ended(RC.st.fin);
     var v = view(), me = v.p[RC.seat];
-    if(!me) return msg('Dieser Platz existiert nicht mehr.', '');
-    if(v.lobby || v.rolling) return wait(v);
+    if(v.lobby) return wait(v);
+    if(!me) return msg('Ohne dich gestartet', 'Für dich war kein Platz gewählt, als das Spiel begann.');
+    if(v.rolling) return wait(v);
     var nx = nextAlive(v), act = v.act === RC.seat && !v.win && !me.out && !v.paused;
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
     var stt = RC.err || !RC.online ? ['warn', App.ic('warn','cur') + ' Verbindung'] : lag() > STALE ? ['warn', App.ic('warn','cur') + ' Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', App.ic('hourglass')] : ['ok', '●'];
@@ -819,7 +870,7 @@
   /* ---------- Klicks ---------- */
   document.addEventListener('click', function(e){
     if(!e.target.closest) return;
-    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcx],[data-rcc],[data-rd]');
+    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcsit],[data-rcup],[data-rcx],[data-rcc],[data-rd]');
     if(!b || b.disabled) return;
     if(b.hasAttribute('data-rcjoin')){
       var sv = saved();
@@ -830,6 +881,8 @@
     if(b.getAttribute('data-rc') === 'scan') return scan();
     if(b.hasAttribute('data-rcseat')) return start(b.getAttribute('data-rccode'), +b.getAttribute('data-rcseat'), b.getAttribute('data-rcname'));
     if(!RC) return;
+    if(b.hasAttribute('data-rcup')){ App.sheet.close(); if(RC.st && RC.st.lobby) ask(-1, ''); return; }
+    if(b.hasAttribute('data-rcsit')) return sit(+b.getAttribute('data-rcsit'));
     var x = b.getAttribute('data-rcx');
     if(x){
       if(x === 'leave') return leave(false);

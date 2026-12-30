@@ -157,3 +157,11 @@
   .rcrg.on{background:#ff8a3d;color:#111;animation:rcpulse 1.2s ease-in-out infinite} .rcrg.on small{opacity:.8}
   @keyframes rcpulse{50%{box-shadow:0 0 26px rgba(255,138,61,.7)}}
   @media (prefers-reduced-motion:reduce){ .rcrg.on,.rcno.on{animation:none} }
+  /* Lobby am Handy: Platz wählen */
+  .rclob{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));color:var(--txt)}
+  .rclob h2{margin:18px 0 4px;font-size:26px} .rclob p{margin:0 0 14px;font-size:14px} .rclob .tgrid + p{margin:12px 0 0;text-align:center}
+  .rclob .tt{font-family:inherit} .rclob .tt.free{cursor:pointer} .rclob .tt:disabled{opacity:1;cursor:default}
+  .rclob .tgrid.big .tmid .tx{left:10px;right:8px}
+  .rclobd{width:100%;min-height:52px;margin-top:12px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:9px}
+  .rclob .tgrid.big{height:clamp(260px,calc(100dvh - 300px),560px)}
+  .rclh{display:flex;align-items:center;gap:10px} .rclh > div{flex:1;min-width:0} .rclh b{display:block;font:700 19px/1.1 var(--fd),sans-serif} .rclh small{color:var(--mut)}

@@ -27,14 +27,21 @@
   .pfav{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line2)}
   .f.fw{background:var(--acc);color:var(--on)}
   #mnav{background:color-mix(in srgb,var(--bg) 90%,transparent);border-top:1px solid var(--line)}
-  #mnav button.on{color:var(--acc);position:relative}
-  #mnav button.on::before{content:'';position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
-  #mnav button span{filter:grayscale(1)} #mnav button.on span{filter:none}
+  /* Kein eckiges Antipp-Rechteck: beim Tippen leuchtet nur das Symbol auf und klingt aus */
+  #mnav button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;outline:none}
+  #mnav button.on{color:var(--acc)}
+  #mnav button span{filter:none}
+  #mnav button.on span{filter:drop-shadow(0 0 5px rgba(0,224,255,.45))}
+  #mnav button:focus-visible span{opacity:1;color:var(--acc)}
+  #mnav button.glow span{animation:navglow .75s ease-out} #mnav .navmain.glow span{animation:playglow .9s ease-out}
+  @keyframes navglow{0%,15%{opacity:1;color:var(--acc);filter:drop-shadow(0 0 4px rgba(0,224,255,.95)) drop-shadow(0 0 10px rgba(0,224,255,.6))}}
+  @keyframes playglow{0%,18%{box-shadow:0 0 16px 4px rgba(0,224,255,.95),0 0 50px 16px rgba(0,224,255,.6)}}
   /* Spielen = grosser Knopf in der Mitte */
   #mnav .navmain{flex:1.25;color:var(--acc);font-weight:600}
-  #mnav .navmain span{width:60px;height:60px;margin:-34px auto 0;border-radius:50%;background:var(--acc);color:var(--on);align-items:center;justify-content:center;filter:none;opacity:1;
-    border:5px solid var(--bg);box-shadow:0 0 22px rgba(0,224,255,.4)}
-  #mnav .navmain svg{width:28px;height:28px;margin-left:3px} #mnav .navmain.on::before{display:none}
+  #mnav .navmain span,#mnav .navmain.on span{width:60px;height:60px;margin:-34px auto 0;border-radius:50%;background:var(--acc);color:var(--on);align-items:center;justify-content:center;filter:none;opacity:1;
+    border:5px solid var(--bg);box-shadow:0 0 18px rgba(0,224,255,.35)}
+  #mnav .navmain:focus-visible span{color:var(--on)}
+  #mnav .navmain svg{width:28px;height:28px;margin-left:3px}
   /* Profilbild oben rechts und sein Menü */
   .mebtn{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:var(--txt);cursor:pointer}
   .mebtn .n{font:700 17px var(--fd),sans-serif;letter-spacing:.02em} .mebtn .a{position:relative;display:block}

@@ -143,11 +143,11 @@
       LASTP = p;
       if(!ok) h += '<div class="hint">' + hint() + '</div>';
       else if(on()){
-        h += '<div class="pshon">' + App.ic('bell', 'cur') + '<div><b>An für ' + esc(ST.n) + '</b><small>Du bekommst eine Nachricht, sobald eine Lobby mit dir erstellt wird, auch wenn die App zu ist.</small></div></div>' +
+        h += '<div class="pshon">' + App.ic('bell', 'cur') + '<div><b>An für ' + esc(ST.n) + '</b><small>Du bekommst eine Nachricht, sobald jemand eine Lobby öffnet, auch wenn die App zu ist.</small></div></div>' +
           '<button type="button" class="opt" data-psh="off" style="color:var(--bad)">' + App.ic('belloff', 'cur') + ' Ausschalten</button>';
       } else {
         h += '<div class="pshoff">' + App.ic('belloff', 'cur') + '<b>' + (blocked ? 'Auf diesem Gerät blockiert' : 'Auf diesem Gerät aus') + '</b></div>' +
-          '<div class="hint">Erstellt jemand eine Lobby mit dir, kommt eine Nachricht aufs Handy, auch wenn die App zu ist.</div>';
+          '<div class="hint">Öffnet jemand eine Lobby, kommt eine Nachricht aufs Handy, auch wenn die App zu ist.</div>';
         /* Mit Hinweis: Namensliste einklappen, damit Schritte und Knopf ohne Scrollen näher sind */
         if(SEL && (blocked || MSG)) h += '<div class="pshme">' + App.avatar(SEL) + '<b>' + esc(SEL) + '</b><button type="button" class="pshnever" data-psh="who">Ändern</button></div>';
         else h += '<div class="pshq">Wer bist du?</div>' + (ps.length ? '<div class="pshnames">' + ps.map(function(n){

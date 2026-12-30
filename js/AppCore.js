@@ -177,7 +177,10 @@ App.layers = (function(){
       var d = (e && e.state && e.state.d) || 0;
       if(skip > 0){ skip--; return; }
       at = d;
-      while(L.length > d){ var x = L.pop(); try { x.close(); } catch(er){} }
+      /* erst alle herausnehmen, dann schliessen: eine Ebene darf sich dabei neu anlegen (Rückfrage „Lobby schliessen?“) */
+      var gone = [];
+      while(L.length > d) gone.push(L.pop());
+      gone.forEach(function(x){ try { x.close(); } catch(er){} });
     });
   }
   return {

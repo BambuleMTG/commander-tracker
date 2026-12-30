@@ -110,6 +110,12 @@
     return App.isAdmin ? {ic:'unlock', label:'Admin abmelden', sub:'Du bist als Admin angemeldet', run:function(){ App.logout(); }}
       : {ic:'lock', label:'Admin', sub:'Mit Google anmelden', run:function(){ App.login(); }};
   });
+  /* Antippen der unteren Leiste: das Symbol leuchtet kurz auf (Stile in AppTheme.css) */
+  document.addEventListener('pointerdown', function(e){
+    var b = e.target.closest && e.target.closest('#mnav button'); if(!b) return;
+    b.classList.remove('glow'); void b.offsetWidth; b.classList.add('glow');
+  });
+  document.addEventListener('animationend', function(e){ var b = e.target.closest && e.target.closest('#mnav button.glow'); if(b) b.classList.remove('glow'); });
   function adminUI(){
     paintMe();
   }

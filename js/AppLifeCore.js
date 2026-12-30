@@ -34,7 +34,7 @@
   LF.saveOpt = function(){ store.setJson('ct_lopt', LF.opt); };
   (function(){
     var g = store.json('ct_life', null);
-    LF.G = (g && Array.isArray(g.p) && g.p.length) ? g : null;
+    LF.G = (g && Array.isArray(g.p) && (g.p.length || g.lobby)) ? g : null;
     var o = store.json('ct_lopt', null);
     if(o) Object.assign(LF.opt, o);
     gx();
@@ -47,17 +47,24 @@
     var now = Date.now();
     LF.G = {start:o.life, cmdLife:o.cmdLife !== false, round:1, act:0, first:0, t0:now, tt:now,
       elim:[], win:null, mon:null, ini:null, off:keep.off, ccw:keep.ccw, rev:false, pauseAt:null, pauseAuto:false, turns:[], dmg:[], ia:[],
-      p:seats.map(function(s){
-        return {n:s.p, deck:s.d || '', life:o.life, poi:0, tax:0, en:0, exp:0, rad:0, cmd:{}, vis:{}, out:null, why:''};
-      })};
+      p:seats.map(function(s){ return newPlayer(s, o.life); })};
     if(lobby){ LF.G.lobby = true; LF.G.pauseAt = now; }
     UNDO = []; SNAP = {k:'', t:0}; LF.LD = {};
     LF.save();
   };
+  function newPlayer(s, life){ return {n:s.p, deck:s.d || '', life:life, poi:0, tax:0, en:0, exp:0, rad:0, cmd:{}, vis:{}, out:null, why:''}; }
+  /* Lobby: Plätze nachführen. tab = Platz → {p, d} oder null (frei); sl = Platz je Spieler, sn = Anzahl Plätze */
+  LF.lobbySet = function(tab){
+    var G = LF.G, o = LF.opt; if(!G || !G.lobby) return;
+    G.sl = []; G.sn = tab.length; G.p = [];
+    tab.forEach(function(s, i){ if(s){ G.sl.push(i); G.p.push(newPlayer(s, o.life)); } });
+    G.start = o.life; G.cmdLife = o.cmdLife !== false; G.off = 0; G.ccw = false;
+    LF.save(); changed(true);
+  };
   LF.begin = function(){
     var G = LF.G; if(!G) return;
     var now = Date.now();
-    G.lobby = false; G.pauseAt = null; G.pauseAuto = false; G.t0 = G.tt = now;
+    G.lobby = false; delete G.sl; delete G.sn; G.pauseAt = null; G.pauseAuto = false; G.t0 = G.tt = now;
     LF.save(); changed();
   };
   /* Startspieler setzen (nach dem Auswürfeln) */

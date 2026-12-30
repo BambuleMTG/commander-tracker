@@ -13,7 +13,7 @@
   el.id = 'lobban'; el.setAttribute('role', 'status');
   document.body.appendChild(el);
 
-  function key(code, l){ return code + ':' + (l.c || 0); }
+  function key(code){ return code; }   /* pro Raum: weggeklickt bleibt weggeklickt, auch wenn das Spiel startet */
   function gone(){ return App.store.json('ct_lobx', {}) || {}; }
   function dismiss(k){
     var g = gone(), now = Date.now();
@@ -45,15 +45,15 @@
   }
 
   function render(){
-    var b = pick(), k = b ? key(b.code, b.l) : '', sig = b ? k + ':' + (b.me || '') : '';   /* neu zeichnen, wenn sich der eigene Name ändert */
+    var b = pick();
+    if(b && b.me && App.joinGame.follow(b.code, b.me)) return;   /* Endbildschirm der letzten Runde: automatisch mit an den Tisch */
+    var k = b ? key(b.code, b.l) : '', sig = b ? k + ':' + (b.me || '') : '';   /* neu zeichnen, wenn sich der eigene Name ändert */
     if(sig === SHOWN) return;
     SHOWN = sig;
     if(!b){ el.classList.remove('on'); return; }
     /* Kein Ersteller im Text: oft ist das Anzeige-Gerät ein gemeinsames Tablet, dessen Name nichts bedeutet */
-    var others = b.names.filter(function(n){ return n !== b.me; });
     el.innerHTML = '<span class="lbi">' + App.ic('join', 'cur') + '</span>' +
-      '<div class="lbt"><b>' + (b.me ? 'Lobby offen – du bist dabei' : 'Lobby offen') + '</b>' +
-      '<small>' + (others.length ? 'Mit ' + others.map(esc).join(', ') + ' · ' : '') + 'Raum ' + esc(b.code) + '</small></div>' +
+      '<div class="lbt"><b>Lobby offen</b><small>Raum ' + esc(b.code) + ' · Komm an den Tisch</small></div>' +
       '<button type="button" class="btn lbgo" data-lob="go">Beitreten</button>' +
       '<button type="button" class="lbx" data-lob="x" aria-label="Ausblenden">✕</button>';
     el.dataset.code = b.code; el.dataset.key = k; el.dataset.me = b.me || '';

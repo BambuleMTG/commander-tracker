@@ -524,6 +524,7 @@
      rooms/{CODE}/c         Erstellzeit (Serverzeit, ms)
      rooms/{CODE}/s         {v, j, ts}  Spielstand vom Anzeige-Gerät; j = JSON-Text, ts = letzter Herzschlag
      rooms/{CODE}/q/{Sitz}  {dev, ts, a} Aktionen eines Handys; a = JSON-Text der offenen Aktionen
+     rooms/{CODE}/w/{Gerät} {n, ts, id, s, d?} Handy in der Lobby: Name, Herzschlag, laufende Nummer, gewünschter Platz (-1 = aufstehen), d = Deckwahl
      Als JSON-Text gespeichert, weil Commander-Namen (Schlüssel in cmd) Zeichen wie "." enthalten können. */
   var ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOM_TTL = 6 * 3600000;
   var INFO = false, OFF = 0, ONL = {known:false, on:false, f:[]};
@@ -584,6 +585,15 @@
     },
     send:function(code, seat, dev, json){
       return rref(code, 'q/' + seat).set({dev:dev, ts:TS(), a:json}).catch(function(e){ throw nice(e); });
+    },
+    watchWait:function(code, cb){
+      var r = rref(code, 'w'), f = r.on('value', function(x){ cb(x.val() || {}); });
+      return function(){ r.off('value', f); };
+    },
+    /* o = {n, id, s, d?} oder null (Lobby verlassen) */
+    wait:function(code, dev, o){
+      var r = rref(code, 'w/' + dev);
+      return (o ? r.set(Object.assign({n:o.n, ts:TS(), id:o.id, s:o.s}, o.d ? {d:o.d} : {})) : r.remove()).catch(function(e){ throw nice(e); });
     },
     /* Offene Lobbys: lobbies/{CODE} = {c, p:"Name|Name", h:Ersteller}; o = null entfernt den Eintrag */
     lobby:function(code, o){

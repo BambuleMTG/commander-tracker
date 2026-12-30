@@ -3,15 +3,15 @@
   var LF = App.LF, H = LF.hooks, R = App.rooms;
   var BEAT = 8000, STALE = 15000;
   var RM = null, CREATING = false;
-  var PUSH = {busy:false, again:false, sent:0, sig:''}, LIS = {code:'', off:null, q:{}};
+  var PUSH = {busy:false, again:false, sent:0, sig:''}, LIS = {code:'', off:null, q:{}, w:{}};
 
   function names(){ return LF.G ? LF.G.p.map(function(p){ return p.n; }).join('|') : ''; }
   function save(){
-    App.store.setJson('ct_room', RM ? {code:RM.code, url:RM.url, acks:RM.acks, v:RM.v, stop:!!RM.stop, names:RM.names, open:!!RM.open} : null);
+    App.store.setJson('ct_room', RM ? {code:RM.code, url:RM.url, acks:RM.acks, v:RM.v, stop:!!RM.stop, names:RM.names, open:!!RM.open, told:!!RM.told, wacks:RM.wacks, prev:RM.prev || ''} : null);
   }
   (function(){
     var o = App.store.json('ct_room', null);
-    if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', open:!!o.open, con:{}};
+    if(o && o.code) RM = {code:o.code, url:o.url || '', acks:o.acks || {}, v:o.v || 0, stop:!!o.stop, names:o.names || '', open:!!o.open, told:!!o.told, wacks:o.wacks || {}, prev:o.prev || '', con:{}, here:{}};
   })();
   function active(){ return !!RM && !RM.stop; }
   /* Raum anlegen (falls nötig); für den Tisch im Tab „Spielen“, den Spielstart und das Menü */
@@ -21,7 +21,8 @@
     CREATING = true;
     R.create().then(function(r){
       CREATING = false;
-      RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), open:true, con:{}};
+      RM = {code:r.code, url:r.url || '', acks:{}, v:0, stop:false, names:names(), open:true, told:false, wacks:{}, con:{}, here:{}, prev:App.store.get('ct_lastroom') || ''};
+      App.store.set('ct_lastroom', r.code);   /* Handys der letzten Runde erkennen so den neuen Raum am gleichen Tisch */
       PUSH.sig = '';
       save(); push(); listen();
       App.emit('roomCon');
@@ -31,6 +32,8 @@
   function stopRoom(){ if(RM){ RM.stop = true; save(); push(); App.emit('roomCon'); } }
   App.room = {active:active, con:function(i){ return !!(active() && RM.con[i]); }, ensure:ensure, stop:stopRoom,
     creating:function(){ return CREATING; },
+    /* Lobby: Namen aller verbundenen Handys, mit oder ohne Platz */
+    here:function(n){ return active() ? (n === undefined ? Object.keys(RM.here) : !!RM.here[n]) : (n === undefined ? [] : false); },
     code:function(){ return active() ? RM.code : ''; },
     link:function(){ return active() && RM.url ? RM.url + '?join=' + RM.code : ''; }};
   App.qrUrl = function(text, px){
@@ -45,11 +48,11 @@
       Object.keys(RM.acks[i]).forEach(function(d){ acks[i][d] = RM.acks[i][d].s; });
     });
     return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, pb:G.pb || '', un:G.p.map(function(){ return LF.undoCount(); }), el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
-      cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con,
+      cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con, here:G.lobby ? Object.keys(RM.here) : undefined, sn:G.lobby ? G.sn : undefined, sl:G.lobby ? G.sl : undefined, wa:G.lobby ? RM.wacks : undefined, prev:G.lobby ? RM.prev : undefined,
       ia:(G.ia || []).slice(-40).map(function(e){ return [e.f, e.t, e.k, e.id]; }),
       p:G.p.map(function(p, i){
         var d = App.deck(p.deck);
-        return {n:p.n, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', art2:(d && App.cmdParts(d.Commander)[1]) ? App.artUrl(App.cmdParts(d.Commander)[1]) : '', life:p.life,
+        return {n:p.n, did:G.lobby ? p.deck : undefined, deck:d ? d.Name : '', art:(d && d.Commander) ? App.artUrl(d.Commander) : '', art2:(d && App.cmdParts(d.Commander)[1]) ? App.artUrl(App.cmdParts(d.Commander)[1]) : '', life:p.life,
           poi:p.poi || 0, tax:p.tax || 0, en:p.en || 0, exp:p.exp || 0, rad:p.rad || 0, cmd:p.cmd || {},
           out:p.out || null, why:p.why || '', k:p.killer || '', safe:!!p.safe, src:LF.sources(i)};
       })};
@@ -62,11 +65,12 @@
     if(APPLYING) return;
     if(!RM) return;
     if(PUSH.busy){ PUSH.again = true; return; }
-    if(!RM.names && LF.G) RM.names = names();
+    if(LF.G && (!RM.names || LF.G.lobby)) RM.names = names();   /* in der Lobby darf sich die Runde ändern */
     var end = !LF.G || RM.stop || names() !== RM.names, payload = null, beat = false, v = 0;
-    if(end){ v = RM.v + 1; payload = JSON.stringify({v:v, ended:true, p:[], fin:RM.fin || null}); }
+    if(end){ v = RM.v + 1; payload = JSON.stringify({v:v, ended:true, p:[], fin:RM.fin || null, lob:!!RM.lob}); }
     else {
       var w = view(), s = sig(w);
+      RM.lob = !!LF.G.lobby;
       /* letzter Stand mit Sieger merken: geht beim Beenden als Ergebnis an die Handys */
       RM.fin = LF.G.win ? {w:LF.G.p[LF.G.win.i].n, o:LF.order().map(function(i){ return LF.G.p[i].n; })} : null;
       if(s !== PUSH.sig){ RM.v++; w.v = v = RM.v; PUSH.sig = s; payload = JSON.stringify(w); save(); }
@@ -104,12 +108,11 @@
     var want = active() && LF.G ? RM.code : '';
     if(want === LIS.code) return;
     if(LIS.off){ LIS.off(); LIS.off = null; }
-    LIS.code = want; LIS.q = {};
-    if(want) LIS.off = R.watchQueue(want, function(q){
-      if(LIS.code !== want) return;
-      LIS.q = q || {};
-      if(process()) push();
-    });
+    LIS.code = want; LIS.q = {}; LIS.w = {};
+    if(!want) return;
+    var o1 = R.watchQueue(want, function(q){ if(LIS.code !== want) return; LIS.q = q || {}; if(process()) push(); });
+    var o2 = R.watchWait(want, function(w){ if(LIS.code !== want) return; LIS.w = w || {}; if(process()) push(); });
+    LIS.off = function(){ o1(); o2(); };
   }
 
   /* Neue Aktionen genau einmal anwenden (Quittung pro Sitz und Gerät), verbundene Handys bestimmen */
@@ -117,6 +120,14 @@
     if(!RM || !LF.G) return false;
     var applied = false, con = {}, now = R.now(), q = LIS.q || {};
     APPLYING = true;
+    /* Handys in der Lobby: wer ist da, wer möchte auf welchen Platz (AppEntry setzt um) */
+    var here = {}, w = LIS.w || {};
+    Object.keys(w).forEach(function(d){
+      var o = w[d], n = String((o && o.n) || ''); if(!n || !(now - (Number(o.ts) || 0) < STALE)) return;
+      here[n] = true;
+      if(LF.G.lobby && o.id > (RM.wacks[d] || 0)){ RM.wacks[d] = o.id; applied = true; App.emit('roomSeat', n, Math.round(+o.s), String(o.d || '')); }
+    });
+    LF.G.p.forEach(function(p, i){ if(here[p.n]) con[i] = true; });
     Object.keys(q).forEach(function(k){
       var i = +k, o = q[k], list = [];
       if(!o || !LF.G || !LF.G.p[i]) return;
@@ -134,8 +145,8 @@
       if(ks.length > 3){ ks.sort(function(x, y){ return ak[x].t - ak[y].t; }); delete ak[ks[0]]; }
     });
     APPLYING = false;
-    var changed = JSON.stringify(con) !== JSON.stringify(RM.con);
-    RM.con = con;
+    var changed = JSON.stringify(con) !== JSON.stringify(RM.con) || Object.keys(here).sort().join('|') !== Object.keys(RM.here).sort().join('|');
+    RM.con = con; RM.here = here;
     if(applied) save();
     if(changed){
       App.emit('roomCon');
@@ -213,14 +224,22 @@
     RM.open = false; save();
     return false;
   }
-  var LOB = '';
+  var LOB = '', LOBP = '', LT = null;
   function lobbySync(){
-    var want = inviting() ? RM.code : '';
-    if(want === LOB) return;
-    if(LOB) R.lobby(LOB, null);
-    LOB = want;
-    /* danach Push-Nachrichten an die eingeladenen Spieler (der Helfer sendet pro Lobby nur einmal) */
-    if(want) R.lobby(want, {p:names(), h:(App.me && App.me()) || ''}).then(function(){ if(LOB === want && App.push) App.push.lobby(want); });
+    var want = inviting() ? RM.code : '', lob = !!(want && LF.G.lobby);
+    if(lob && !App.dataReady) return;
+    /* Lobby: alle sind eingeladen und wählen ihren Platz selbst; nach dem Start nur noch die Mitspieler */
+    var p = !want ? '' : lob ? App.D.players.map(function(x){ return x.Name; }).join('|') : names();
+    if(want === LOB && p === LOBP) return;
+    if(LOB && LOB !== want) R.lobby(LOB, null);
+    LOB = want; LOBP = p; clearTimeout(LT);
+    if(!want || !p) return;
+    /* Push-Nachricht einmal pro Raum; in der Lobby erst nach 4 s, damit ein Fehltipp niemanden stört */
+    R.lobby(want, {p:p.slice(0, 400), h:(App.me && App.me()) || ''}).then(function(){
+      if(LOB !== want || LOBP !== p || !RM || RM.told) return;
+      clearTimeout(LT);
+      LT = setTimeout(function(){ if(LOB === want && RM && !RM.told && App.push){ RM.told = true; save(); App.push.lobby(want); } }, lob ? 4000 : 0);
+    });
   }
   /* Jede Sekunde: Herzschlag, Abo prüfen, "verbunden"-Anzeige aktualisieren */
   setInterval(function(){ if(RM){ push(); listen(); if(process()) push(); } else listen(); lobbySync(); }, 1000);

@@ -207,6 +207,17 @@
             "$other": { ".validate": false }
           }
         },
+        "w": {
+          "$dev": {
+            ".validate": "$dev.matches(/^[a-z0-9]{1,24}$/) && newData.hasChildren(['n', 'ts', 'id', 's'])",
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+            "ts": { ".validate": "newData.val() === now" },
+            "id": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "s": { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 7" },
+            "d": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+            "$other": { ".validate": false }
+          }
+        },
         "$other": { ".validate": false }
       }
     },

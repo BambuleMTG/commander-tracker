@@ -54,8 +54,10 @@ self.addEventListener('push', function(e){
   var d = j.data || j || {}, n = j.notification || {};
   var title = d.title || n.title || 'Commander Tracker', code = /^[A-Z2-9]{4}$/.test(d.code || '') ? d.code : '';
   var key = d.t === 'wrapped' && /^\d{4}-[12]$/.test(d.key || '') ? d.key : '';   /* Halbjahres-Rückblick */
+  var body = d.body || n.body || '';
+  if(d.t === 'lobby' && code){ title = 'Lobby offen'; body = 'Raum ' + code + ' · Tippen und an den Tisch setzen.'; }
   e.waitUntil(self.registration.showNotification(title, {
-    body:d.body || n.body || '', tag:d.tag || 'ct', renotify:true,
+    body:body, tag:d.tag || 'ct', renotify:true,
     icon:'icons/icon-192.png?v=2', badge:'icons/favicon-32.png?v=2',
     vibrate:[80, 60, 80], data:{code:code, key:key}
   }));
