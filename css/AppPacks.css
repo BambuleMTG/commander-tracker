@@ -98,6 +98,7 @@
 .pkcap b{display:block;font:700 18px/1.1 var(--fd),sans-serif} .pkcap small{display:block;margin:4px 0 10px;font-size:13px;color:var(--mut)} .pkcap small.neu{color:var(--ok)}
 .pkcap button{min-height:44px;width:100%;max-width:150px;border:1px solid #00e0ff66;border-radius:10px;background:#00e0ff1f;color:var(--txt);font:700 16px var(--fd),sans-serif;cursor:pointer} .pkcap button:disabled{opacity:.6}
 @media(max-height:519px){.pkstage{right:220px} .pkrays{left:calc(50% - 110px)} .pkfoot,.pkmsg{left:auto;right:12px;width:200px} .pkfoot{bottom:50%;transform:translateY(60%)} .pkfoot .btn{min-width:0;width:100%} .pkmsg{bottom:calc(50% + 50px)} .pkp.pkbig,.pkcd,.pkhalo{top:50%} .pkcap{top:calc(50% + var(--ch)*.5 + 14px)}}
+@media(min-height:520px) and (max-height:600px){.pkmsg{bottom:calc(120px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.pfsvg *,#pko,#pko *,#pko *:before,#pko *:after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important} .pkhand{display:none!important}}
 
 /* ---------- Emotes in der Sammlung, Gratis-Emote ---------- */

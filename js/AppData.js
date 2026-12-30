@@ -83,9 +83,9 @@
     playerList(R.players).forEach(function(p){ d.packs[p.Name] = packsFront(R.packs[p.k]); if(R.frames[p.k]) d.frames[p.Name] = str(R.frames[p.k]); if(R.bonus[p.k]) d.bonus[p.Name] = Number(R.bonus[p.k]) || 0; if(R.gifts[p.k]) d.gifts[p.Name] = str(R.gifts[p.k]); });
     return d;
   }
-  /* packs/{Spieler}/{id} = {t, a, b} → [{id, t, f:[a, b]}], älteste zuerst */
+  /* packs/{Spieler}/{id} = {t, a, b, c} → [{id, t, f:[a, b, c]}], älteste zuerst; ältere Packs haben kein c */
   function packsFront(x){
-    return Object.keys(x || {}).map(function(id){ return {id:id, t:Number(x[id].t) || 0, f:[str(x[id].a), str(x[id].b)]}; }).sort(function(a, b){ return a.t - b.t || a.id.localeCompare(b.id); });
+    return Object.keys(x || {}).map(function(id){ return {id:id, t:Number(x[id].t) || 0, f:[x[id].a, x[id].b, x[id].c].filter(Boolean).map(str)}; }).sort(function(a, b){ return a.t - b.t || a.id.localeCompare(b.id); });
   }
   /* DB: [Spieler, Runde, Sekunden] → Oberfläche: [GameID, Spieler, Sekunden, Runde] */
   function turnsFront(T){
@@ -339,11 +339,11 @@
   A.openPack = function(name, id, f){
     name = str(name).trim(); id = str(id);
     if(!App.playerExists(name)) throw new Error('Spieler nicht gefunden');
-    if(!ID_RE.test(id) || !Array.isArray(f) || f.length !== 2 || !App.itemDef(f[0]) || !App.itemDef(f[1])) throw new Error('Ungültiges Pack');
+    if(!ID_RE.test(id) || !Array.isArray(f) || f.length !== App.C.PACK_SIZE || !f.every(App.itemDef)) throw new Error('Ungültiges Pack');
     return get('packs/' + key(name)).then(function(x){
       App.setPacks(name, packsFront(x));
       if(App.wallet(name).coins < App.C.PACK_COST) throw new Error('Dafür reichen die Münzen nicht mehr. Wurde auf einem anderen Gerät ein Pack geöffnet?');
-      var up = {}; up['packs/' + key(name) + '/' + id] = {t:TS(), a:f[0], b:f[1]};
+      var up = {}; up['packs/' + key(name) + '/' + id] = {t:TS(), a:f[0], b:f[1], c:f[2]};
       return write(up);
     }).then(function(){
       App.setPacks(name, App.D.packs[name].concat([{id:id, t:Date.now(), f:f.slice()}]));

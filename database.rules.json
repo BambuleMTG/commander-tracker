@@ -138,6 +138,7 @@
           "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
           "a": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,16}$/)" },
           "b": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,16}$/) && newData.val() !== newData.parent().child('a').val()" },
+          "c": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,16}$/) && newData.val() !== newData.parent().child('a').val() && newData.val() !== newData.parent().child('b').val()" },
           "$other": { ".validate": false }
         }
       }

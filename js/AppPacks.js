@@ -1,9 +1,9 @@
 /* Münzen, Packs, Profilrahmen und freischaltbare Emotes.
    Münzen werden nie gespeichert, sondern aus den Spielen berechnet: verdient + geschenkt (bonus/{Spieler}, setzt nur der Admin) + zurück für Doppelte − ausgegeben für Packs.
-   Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b}) , der angelegte Rahmen (frames/{Spieler}) und das Gratis-Emote (gifts/{Spieler}, einmal pro Spieler). */
+   Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b, c}; Packs bis 31.12.2026 ohne c), der angelegte Rahmen (frames/{Spieler}) und das Gratis-Emote (gifts/{Spieler}, einmal pro Spieler). */
 (function(){
   var C = App.C;
-  C.PACK_COST = 100; C.COIN_GAME = 50; C.COIN_PLACE = {1:50, 2:30, 3:15};
+  C.PACK_COST = 100; C.PACK_SIZE = 3; C.COIN_GAME = 50; C.COIN_PLACE = {1:50, 2:30, 3:15};
   var W = {}, REF = null;
 
   /* Was in Packs steckt: Rahmen und Emotes mit Seltenheit */
@@ -104,7 +104,7 @@
     if(mine && cur && !emo) h += '<button type="button" class="btn sec pknone" data-pk="set" data-f="">Rahmen ablegen</button>';
     if(mine) h += '<div class="pfsec">So bekommst du Münzen</div><div class="pkrules">' +
       [['Mitspielen', '+' + C.COIN_GAME], ['Platz 1', '+' + C.COIN_PLACE[1]], ['Platz 2', '+' + C.COIN_PLACE[2]], ['Platz 3', '+' + C.COIN_PLACE[3]]].map(function(x){ return '<div class="pffact"><span class="l">' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') +
-      '</div><p class="hint">Der letzte Platz bekommt nur die Münzen fürs Mitspielen. Frühere Spiele zählen mit.</p><p class="hint">In jedem Pack sind zwei Rahmen oder Emotes, mindestens eines davon ungewöhnlich oder besser. Für doppelte gibt es Münzen zurück: ' +
+      '</div><p class="hint">Der letzte Platz bekommt nur die Münzen fürs Mitspielen. Frühere Spiele zählen mit.</p><p class="hint">In jedem Pack sind drei Rahmen oder Emotes, mindestens eines davon ungewöhnlich oder besser. Für doppelte gibt es Münzen zurück: ' +
       ['c', 'u', 'r', 'm'].map(function(k){ return App.RAR[k].n + ' ' + App.RAR[k].back; }).join(', ') + '.</p>';
     App.sheet.open(h, {key:'packs'});
   }
@@ -162,9 +162,12 @@
     var l = App.items().filter(function(f){ return f.r === k; }); return l[Math.floor(Math.random() * l.length)];
   }
   function draw(){
-    var a = pick({c:70, u:24, r:5, m:1}), b;
-    do { b = pick({u:70, r:24, m:6}); } while(b === a);   /* zweite Karte: mindestens ungewöhnlich, nie zweimal dasselbe */
-    return [a, b].sort(function(x, y){ return 'curm'.indexOf(x.r) - 'curm'.indexOf(y.r); });
+    var L = [], f;
+    while(L.length < C.PACK_SIZE){   /* letzte Karte: mindestens ungewöhnlich, nie zweimal dasselbe */
+      f = pick(L.length < C.PACK_SIZE - 1 ? {c:70, u:24, r:5, m:1} : {u:70, r:24, m:6});
+      if(!L.some(function(x){ return x.id === f.id; })) L.push(f);   /* IDs vergleichen: Emotes sind jedes Mal neue Objekte */
+    }
+    return L.sort(function(x, y){ return 'curm'.indexOf(x.r) - 'curm'.indexOf(y.r); });
   }
 
   function build(){
@@ -278,7 +281,7 @@
     S.pk.classList.add('gone'); stack();
     wait(750).then(function(){ if(id !== RUN || S.ph !== 'wait') return; S.pk.style.display = 'none'; back(); });
   }
-  function back(){ S.ph = 'back'; say(S.last ? 'Karte ' + (S.k + 1) + ' von 2' : 'Dein Geschenk', 'Umdrehen', !!S.last); }
+  function back(){ S.ph = 'back'; say(S.last ? 'Karte ' + (S.k + 1) + ' von ' + S.got.length : 'Dein Geschenk', 'Umdrehen', !!S.last); }
   function flip(){
     var id = S.id, c = S.cards[S.k], f = S.got[S.k], col = App.RAR[f.r].col, big = f.r === 'm', mid = f.r === 'r', at = S.k; S.ph = 'wait'; say('', '', !!S.last);
     RAYS.style.setProperty('--rc', col); if(big) OV.classList.add('dark');
@@ -296,27 +299,27 @@
       return wait(big ? 600 : mid ? 480 : 350);
     }).then(function(){
       if(!ok()) return; S.ph = 'front';
-      say(f.n + (S.had[f.id] ? ', hast du schon' : ', neu'), S.k < S.last ? 'Nächste Karte' : S.last ? 'Beide ansehen' : 'Weiter', S.k < S.last);
+      say(f.n + (S.had[f.id] ? ', hast du schon' : ', neu'), S.k < S.last ? 'Nächste Karte' : S.last ? 'Alle ansehen' : 'Weiter', S.k < S.last);
     });
   }
   function untilt(c){ c.style.setProperty('--tx', '0deg'); c.style.setProperty('--ty', '0deg'); c.style.setProperty('--hx', '50%'); }
   function next(){
     var c = S.cards[S.k]; untilt(c); RAYS.classList.remove('on'); OV.classList.remove('dark');
     if(S.k >= S.last) return end();
-    put(c, 0, -innerHeight * .44 + cw() * .19 + 14, .24, 0, low() ? 0 : 1);
+    put(c, (S.k - (S.last - 1) / 2) * cw() * .3, -innerHeight * .44 + cw() * .19 + 14, .24, 0, low() ? 0 : 1);
     S.k++; stack(); S.ph = 'wait'; say('', '', true);
     var id = S.id; wait(350).then(function(){ if(id === RUN && S.ph === 'wait') back(); });
   }
   function end(again){
     S.ph = 'end'; S.pk.style.display = 'none'; glow(); RAYS.classList.remove('on'); OV.classList.remove('dark');
-    var w = cw(), slot = Math.min(270, (ST.clientWidth - 24) / 2), s = Math.min(1, (slot - 14) / w, (innerHeight - (low() ? 190 : 330)) / 1.4 / w), h = w * 1.4 * s, r = S.last && ready(S.me);
+    var w = cw(), slot = Math.min(270, (ST.clientWidth - 12) / S.got.length), s = Math.min(1, (slot - 10) / w, (innerHeight - (low() ? 190 : 330)) / 1.4 / w), h = w * 1.4 * s, r = S.last && ready(S.me);
     S.cards.forEach(function(c, i){ c.classList.remove('tr'); c.classList.add('up'); untilt(c); put(c, (i - S.last / 2) * slot, -40, s, 0, 1); });
     var on = App.frameOf(S.me);
     $$('.pkcap', ST).forEach(function(x){ x.remove(); });
     ST.insertAdjacentHTML('beforeend', S.got.map(function(f, i){
       var d = S.had[f.id];
-      return '<div class="pkcap" style="--x:' + ((i - S.last / 2) * slot) + 'px;--w:' + (slot - 10) + 'px;--ch:' + (h - 80) + 'px"><b>' + esc(f.n) + '</b><small class="' + (d ? '' : 'neu') + '">' + (d ? 'Doppelt, ' + App.RAR[f.r].back + ' Münzen zurück' : 'Neu') + '</small>' +
-        (App.frameDef(f.id) ? '<button type="button" data-eq="' + f.id + '"' + (on === f.id ? ' disabled>Angelegt' : '>Anlegen') + '</button>' : '<small>Im Spiel über den Emote-Knopf zeigen</small>') + '</div>';
+      return '<div class="pkcap" style="--x:' + ((i - S.last / 2) * slot) + 'px;--w:' + (slot - 8) + 'px;--ch:' + (h - 80) + 'px"><b>' + esc(f.n) + '</b><small class="' + (d ? '' : 'neu') + '">' + (d ? 'Doppelt, ' + App.RAR[f.r].back + ' Münzen zurück' : 'Neu') + '</small>' +
+        (App.frameDef(f.id) ? '<button type="button" data-eq="' + f.id + '"' + (on === f.id ? ' disabled>Angelegt' : '>Anlegen') + '</button>' : '<small>Im Spiel zeigen</small>') + '</div>';
     }).join(''));
     say('', r ? 'Noch ein Pack' : 'Fertig');
     if(r) MSG.textContent = App.wallet(S.me).coins + ' Münzen übrig';
