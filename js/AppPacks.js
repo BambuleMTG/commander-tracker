@@ -233,7 +233,7 @@
     sizes();
     ST.innerHTML = '<div class="pkhalo"></div>' + S.got.map(function(f, i){
       return '<div class="pkcd" data-c="' + i + '" style="--rc:' + App.RAR[f.r].col + ';--sc:.6;opacity:0"><div class="pktl"><div class="pkin"><div class="pksd pkbk"><img alt="" src="' + esc(App.cv.logoSrc()) + '"></div>' +
-        '<div class="pksd pkft"><div class="pknm">' + esc(f.n) + '</div>' + (App.frameDef(f.id) ? prev(me, f.id, true) : '<span class="pkemo">' + App.emotes.svg(f.id, App.pcolor(me)) + '</span>') + '<div class="pkty">' + (App.frameDef(f.id) ? 'Profilrahmen' : 'Emote') + '<br>' + App.RAR[f.r].n + '</div>' + (f.r === 'r' || f.r === 'm' ? '<div class="pkholo"></div>' : '') + '</div></div></div></div>';
+        '<div class="pksd pkft"><div class="pknm">' + esc(f.n) + '</div>' + (App.frameDef(f.id) ? prev(me, f.id, true) : '<span class="pkemo">' + App.emotes.svg(f.id, App.pcolor(me), true) + '</span>') + '<div class="pkty">' + (App.frameDef(f.id) ? 'Profilrahmen' : 'Emote') + '<br>' + App.RAR[f.r].n + '</div>' + (f.r === 'r' || f.r === 'm' ? '<div class="pkholo"></div>' : '') + '</div></div></div></div>';
     }).reverse().join('') + '<div class="pkp pkbig">' + packHtml(me) + '<span class="pkhand"></span></div>';
     S.cards = S.got.map(function(_, i){ return $('[data-c="' + i + '"]', ST); });
     S.pk = $('.pkbig', ST);

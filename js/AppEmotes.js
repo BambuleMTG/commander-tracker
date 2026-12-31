@@ -94,9 +94,10 @@
     }]
   };
   function has(k){ return Object.prototype.hasOwnProperty.call(E, k); }
-  function svg(k, col){
+  /* live = wird gerade gezeigt (Spiel, Pack-Öffnung), sonst Vorschau in einer Liste */
+  function svg(k, col, live){
     if(!has(k)) return '';
-    return '<svg class="emo e-' + k + '" viewBox="0 0 120 120" style="--ec:' + esc(col || '#5fe08a') + '" aria-hidden="true">' + E[k][1]() + '</svg>';
+    return '<svg class="emo e-' + k + '" viewBox="0 0 120 120" style="--ec:' + esc(col || '#5fe08a') + '" aria-hidden="true">' + E[k][1](live) + '</svg>';
   }
 
   /* ---------- Anzeigen ---------- */
@@ -114,7 +115,7 @@
     var b = box(w, h, life), d = document.createElement('div');
     d.className = 'emob'; d.setAttribute('data-ek', key); d.setAttribute('role', 'img'); d.setAttribute('aria-label', name + ': ' + E[k][0]);
     d.style.cssText = 'left:' + Math.round((dx || 0) + b.x) + 'px;top:' + Math.round((dy || 0) + b.y) + 'px;width:' + Math.round(b.s) + 'px;height:' + Math.round(b.s) + 'px';
-    d.innerHTML = svg(k, App.pcolor(name));
+    d.innerHTML = svg(k, App.pcolor(name), true);
     host.appendChild(d);
     setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, MS);
   }

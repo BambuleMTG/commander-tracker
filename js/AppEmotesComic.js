@@ -10,7 +10,8 @@
         nino:['Nö.', 'Schwarz gewinnt!', 'Mein Friedhof!', 'Ins Grab!', 'Exil?!', 'Frieden?'],
         timo:['Nein, Schatz!', 'Sieg!', 'Nicht fair …', 'Ab ins Bett!', 'Das kann die Karte?!', 'Alles super!'],
         dome:['Geblockt!', 'Level up!', 'Game over', 'Bosskampf!', 'Lag?!', 'Noch 5 Min!'],
-        gil:['Finger weg!', 'Erntezeit!', 'Verwelkt …', 'Unkraut!', 'Meine Länder!', 'Erst mal Päuschen']
+        gil:['Finger weg!', 'Erntezeit!', 'Verwelkt …', 'Unkraut!', 'Meine Länder!', 'Erst mal Päuschen'],
+        fabi:['Moment!', 'Namaste!', 'Mein Karma …', 'Focus Fabi!', 'Schon ich?!', 'Ich überleg noch …']
       },
       K = {
         joel:['Joel, Hüter des Neins', 'Joel, der Vergessliche'], nino:['Nino, Mr. Schwarz', 'Nino, Fürst der Gruft'],
@@ -25,8 +26,8 @@
   }
   Object.keys(C).forEach(function(p){
     C[p].forEach(function(t, i){ add['c' + p + (i + 1)] = [t, bild('c' + p + (i + 1), ART[i], 114), 'c']; });
-    K[p].forEach(function(t, i){ add['k' + p + (i + 1)] = [t, bild('k' + p + (i + 1), 'karte', 85.7), 'u']; });
-    add['c' + p + 'com'] = [COM[p], bild('c' + p + 'com', 'com', 114), 'r'];
+    (K[p] || []).forEach(function(t, i){ add['k' + p + (i + 1)] = [t, bild('k' + p + (i + 1), 'karte', 85.7), 'u']; });
+    if(COM[p]) add['c' + p + 'com'] = [COM[p], bild('c' + p + 'com', 'com', 114), 'r'];
   });
   App.emotes.add(add);
 })();
