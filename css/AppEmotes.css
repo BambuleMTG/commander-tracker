@@ -5,20 +5,27 @@
 .emo .hd{transform-box:view-box;transform-origin:60px 96px}
 .emo .el{transform-box:view-box;transform-origin:34px 64px} .emo .er{transform-box:view-box;transform-origin:86px 64px}
 .emob{position:absolute;z-index:6;pointer-events:none;animation:emin 3.2s both;filter:drop-shadow(0 3px 7px rgba(0,0,0,.6))}
-#rcstamps .emob{position:fixed}
+/* Handy: eigene Ebene über dem Spiel (33), unter den Fenstern (#sheet 40), damit ein Emote nie das Menü verdeckt */
+#rcemos{position:fixed;inset:0;pointer-events:none;z-index:34} #rcemos .emob{position:fixed}
 @keyframes emin{0%{opacity:0;transform:scale(.2) rotate(-14deg)}7%{opacity:1;transform:scale(1.18) rotate(4deg)}12%{transform:scale(1)}91%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6)}}
 
 /* Auswahl */
 .emog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
-.emog button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line,#2a3846);background:#141b25;color:var(--txt);cursor:pointer}
+.emow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.emoh{margin:4px 0 0} .emot{margin:14px 0 0;font-size:16px}
+.emog.fav button{border-color:rgba(255,210,59,.45)}
+.emog .gi{position:absolute;top:5px;right:5px;width:15px;height:15px;fill:currentColor}
+.emog button.hold{transform:scale(.94);transition:transform .45s ease-out}
+.emog button{position:relative;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 8px;border-radius:14px;border:1px solid var(--line,#2a3846);background:#141b25;color:var(--txt);cursor:pointer}
 .emog button:active{transform:scale(.94);border-color:var(--acc)}
 .emog .emo{width:min(100%,72px);height:auto;aspect-ratio:1}
-.emog small{font-size:12px;line-height:1.15;text-align:center;color:var(--mut)}
-.shf.side .emog{grid-template-columns:repeat(6,minmax(0,1fr))}
+.emog small{max-width:100%;overflow-wrap:break-word;font-size:12px;line-height:1.15;text-align:center;color:var(--mut)}
+.shf.side .emog{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
 .rcact .rcemo{flex:none;width:58px;justify-content:center;background:rgba(0,224,255,.1);color:var(--acc,#00e0ff);border:1.5px solid var(--acc,#00e0ff);font-size:28px;padding:0}
 .rcact .rcemo.wide{flex:1;width:auto;flex-direction:row;gap:8px;padding:11px 8px}
 
 @media (prefers-reduced-motion:no-preference){
+  .emog button.pop{animation:empop .35s ease-out} @keyframes empop{0%{transform:scale(.8)}55%{transform:scale(1.08)}100%{transform:none}}
   .emo *{animation-iteration-count:infinite;animation-timing-function:ease-in-out}
   /* Haha */
   .e-lach .hd{animation:emlaugh .42s infinite} .e-lach .mo{transform-origin:50% 0;animation:emopen .42s infinite}

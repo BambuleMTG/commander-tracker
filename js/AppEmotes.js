@@ -119,14 +119,59 @@
     host.appendChild(d);
     setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, MS);
   }
-  /* Auswahl: freigeschaltete zuerst, dann die Kobolde; attr(k) = Attribut der Knöpfe */
-  function grid(name, attr){
-    var own = App.wallet(name).own, drop = Object.keys(E).filter(function(k){ return E[k][2]; }),
-        mine = drop.filter(function(k){ return own[k]; }), rest = drop.length - mine.length;
-    return '<div class="emog">' + mine.concat(Object.keys(E).filter(function(k){ return !E[k][2]; })).map(function(k){
-      return '<button type="button" ' + attr(k) + '>' + svg(k, App.pcolor(name)) + '<small>' + esc(E[k][0]) + '</small></button>';
-    }).join('') + '</div>' + (rest ? '<p class="hint">' + (rest === 1 ? 'Ein weiteres Emote steckt' : rest + ' weitere Emotes stecken') + ' in den Packs.</p>' : '');
+  /* Favoriten: pro Spieler auf diesem Gerät gespeichert, ct_emofav = {Name: [Emote, …]} */
+  function favs(name){ var o = App.store.json('ct_emofav', {}); return Array.isArray(o[name]) ? o[name] : []; }
+  function favSet(name, k){
+    var o = App.store.json('ct_emofav', {}), L = favs(name), on = L.indexOf(k) < 0;
+    o[name] = on ? L.concat(k) : L.filter(function(x){ return x !== k; });
+    if(!o[name].length) delete o[name];
+    App.store.setJson('ct_emofav', o);
+    return on;
   }
+  /* Auswahl: Favoriten, dann freigeschaltete, dann die Kobolde; attr(k) = Attribut der Knöpfe. Gedrückt halten = Favorit an/aus */
+  var GR = null;   /* offene Auswahl: {n: Name, attr} */
+  function grid(name, attr){ GR = {n:name, attr:attr}; return '<div class="emow">' + cells(name, attr) + '</div>'; }
+  function cells(name, attr){
+    var own = App.wallet(name).own, all = Object.keys(E), drop = all.filter(function(k){ return E[k][2]; }),
+        mine = drop.filter(function(k){ return own[k]; }), rest = drop.length - mine.length,
+        list = mine.concat(all.filter(function(k){ return !E[k][2]; })),
+        fav = favs(name).filter(function(k){ return list.indexOf(k) >= 0; });
+    function block(L, f){
+      return '<div class="emog' + (f ? ' fav' : '') + '">' + L.map(function(k){
+        return '<button type="button" data-ef="' + k + '" ' + attr(k) + '>' + (f ? App.ic('star') : '') + svg(k, App.pcolor(name)) + '<small>' + esc(E[k][0]) + '</small></button>';
+      }).join('') + '</div>';
+    }
+    var more = list.filter(function(k){ return fav.indexOf(k) < 0; });
+    return '<p class="hint emoh">Gedrückt halten: ' + (fav.length ? 'Favorit hinzufügen oder entfernen' : 'als Favorit oben anheften') + '</p>' +
+      (fav.length ? '<h3 class="emot">Favoriten</h3>' + block(fav, true) + (more.length ? '<h3 class="emot">Alle anderen</h3>' : '') : '') +
+      (more.length ? block(more) : '') +
+      (rest ? '<p class="hint">' + (rest === 1 ? 'Ein weiteres Emote steckt' : rest + ' weitere Emotes stecken') + ' in den Packs.</p>' : '');
+  }
+  /* Gedrückt halten */
+  var HOLD = null, HELD = false;
+  function holdEnd(){ if(HOLD){ clearTimeout(HOLD.t); HOLD.b.classList.remove('hold'); HOLD = null; } }
+  function holdFire(){
+    var k = HOLD.k, w = $('#sheetbox .emow'); holdEnd();
+    if(!w || !GR) return;
+    HELD = true;
+    var box = $('#sheetbox'), y = box.scrollTop, h = w.offsetHeight, on = favSet(GR.n, k);
+    w.innerHTML = cells(GR.n, GR.attr);
+    if(y > 40) box.scrollTop = y + w.offsetHeight - h;   /* weiter unten: die Liste soll nicht unter dem Finger wegspringen */
+    var b = w.querySelector('[data-ef="' + k + '"]'); if(b) b.classList.add('pop');
+    try { if(navigator.vibrate) navigator.vibrate(30); } catch(e){}
+    App.toast(E[k][0] + (on ? ' ist jetzt ein Favorit.' : ' ist kein Favorit mehr.'));
+  }
+  document.addEventListener('pointerdown', function(e){
+    holdEnd(); HELD = false;
+    var b = e.isPrimary && !e.button && e.target.closest && e.target.closest('.emow [data-ef]'); if(!b) return;
+    HOLD = {b:b, k:b.getAttribute('data-ef'), x:e.clientX, y:e.clientY, t:setTimeout(holdFire, 500)};
+    b.classList.add('hold');
+  }, true);
+  document.addEventListener('pointermove', function(e){ if(HOLD && Math.abs(e.clientX - HOLD.x) + Math.abs(e.clientY - HOLD.y) > 12) holdEnd(); }, true);
+  ['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ holdEnd(); if(HELD) setTimeout(function(){ HELD = false; }, 400); }, true); });
+  window.addEventListener('click', function(e){ if(HELD){ HELD = false; e.stopPropagation(); e.preventDefault(); } }, true);   /* Loslassen nach dem Halten sendet kein Emote */
+  document.addEventListener('contextmenu', function(e){ if(e.target.closest && e.target.closest('.emow')) e.preventDefault(); }, true);
+
   /* Freischaltbare Emotes (mit Seltenheit) als Gegenstände für die Packs: {id, n, r} */
   function drop(k){ return has(k) && E[k][2] ? {id:k, n:E[k][0], r:E[k][2]} : null; }
   App.emotes = {keys:Object.keys(E), has:has, svg:svg, show:show, grid:grid, drop:drop,

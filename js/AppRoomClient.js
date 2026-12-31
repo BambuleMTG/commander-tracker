@@ -22,6 +22,7 @@
   }
   /* ---------- Interaktionen: NEIN!, RACHE, Rache ist süss ---------- */
   var STEL = document.createElement('div'); STEL.id = 'rcstamps'; document.body.appendChild(STEL);
+  var EMEL = document.createElement('div'); EMEL.id = 'rcemos'; document.body.appendChild(EMEL);   /* Emotes: unter den Fenstern */
   /* Salz: wie salzig ist Spieler j (j ist das Opfer) */
   function grl(v, j){ return (v.ia || []).filter(function(e){ return e[2] === 'grl' && e[1] === j; }).length; }
   function nein(){
@@ -94,7 +95,7 @@
     var tile = i === RC.seat ? $('#rmc .rcme') : $('#rmc .rco[data-oi="' + i + '"]'), p = RC.st.p[i];
     if(!tile || !p) return;
     var r = tile.getBoundingClientRect(), z = tile.querySelector('.lf,.olf');
-    App.emotes.show(STEL, k, p.n, r.width, r.height, z ? z.getBoundingClientRect().width : 0, i, r.left, r.top);
+    App.emotes.show(EMEL, k, p.n, r.width, r.height, z ? z.getBoundingClientRect().width : 0, i, r.left, r.top);
   }
   function emoSheet(){
     App.sheet.open('<h2>Emote</h2>' + App.emotes.grid(RC.n, function(k){ return 'data-rce="' + k + '"'; }), {key:'rc-emo'});
@@ -378,7 +379,7 @@
     unsub(); clearInterval(IV);
     if(forget) setSaved(null);
     else { var sv = saved(); if(sv){ sv.on = false; setSaved(sv); } }   /* ✕: kein Auto-Verbinden, Knopf bleibt */
-    RC = null; RD = null; RS = null; fxHide(); STEL.innerHTML = '';
+    RC = null; RD = null; RS = null; fxHide(); STEL.innerHTML = EMEL.innerHTML = '';
     if(App.sheet.isOpen()) App.sheet.close();
     el.classList.remove('on'); el.innerHTML = ''; document.body.style.overflow = '';
     if(WL){ try { WL.release(); } catch(e){} WL = null; }
