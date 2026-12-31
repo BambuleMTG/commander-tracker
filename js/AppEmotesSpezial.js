@@ -4,7 +4,8 @@
      Bei neuen Bildern V erhöhen. */
   var DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/spezial/', V = '?v=1',
       STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches),
-      N = {sjoel:'Magisches Nein!', snino:'Alles schwarz.', stimo:'Alles gut!', sdome:'Easy game!', sgil:'Grosses Päuschen'},
+      N = {sjoel:'Magisches Nein!', snino:'Alles schwarz.', stimo:'Alles gut!', sdome:'Easy game!', sgil:'Grosses Päuschen', sfabi:'Focus Fabi!'},
+      MS = {sfabi:4200},
       BLOB = {}, add = {};
   /* Grosses Bild im Voraus laden. Aus dem Speicher bekommt jede Anzeige eine eigene Adresse, damit die Bewegung immer vorne beginnt */
   function load(k){
@@ -21,7 +22,7 @@
     return u;
   }
   Object.keys(N).forEach(function(k){
-    add[k] = [N[k], function(live){ return '<image href="' + src(k, live) + '" x="2.2" y="0" width="115.6" height="120"/>'; }, 'm'];
+    add[k] = [N[k], function(live){ return '<image href="' + src(k, live) + '" x="2.2" y="0" width="115.6" height="120"/>'; }, 'm', MS[k]];
   });
   App.emotes.add(add);
   /* Während eines Spiels die Spezial-Emotes laden, die jemand besitzt, damit sie sofort erscheinen */

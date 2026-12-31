@@ -115,9 +115,10 @@
     var b = box(w, h, life), d = document.createElement('div');
     d.className = 'emob'; d.setAttribute('data-ek', key); d.setAttribute('role', 'img'); d.setAttribute('aria-label', name + ': ' + E[k][0]);
     d.style.cssText = 'left:' + Math.round((dx || 0) + b.x) + 'px;top:' + Math.round((dy || 0) + b.y) + 'px;width:' + Math.round(b.s) + 'px;height:' + Math.round(b.s) + 'px';
+    var ms = E[k][3] || MS; if(ms !== MS) d.style.animationDuration = ms + 'ms';
     d.innerHTML = svg(k, App.pcolor(name), true);
     host.appendChild(d);
-    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, MS);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, ms);
   }
   /* Favoriten: pro Spieler auf diesem Gerät gespeichert, ct_emofav = {Name: [Emote, …]} */
   function favs(name){ var o = App.store.json('ct_emofav', {}); return Array.isArray(o[name]) ? o[name] : []; }
@@ -176,7 +177,7 @@
   function drop(k){ return has(k) && E[k][2] ? {id:k, n:E[k][0], r:E[k][2]} : null; }
   App.emotes = {keys:Object.keys(E), has:has, svg:svg, show:show, grid:grid, drop:drop,
     drops:function(){ return Object.keys(E).map(drop).filter(Boolean); },
-    add:function(o){ Object.keys(o).forEach(function(k){ E[k] = o[k]; }); App.emotes.keys = Object.keys(E); }};   /* weitere Emotes: {name:[Titel, Funktion → SVG-Inhalt, Seltenheit c|u|r|m]}; ohne Seltenheit = Basis, hat jeder. Namen: a–z0–9, 2–16 Zeichen, nicht wie ein Rahmen */
+    add:function(o){ Object.keys(o).forEach(function(k){ E[k] = o[k]; }); App.emotes.keys = Object.keys(E); }};   /* weitere Emotes: {name:[Titel, Funktion → SVG-Inhalt, Seltenheit c|u|r|m, Dauer in ms (sonst 3200)]}; ohne Seltenheit = Basis, hat jeder. Namen: a–z0–9, 2–16 Zeichen, nicht wie ein Rahmen */
 
   /* ---------- Anzeige-Gerät ---------- */
   var LOG = [], N = 0;   /* die letzten Emotes für die Handys: [Sitz, Emote, id, Zeit] */
