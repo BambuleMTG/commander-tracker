@@ -105,8 +105,14 @@
 .pktabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:16px 0 10px;padding:4px;border-radius:14px;background:var(--fill)}
 .pktabs button{min-height:44px;border:0;border-radius:11px;background:none;color:var(--mut);font:700 17px var(--fd),sans-serif;cursor:pointer} .pktabs small{font-size:12.5px;font-weight:500}
 .pktabs button[aria-pressed=true]{background:var(--acc-t);color:var(--acc)}
-.pke{padding-top:12px;cursor:default} .pke .emo{width:84px;height:84px;margin-bottom:8px}
+.pke{padding-top:12px} .pke .emo{width:84px;height:84px;margin-bottom:8px}
 .pke.no .emo{filter:grayscale(1) brightness(.45);opacity:.6} .pke.no .emo *{animation:none!important}
+/* Emote gross ansehen: über der Sammlung (#sheet 40) */
+#pkz{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;color:var(--txt);text-align:center;touch-action:none;overscroll-behavior:none;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--rc) 24%,#06080c),#06080cf7 62%)} #pkz.on{display:flex}
+.pkzi{position:relative;width:min(80vw,62vh,460px);aspect-ratio:1;margin-bottom:18px;animation:pkzin .28s cubic-bezier(.2,.9,.25,1.2)} .pkzi > span{position:absolute;inset:0} .pkzi > .big{opacity:0} @keyframes pkzin{from{opacity:0;transform:scale(.4)}}
+#pkz > b{font:700 28px/1.1 var(--fd),sans-serif} #pkz > .pkzr{font:600 15px var(--fs),sans-serif;color:var(--rc)} #pkz > small{font-size:13px;color:var(--mut)}
+#pkz.no .emo{filter:grayscale(1) brightness(.45);opacity:.6} #pkz.no .emo *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.pkzi{animation:none}}
 .pkgift{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid #ff3bd488;border-radius:14px;background:#ff3bd41a} .pkgift .gi{flex:none;width:28px;height:28px;color:#ff3bd4}
 .pkgift span{flex:1;min-width:0} .pkgift b{display:block;font:700 18px/1.15 var(--fd),sans-serif} .pkgift small{color:var(--mut)} .pkgift .btn{flex:none;width:auto;min-height:44px}
 .pkemo{position:relative;z-index:1;display:block;width:78%;aspect-ratio:1}

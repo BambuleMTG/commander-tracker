@@ -103,13 +103,13 @@
     h += '<div class="pktabs" role="group" aria-label="Sammlung">' + [['f', 'Rahmen', w.nf, App.FRAMES.length], ['e', 'Emotes', w.num - w.nf, App.emotes.drops().length]].map(function(x){
       return '<button type="button" data-pk="tab" data-v="' + x[0] + '" data-n="' + esc(n) + '" aria-pressed="' + (VIEW === x[0]) + '">' + x[1] + ' <small>' + x[2] + ' von ' + x[3] + '</small></button>';
     }).join('') + '</div>' +
-      (emo ? '<div class="hint pkhint">' + (mine ? 'Freigeschaltete Emotes kannst du im Spiel zeigen. Die Kobolde hat jeder von Anfang an.' : 'Die Kobolde hat jeder von Anfang an.') + '</div>' :
+      (emo ? '<div class="hint pkhint">' + 'Antippen, um ein Emote gross zu sehen. ' + (mine ? 'Freigeschaltete Emotes kannst du im Spiel zeigen. Die Kobolde hat jeder von Anfang an.' : 'Die Kobolde hat jeder von Anfang an.') + '</div>' :
       mine && num ? '<div class="hint pkhint">Antippen, um einen Rahmen anzulegen. Alle sehen ihn um dein Profilbild.</div>' : '');
     ['m', 'r', 'u', 'c'].forEach(function(k){
       var L = all.filter(function(f){ return f.r === k; }); if(!L.length) return;
       h += '<div class="pkrar" style="--rc:' + App.RAR[k].col + '">' + App.RAR[k].n + '</div><div class="pkgrid">' + L.map(function(f){
         var has = w.own[f.id];
-        if(emo) return '<div class="pkf pke' + (has ? '' : ' no') + '">' + App.emotes.svg(f.id, App.pcolor(n)) + '<b>' + esc(f.n) + '</b><small>' + (has ? (has > 1 ? has + '× erhalten' : 'Freigeschaltet') : 'Fehlt noch') + '</small></div>';
+        if(emo) return '<button type="button" class="pkf pke' + (has ? '' : ' no') + '" data-pk="zoom" data-f="' + f.id + '" data-n="' + esc(n) + '" aria-label="' + esc(f.n) + ' gross ansehen">' + App.emotes.svg(f.id, App.pcolor(n)) + '<b>' + esc(f.n) + '</b><small>' + (has ? (has > 1 ? has + '× erhalten' : 'Freigeschaltet') : 'Fehlt noch') + '</small></button>';
         return '<button type="button" class="pkf' + (has ? '' : ' no') + (cur === f.id ? ' on' : '') + '"' + (has && mine ? ' data-pk="set" data-f="' + f.id + '" aria-pressed="' + (cur === f.id) + '"' : ' disabled') + '>' + prev(n, f.id) +
           '<b>' + f.n + '</b><small>' + (cur === f.id ? 'Angelegt' : has ? (has > 1 ? has + '× gezogen' : 'Gesammelt') : 'Fehlt noch') + '</small></button>';
       }).join('') + '</div>';
@@ -120,6 +120,30 @@
       '</div><p class="hint">Der letzte Platz bekommt nur die Münzen fürs Mitspielen. Frühere Spiele zählen mit.</p><p class="hint">In jedem Pack sind drei Rahmen oder Emotes, mindestens eines davon ungewöhnlich oder besser. Für doppelte gibt es Münzen zurück: ' +
       ['c', 'u', 'r', 'm'].map(function(k){ return App.RAR[k].n + ' ' + App.RAR[k].back; }).join(', ') + '.</p>';
     App.sheet.open(h, {key:'packs'});
+  }
+  /* ---------- Emote gross ansehen (aus der Sammlung). Fehlende bleiben abgedunkelt wie in der Liste ---------- */
+  var ZM = null, ZB = null;
+  function zoom(b){
+    var id = b.getAttribute('data-f'), n = b.getAttribute('data-n'), f = App.emotes.drop(id), has = App.wallet(n).own[id], col = App.pcolor(n); if(!f) return;
+    if(!ZM){
+      ZM = document.createElement('div'); ZM.id = 'pkz'; ZM.setAttribute('role', 'dialog'); ZM.setAttribute('aria-modal', 'true');
+      document.body.appendChild(ZM);
+      ZM.addEventListener('click', zoomEnd);
+      ZM.addEventListener('keydown', function(e){ if(e.key === 'Tab') e.preventDefault(); });   /* ✕ ist der einzige Knopf */
+    }
+    ZB = b; ZM.setAttribute('aria-label', f.n); ZM.style.setProperty('--rc', App.RAR[f.r].col); ZM.classList.toggle('no', !has);
+    ZM.innerHTML = '<button type="button" class="pkx" aria-label="Schliessen">✕</button><div class="pkzi"><span>' + App.emotes.svg(id, col) + '</span><span class="big">' + App.emotes.svg(id, col, true) + '</span></div>' +
+      '<b>' + esc(f.n) + '</b><span class="pkzr">' + App.RAR[f.r].n + '</span><small>' + (has ? (has > 1 ? has + '× erhalten' : 'Freigeschaltet') : 'Fehlt noch') + '</small>';
+    /* Das kleine Bild aus der Liste steht da, bis das grosse geladen ist */
+    var I = $('.pkzi', ZM), im = $('.big image', I);
+    function ready(){ if(I.children.length > 1){ I.removeChild(I.firstChild); I.firstChild.className = ''; } }
+    if(im) im.addEventListener('load', ready); else ready();
+    ZM.classList.add('on'); App.layers.push('pkz', zoomEnd); $('.pkx', ZM).focus({preventScroll:true});
+  }
+  function zoomEnd(){
+    if(!ZM || !ZM.classList.contains('on')) return;
+    ZM.classList.remove('on'); ZM.innerHTML = ''; App.layers.drop('pkz');
+    if(ZB && ZB.isConnected) ZB.focus({preventScroll:true}); ZB = null;
   }
   function who(){ App.pickMe(function(){ App.invalidate(); setTimeout(function(){ if(App.me()) show(); }, 0); }); }
   function redraw(){ App.invalidate(); App.emit('menu'); if(App.sheet.key() === 'packs') show(); }
@@ -132,6 +156,7 @@
     var k = b.getAttribute('data-pk');
     if(k === 'show') show(b.getAttribute('data-n'), 'f');
     else if(k === 'tab') show(b.getAttribute('data-n'), b.getAttribute('data-v'));
+    else if(k === 'zoom') zoom(b);
     else if(k === 'gift') openGift(b);
     else if(k === 'who') who();
     else if(k === 'open') open();
