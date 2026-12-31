@@ -1,6 +1,7 @@
 (function(){
   /* Spezial-Emotes der Gruppe: gemaltes Bild mit eigenem Effekt und Schriftzug als animiertes WebP. Alle mythisch, nur in den Packs.
-     icons/emotes/spezial/s{name}.webp = gross, zum Zeigen im Spiel · -k.webp = klein, für Listen · -still.webp = Standbild.
+     icons/emotes/spezial/s{name}.webp = gross, zum Zeigen im Spiel · -k.webp = klein, für Listen · -still.webp = Standbild ·
+     -g.webp = sehr gross (1,4–3 MB), nur für die Vollbild-Ansicht der Sammlung.
      Bei neuen Bildern V erhöhen. */
   var DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/spezial/', V = '?v=1',
       STILL = !!(window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches),
@@ -15,6 +16,7 @@
   }
   function src(k, live){
     if(STILL) return DIR + k + '-still.webp' + V;
+    if(live === 'g') return DIR + k + '-g.webp' + V;
     if(!live) return DIR + k + '-k.webp' + V;
     if(!(BLOB[k] instanceof Blob)){ load(k); return DIR + k + '.webp' + V; }
     var u = URL.createObjectURL(BLOB[k]);

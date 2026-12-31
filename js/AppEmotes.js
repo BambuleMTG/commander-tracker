@@ -94,7 +94,7 @@
     }]
   };
   function has(k){ return Object.prototype.hasOwnProperty.call(E, k); }
-  /* live = wird gerade gezeigt (Spiel, Pack-Öffnung), sonst Vorschau in einer Liste */
+  /* live = wird gerade gezeigt (Spiel, Pack-Öffnung), 'g' = Vollbild in der Sammlung (grosse Bilder), sonst Vorschau in einer Liste */
   function svg(k, col, live){
     if(!has(k)) return '';
     return '<svg class="emo e-' + k + '" viewBox="0 0 120 120" style="--ec:' + esc(col || '#5fe08a') + '" aria-hidden="true">' + E[k][1](live) + '</svg>';

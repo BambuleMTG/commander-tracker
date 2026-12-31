@@ -1,6 +1,7 @@
 (function(){
   /* Comic-Sticker der Gruppe (gezeichnet): icons/emotes/comic/{name}.webp = ganzer Sticker, {name}-w.webp = nur die Schrift,
      liegt deckungsgleich darüber und bewegt sich eigenständig. Bewegung je Stimmung in css/AppEmotesComic.css.
+     {name}-g.webp und {name}-g-w.webp = dasselbe gross, nur für die Vollbild-Ansicht der Sammlung.
      Freischaltbar über die Packs: Comic = gewöhnlich, Fantasy-Karten = ungewöhnlich, Commander-Emotes = selten.
      Die Bilder werden erst geladen, wenn sie gezeigt werden. Bei neuen Bildern V erhöhen. */
   var DIR = document.currentScript.src.replace(/js\/[^\/]*$/, '') + 'icons/emotes/comic/', V = '?v=1',
@@ -22,7 +23,7 @@
       add = {};
   function bild(k, art, w){   /* w = Breite bei Höhe 120 */
     function img(n){ return '<image href="' + DIR + n + '.webp' + V + '" x="' + (120 - w) / 2 + '" y="0" width="' + w + '" height="120"/>'; }
-    return function(){ return '<g class="cs cs-' + art + '">' + img(k) + '<g class="cw">' + img(k + '-w') + '</g></g>'; };
+    return function(live){ var n = live === 'g' ? k + '-g' : k; return '<g class="cs cs-' + art + '">' + img(n) + '<g class="cw">' + img(n + '-w') + '</g></g>'; };
   }
   Object.keys(C).forEach(function(p){
     C[p].forEach(function(t, i){ add['c' + p + (i + 1)] = [t, bild('c' + p + (i + 1), ART[i], 114), 'c']; });

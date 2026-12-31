@@ -132,12 +132,12 @@
       ZM.addEventListener('keydown', function(e){ if(e.key === 'Tab') e.preventDefault(); });   /* ✕ ist der einzige Knopf */
     }
     ZB = b; ZM.setAttribute('aria-label', f.n); ZM.style.setProperty('--rc', App.RAR[f.r].col); ZM.classList.toggle('no', !has);
-    ZM.innerHTML = '<button type="button" class="pkx" aria-label="Schliessen">✕</button><div class="pkzi"><span>' + App.emotes.svg(id, col) + '</span><span class="big">' + App.emotes.svg(id, col, true) + '</span></div>' +
+    ZM.innerHTML = '<button type="button" class="pkx" aria-label="Schliessen">✕</button><div class="pkzi"><span>' + App.emotes.svg(id, col) + '</span><span class="big">' + App.emotes.svg(id, col, 'g') + '</span></div>' +
       '<b>' + esc(f.n) + '</b><span class="pkzr">' + App.RAR[f.r].n + '</span><small>' + (has ? (has > 1 ? has + '× erhalten' : 'Freigeschaltet') : 'Fehlt noch') + '</small>';
     /* Das kleine Bild aus der Liste steht da, bis das grosse geladen ist */
-    var I = $('.pkzi', ZM), im = $('.big image', I);
+    var I = $('.pkzi', ZM), im = $$('.big image', I), left = im.length;
     function ready(){ if(I.children.length > 1){ I.removeChild(I.firstChild); I.firstChild.className = ''; } }
-    if(im) im.addEventListener('load', ready); else ready();
+    if(left) im.forEach(function(x){ x.addEventListener('load', function(){ if(!--left) ready(); }); }); else ready();
     ZM.classList.add('on'); App.layers.push('pkz', zoomEnd); $('.pkx', ZM).focus({preventScroll:true});
   }
   function zoomEnd(){
