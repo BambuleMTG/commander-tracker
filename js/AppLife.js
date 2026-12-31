@@ -60,7 +60,7 @@
   function cls(i){
     var p = LF.G.p[i];
     var dk = App.deck(p.deck);
-    return 'lr' + (dk ? App.ppCls(dk.Commander) : '') + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') +
+    return 'lr' + (LF.G.mul ? ' mu' + (App.mull.cur(LF.G.mul) === i ? ' mnow' : '') : '') + (dk ? App.ppCls(dk.Commander) : '') + (isAct(i) ? ' act' : '') + (p.out ? ' out' : '') +
       (FLASH.i === i && Date.now() < FLASH.until ? ' flash' : '');
   }
   function stage(){
@@ -98,6 +98,7 @@
       H.badge.map(function(f){ return f(i) || ''; }).join('') + '<small>⋯</small></button></div>' +
       '<div class="lf">' + p.life + '<span class="ldel ' + (dl && dl.v ? (dl.v > 0 ? 'pos' : 'neg') : '') + '">' + (dl && dl.v ? (dl.v > 0 ? '+' : '−') + Math.abs(dl.v) : '') + '</span></div>' +
       '<div class="rgb">' + App.rings.poison(p.poi) + (p.out ? '<div class="lwhy">' + App.ic('skull','cur') + ' ' + esc(p.why) + '</div>' : p.safe ? '<div class="lwhy lsafe">Kann nicht verlieren</div>' : '') + '</div></div>';
+    if(G.mul) return h + LF.mulHtml(i);
     if(isAct(i)){
       var st = stage();
       h += '<button type="button" class="lband' + (st === 2 ? ' late' : st === 1 ? ' warn' : '') + '" data-lx="next" aria-label="Zug beenden, weiter: ' +
@@ -248,7 +249,7 @@
     if(!LF.G) return close();
     LF.gx();
     var G = LF.G, n = G.p.length, scr = isScreen(), L = scr ? screenLayout(n) : layout(n);
-    el.classList.toggle('scr', scr); VIEW = viewKey();
+    el.classList.toggle('scr', scr); el.classList.toggle('mul', !!G.mul); VIEW = viewKey();
     var h = '<div class="lgrid" style="grid-template-columns:repeat(' + L.cols + ',minmax(0,1fr));grid-template-rows:' + L.rows.join(' ') + '">';
     G.p.forEach(function(p, i){
       var ps = L.pos[posOf(i, n)], d = App.deck(p.deck);
@@ -269,7 +270,7 @@
     if(!ON) return;
     if(!LF.G) return close();
     var tiles = $$('#life .lt');
-    if(tiles.length !== LF.G.p.length) return render();
+    if(tiles.length !== LF.G.p.length || el.classList.contains('mul') !== !!LF.G.mul) return render();
     LF.gx();
     tiles.forEach(function(t){
       var i = +t.getAttribute('data-i'), r = t.firstChild;
@@ -347,6 +348,7 @@
         App.rings.fit(r, x.w, x.h, o);
       }
     });
+    if(LF.G.mul) LF.mulFit();
   }
   window.addEventListener('resize', function(){ if(ON) setTimeout(function(){ if(!ON) return; if(VIEW !== viewKey()) return render(); size(); hub(); fit(); }, 50); });
 
@@ -419,8 +421,8 @@
     open('menu', null, '<h2 style="margin-bottom:4px">Lebenszähler</h2><div class="lmstat"><div><b>' + u.clock((G.pauseAt || Date.now()) - G.t0) + '</b><span>Gesamtzeit</span></div>' +
       '<div><b>' + G.round + '</b><span>Runde</span></div><div><b>' + G.turns.length + '</b><span>Züge</span></div></div>' +
       H.menu.map(function(f){ return f() || ''; }).join('') +
-      '<div class="lmgrid">' + q('undo', App.ic('undo'), 'Rückgängig', false, !LF.canUndo()) + q('next', App.ic('play'), 'Zug weiter') +
-      q('revdir', App.ic('reverse'), G.rev ? 'Richtung: umgekehrt' : 'Richtung umkehren', G.rev) + q('pause', App.ic('pause'), 'Pause') +
+      '<div class="lmgrid">' + q('undo', App.ic('undo'), 'Rückgängig', false, !LF.canUndo()) + q('next', App.ic('play'), 'Zug weiter', false, !!G.mul) +
+      q('revdir', App.ic('reverse'), G.rev ? 'Richtung: umgekehrt' : 'Richtung umkehren', G.rev) + q('pause', App.ic('pause'), 'Pause', false, !!G.mul) +
       q('tools', App.ic('dice'), 'Zufall & Start') + q('rot', App.ic('recycle'), 'Sitzplan drehen') + '</div>' +
       '<div class="lmsec">Einstellungen</div>' +
       sw('view', 'Ansicht', {table:'Gerät liegt auf dem Tisch', screen:'PC / TV'}[LF.opt.view] || 'automatisch (' + (isScreen() ? 'PC / TV' : 'Tisch') + ')') +
@@ -580,7 +582,7 @@
       if(LF.G && LF.G.rolling){ delete LF.G.rolling; LF.save(); }
     }
     function step(){
-      if(!ON || !LF.G){ stop(); if(LF.G) LF.changed(true); return; }
+      if(!ON || !LF.G){ stop(); if(LF.G && LF.G.mulp) LF.mulStart(); else if(LF.G) LF.changed(true); return; }
       clear();
       var i = al[k % al.length], t = $('#life .lt[data-i="' + i + '"]');
       if(t) t.classList.add('roll');

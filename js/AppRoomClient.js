@@ -71,7 +71,7 @@
     var k = RC.pick; pickEnd(); sendIa(k, j);
   }, true);
   function iaCheck(){
-    var s = RC.st; if(!s || !s.p || s.lobby || s.rolling) return;
+    var s = RC.st; if(!s || !s.p || s.lobby || s.rolling || s.mul) return;
     var list = s.ia || [], first = !RC.iaSeen;
     if(first) RC.iaSeen = {};
     list.forEach(function(e){
@@ -423,7 +423,8 @@
     RC.pend = RC.pend.filter(function(a){ return a.id > ack; });
     if(!RC.st.ended && RC.st.p){
       var p = RC.st.p[RC.seat], act = !!p && RC.st.act === RC.seat && !RC.st.win && !p.out && !RC.st.lobby && !RC.st.rolling;
-      if(act && !RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} RC.flash = Date.now(); }
+      if(RC.st.mul) act = App.mull.cur(RC.st.mul) === RC.seat ? 'mul' : false;   /* mit Mulligan-Frage dran */
+      if(act && act !== RC.wasAct){ try { if(navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch(e){} RC.flash = Date.now(); }
       RC.wasAct = act;
     }
     paint();
@@ -474,6 +475,9 @@
   function local(v, a){
     var me = v.p[RC.seat]; if(!me) return;
     if(a.t === 'life') me.life += a.d;
+    else if(a.t === 'mul'){
+      if(v.mul && App.mull.cur(v.mul) === RC.seat && v.mul.n[RC.seat] === a.n && App.mull.step(v.mul, a.k === 'k')){ delete v.mul; v.paused = false; v.el = RC.recvAt - Date.now(); }
+    }
     else if(a.t === 'pause'){ if(!v.win){ v.paused = true; v.pb = me.n; } }
     else if(a.t === 'resume') v.paused = false;
     else if(a.t === 'undo'){ if(v.un) v.un[RC.seat] = Math.max(0, (v.un[RC.seat] || 0) - 1); }
@@ -549,6 +553,7 @@
     if(v.lobby) return wait(v);
     if(!me) return msg('Ohne dich gestartet', 'Für dich war kein Platz gewählt, als das Spiel begann.');
     if(v.rolling) return wait(v);
+    if(v.mul) return App.mull.phone(v, RC.seat, RC.code, (v.un || [])[RC.seat]);
     var nx = nextAlive(v), act = v.act === RC.seat && !v.win && !me.out && !v.paused;
     var isNext = !act && nx === RC.seat && !me.out && !v.win && !v.paused;
     var stt = RC.err || !RC.online ? ['warn', App.ic('warn','cur') + ' Verbindung'] : lag() > STALE ? ['warn', App.ic('warn','cur') + ' Anzeige-Gerät antwortet nicht'] : RC.pend.length ? ['', App.ic('hourglass')] : ['ok', '●'];
@@ -897,7 +902,7 @@
   /* ---------- Klicks ---------- */
   document.addEventListener('click', function(e){
     if(!e.target.closest) return;
-    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcsit],[data-rcup],[data-rcx],[data-rcc],[data-rd],[data-rce]');
+    var b = e.target.closest('[data-rcjoin],[data-rc],[data-rcseat],[data-rcsit],[data-rcup],[data-rcx],[data-rcc],[data-rd],[data-rce],[data-rcm]');
     if(!b || b.disabled) return;
     if(b.hasAttribute('data-rcjoin')){
       var sv = saved();
@@ -910,6 +915,11 @@
     if(!RC) return;
     if(b.hasAttribute('data-rcup')){ App.sheet.close(); if(RC.st && RC.st.lobby) ask(-1, ''); return; }
     if(b.hasAttribute('data-rcsit')) return sit(+b.getAttribute('data-rcsit'));
+    if(b.hasAttribute('data-rcm')){
+      var mv = view(); if(!mv.mul || App.mull.cur(mv.mul) !== RC.seat || Date.now() - (RC.mlAt || 0) < 600) return;   /* Doppeltipp */
+      RC.mlAt = Date.now(); vibr(20);
+      return act({t:'mul', k:b.getAttribute('data-rcm'), n:mv.mul.n[RC.seat]});
+    }
     if(b.hasAttribute('data-rce')) return emoSend(b.getAttribute('data-rce'));
     var x = b.getAttribute('data-rcx');
     if(x){

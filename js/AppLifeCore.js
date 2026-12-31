@@ -65,12 +65,15 @@
     var G = LF.G; if(!G) return;
     var now = Date.now();
     G.lobby = false; delete G.sl; delete G.sn; G.pauseAt = null; G.pauseAuto = false; G.t0 = G.tt = now;
+    if(LF.opt.mul !== false) G.mulp = true;   /* Mulligan-Runde (AppMulligan.js): sofort oder nach dem Auswürfeln */
+    if(G.mulp && !G.rolling) LF.mulStart();
     LF.save(); changed();
   };
   /* Startspieler setzen (nach dem Auswürfeln) */
   LF.startWith = function(i){
     var G = LF.G; if(!G || !G.p[i] || G.p[i].out) return;
     G.act = G.first = i; turnStart(G);
+    if(G.mulp || G.mul) return LF.mulStart();   /* neu ausgewürfelt während der Mulligans: beginnt von vorne */
     LF.save(); changed();
     App.emit('lifeTurn');
   };
@@ -94,6 +97,7 @@
     G.tt = turn ? (cur.pauseAt || Date.now()) - Math.max(0, (G.pauseAt || u.at) - G.tt) : cur.tt;
     G.t0 = cur.t0; G.pauseAt = cur.pauseAt; G.pauseAuto = cur.pauseAuto;
     if(cur.pb) G.pb = cur.pb; else delete G.pb;
+    if(G.mul){ G.pauseAt = G.pauseAt || Date.now(); G.pauseAuto = true; delete G.pb; }   /* zurück in die Mulligan-Runde: Uhr steht wieder */
     SNAP = {k:'', t:0}; LF.LD = {};
     gx(); LF.save(); changed();
     if(turn) App.emit('lifeTurn');
@@ -258,13 +262,13 @@
   LF.pauseBy = function(n){ var G = LF.G; if(!G || G.pauseAt || G.win || G.lobby) return; LF.pause(false); G.pb = String(n || ''); LF.save(); changed(); };
   LF.resumeBy = function(){ var G = LF.G; if(!G || !G.pauseAt) return; LF.resume(); changed(); };
   LF.resume = function(){
-    var G = LF.G; if(!G || !G.pauseAt) return;
+    var G = LF.G; if(!G || !G.pauseAt || G.mul) return;
     var d = Date.now() - G.pauseAt;
     G.tt += d; G.t0 += d; G.pauseAt = null; G.pauseAuto = false; delete G.pb;
     LF.save();
   };
   LF.next = function(){
-    var G = LF.G; if(!G || G.win || !LF.alive().length) return;
+    var G = LF.G; if(!G || G.win || G.mul || !LF.alive().length) return;
     if(G.pauseAt) LF.resume();
     LF.snap();
     var p = G.p[G.act], s = Math.round((Date.now() - G.tt) / 1000);

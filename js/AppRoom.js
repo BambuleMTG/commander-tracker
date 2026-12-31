@@ -47,7 +47,7 @@
       acks[i] = {};
       Object.keys(RM.acks[i]).forEach(function(d){ acks[i][d] = RM.acks[i][d].s; });
     });
-    return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, pb:G.pb || '', un:G.p.map(function(){ return LF.undoCount(); }), el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
+    return {v:RM.v, lobby:!!G.lobby, rolling:!!G.rolling, mul:G.mul || undefined, round:G.round, act:G.act, win:G.win, paused:!!G.pauseAt, pb:G.pb || '', un:G.p.map(function(){ return LF.undoCount(); }), el:(G.pauseAt || now) - G.tt, rev:!!G.rev, tot:(G.pauseAt || now) - G.t0,
       cmdLife:G.cmdLife, mon:G.mon, ini:G.ini, acks:acks, con:RM.con, here:G.lobby ? Object.keys(RM.here) : undefined, sn:G.lobby ? G.sn : undefined, sl:G.lobby ? G.sl : undefined, wa:G.lobby ? RM.wacks : undefined, prev:G.lobby ? RM.prev : undefined,
       em:LF.emotes(),
       ia:(G.ia || []).slice(-40).map(function(e){ return [e.f, e.t, e.k, e.id]; }),
@@ -163,6 +163,7 @@
     else if(a.t === 'cmd'){ var j = +a.j, s = +a.s || 0; if(d && G.p[j] && j !== i) LF.addCmd(i, j, s, d); }
     else if(a.t === 'dmg') LF.deal(i, {to:+a.to, all:!!a.all, n:a.n, k:String(a.k || 'dmg'), ll:!!a.ll, px:+a.px || 0});
     else if(a.t === 'next'){ if(!G.win && (i === G.act || i === LF.nextAlive())) LF.next(); }
+    else if(a.t === 'mul') LF.mulAnswer(i, a.k === 'k', +a.n || 0);
     else if(a.t === 'out') LF.concede(i);
     else if(a.t === 'safe') LF.toggleSafe(i);
     else if(a.t === 'ctr'){ if(G.p[+a.to]) LF.interact(i, +a.to, 'ctr', dev + ':' + a.id); }   /* Handy i countert a.to */

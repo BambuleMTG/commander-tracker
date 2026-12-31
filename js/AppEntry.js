@@ -133,7 +133,7 @@
     if(G){
       var ms = (G.pauseAt || Date.now()) - G.t0;
       h += '<div class="hmain"><div class="hmh"><b>' + (G.win ? esc(G.p[G.win.i].n) + ' hat gewonnen' : 'Runde ' + G.round) + '</b><span>' + App.ic('clock', 'cur') + ' ' + u.clock(ms) +
-        (G.win || !G.p[G.act] ? '' : ' · ' + esc(G.p[G.act].n) + ' ist dran') + '</span></div>' +
+        (G.mul ? ' · Mulligans' : G.win || !G.p[G.act] ? '' : ' · ' + esc(G.p[G.act].n) + ' ist dran') + '</span></div>' +
         board(G.p.length, 'mini', {cell:function(i, c, pos){
           var p = G.p[i];
           return '<button type="button" class="tt' + c + (p.out ? ' out' : '') + '" data-e="cont" style="' + pos + ';--pc:' + App.pcolor(p.n) + '">' + art(p.deck) +
@@ -195,6 +195,7 @@
       [20, 25, 30, 40].map(function(v){ return '<button type="button" data-life="' + v + '"' + (opt.life === v ? ' class="on"' : '') + '>' + v + '</button>'; }).join('') + '</div>' +
       '<label class="lchk"><input type="checkbox" id="trcmd"' + (opt.cmdLife ? ' checked' : '') + '> Commander-Schaden auch vom Leben abziehen</label>' +
       '<label class="lchk"><input type="checkbox" id="trroll"' + (opt.roll !== false ? ' checked' : '') + '> ' + App.ic('dice') + ' Startspieler beim Start auswürfeln</label>' +
+      '<label class="lchk"><input type="checkbox" id="trmul"' + (opt.mul !== false ? ' checked' : '') + '> ' + App.ic('cards') + ' Mulligans der Reihe nach abfragen, die Uhr wartet</label>' +
       '<div class="hint" style="margin:6px 0 0">Anzeige-Handy flach in die Tischmitte legen und die Bildschirmdrehung sperren.</div>' +
       LF.hooks.setup.map(function(f){ return f() || ''; }).join('') +
       '<button type="button" class="btn" data-shx="1" style="width:100%;margin-top:12px">Fertig</button>', {key:'erules'});
@@ -204,6 +205,7 @@
     });
     $('#trcmd', box).onchange = function(){ opt.cmdLife = this.checked; done(); };
     $('#trroll', box).onchange = function(){ opt.roll = this.checked; done(); };
+    $('#trmul', box).onchange = function(){ opt.mul = this.checked; done(); };
   }
   /* Lobby: Code + QR, wer ist verbunden; wird bei Verbindungsänderungen allein neu gezeichnet */
   function lobbyInner(){

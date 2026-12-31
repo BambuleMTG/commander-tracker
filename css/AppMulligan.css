@@ -1,0 +1,24 @@
+/* Mulligan-Runde (js/AppMulligan.js): Kacheln am Anzeige-Gerät und Handy-Ansicht */
+.lr.mu .rgc,.lr.mu .lsd,#life.mul .lall{visibility:hidden}
+#life.mul .lall{display:none}
+.mlt{position:absolute;inset:0;pointer-events:auto;background:rgba(5,8,13,.62);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:calc(4px * var(--k,1));padding:6px 10px;text-align:center;color:#fff}
+.mlt.ask{background:rgba(5,8,13,.5)} .mlt.ok,.mlt.look{background:rgba(5,8,13,.74)}
+.mln{font:700 calc(17px * var(--k,1))/1.1 var(--fd,sans-serif)}
+.mlq,.mls{font:700 calc(21px * var(--k,1))/1.1 var(--fd,sans-serif)}
+.mls{color:#c4d0de} .mlt.ok .mls{color:var(--ok,#3dffa2)} .mlt.wait .mls,.mlt.draw .mls{color:#ffc53d}
+.mlt small{font-size:max(11px,calc(12px * var(--k,1)));line-height:1.2;color:#d3dce7}
+.mlb{display:flex;gap:calc(8px * var(--k,1));width:100%;max-width:calc(330px * var(--k,1));justify-content:center;margin-top:calc(4px * var(--k,1))}
+.mlb button{flex:1;min-width:0;min-height:calc(46px * var(--k,1));padding:4px;border-radius:12px;cursor:pointer;font-family:var(--fd,sans-serif);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.mlb b{font-size:calc(17px * var(--k,1));font-weight:700}
+.mlk{background:var(--acc,#00e0ff);color:var(--on,#001015);border:1.5px solid var(--acc,#00e0ff)}
+.mlm{background:rgba(255,197,61,.14);color:#ffc53d;border:1.5px solid #ffc53d} .mlm small{color:inherit} .mlm:disabled{opacity:.4}
+.lr.mu.mnow::after{box-shadow:inset 0 0 0 3px var(--acc,#00e0ff),inset 0 0 30px rgba(0,224,255,.5)}
+.lhub > .mla{width:auto;border-radius:999px;padding:0 13px;font:700 14px/1 var(--fd,sans-serif);background:var(--acc,#00e0ff);color:var(--on,#001015);white-space:nowrap}
+/* Handy */
+.rcml .rclh .btn{padding:10px 13px} .rcml .mlb{max-width:none;margin:4px 0 18px;gap:10px}
+.rcml .mlb button{min-height:84px;border-radius:16px} .rcml .mlb b{font-size:25px} .rcml .mlb small{font-size:14px}
+.mlr{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px;border:1px solid transparent}
+.mlr .mlx{flex:1;min-width:0;font-size:18px} .mlr > b{font:700 16px/1 var(--fd,sans-serif);color:var(--mut)}
+.mlr.ask{border-color:var(--acc);background:rgba(0,224,255,.08)} .mlr.ask > b{color:var(--acc)} .mlr.ok > b{color:var(--ok,#3dffa2)} .mlr.wait > b,.mlr.draw > b{color:#ffc53d}
