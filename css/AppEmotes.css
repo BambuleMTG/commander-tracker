@@ -20,6 +20,9 @@
 .emog button:active{transform:scale(.94);border-color:var(--acc)}
 .emog .emo{width:min(100%,72px);height:auto;aspect-ratio:1}
 .emog small{max-width:100%;overflow-wrap:break-word;font-size:12px;line-height:1.15;text-align:center;color:var(--mut)}
+/* In der Auswahl stehen die Figuren still, nur die gedrückt gehaltene bewegt sich: Alle zusammen ergaben über 300 Grafikebenen,
+   auf Tablets flackerte dadurch beim Öffnen das Spiel im Hintergrund durch */
+.emog button:not(.hold) .emo *{animation:none}
 .shf.side .emog{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
 .rcact .rcemo{flex:none;width:58px;justify-content:center;background:rgba(0,224,255,.1);color:var(--acc,#00e0ff);border:1.5px solid var(--acc,#00e0ff);font-size:28px;padding:0}
 .rcact .rcemo.wide{flex:1;width:auto;flex-direction:row;gap:8px;padding:11px 8px}
