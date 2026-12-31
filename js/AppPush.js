@@ -188,7 +188,7 @@
   var ASKED = false;
   function busyUi(){
     var on = function(id){ var e = document.getElementById(id); return !!(e && e.classList.contains('on')); };
-    return App.sheet.isOpen() || (App.modal && App.modal.isOpen && App.modal.isOpen()) || on('life') || on('rmc') ||
+    return App.sheet.isOpen() || (App.modal && App.modal.isOpen && App.modal.isOpen()) || on('life') || on('rmc') || on('prs') || on('pko') ||
       (document.getElementById('load') || {style:{}}).style.display === 'flex' ||
       document.visibilityState !== 'visible';
   }

@@ -6,7 +6,7 @@ window.onerror = function(msg, src, line){
 
  
 var App = {
-  D:{players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}, packs:{}, frames:{}, bonus:{}, gifts:{}},
+  D:{players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}, packs:{}, frames:{}, bonus:{}, gifts:{}, presents:{}},
   S:null, isAdmin:false, PIN:null, cur:'dash', pending:0, started:false, dataReady:false
 };
 
@@ -162,7 +162,7 @@ App.setData = function(d){
   ['votes', 'turns', 'damage'].forEach(function(k){ if(Array.isArray(d[k])) D[k] = d[k]; });
   if(d.lists && typeof d.lists === 'object') D.lists = d.lists;
   if(d.avatars && typeof d.avatars === 'object') D.avatars = d.avatars;
-  ['packs', 'frames', 'bonus', 'gifts'].forEach(function(k){ if(d[k] && typeof d[k] === 'object') D[k] = d[k]; });
+  ['packs', 'frames', 'bonus', 'gifts', 'presents'].forEach(function(k){ if(d[k] && typeof d[k] === 'object') D[k] = d[k]; });
   App.dataReady = true;
   App.emit('data');
   if(App.invalidate) App.invalidate();

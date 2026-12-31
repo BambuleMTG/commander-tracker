@@ -20,7 +20,7 @@
   var A = App.api;
   var ID_RE = /^[a-z0-9]{6,12}$/, VOTES = ['like', 'dislike', 'ban'], DMG = ['dmg', 'cmd', 'poi', 'kill', 'ctr', 'grl', 'rev', 'll'];
   var VOTE_ALLOW_OWN = false, LIST_MAX = 30000, NAME_BAD = /[.#$\[\]\/|]/;
-  var START = ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'listmeta', 'avatars', 'packs', 'frames', 'bonus', 'gifts'], EXTRA = ['packs', 'frames', 'bonus', 'gifts'];
+  var START = ['players', 'decks', 'games', 'turns', 'damage', 'votes', 'listmeta', 'avatars', 'packs', 'frames', 'bonus', 'gifts', 'presents'], EXTRA = ['packs', 'frames', 'bonus', 'gifts', 'presents'];
 
   /* ---------- Hilfen ---------- */
   var AV_RE = /^(art:.{1,120}|gen:[a-z0-9-]{1,30}|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]{20,})$/;
@@ -60,8 +60,11 @@
   function colors(c){ return c == null ? null : String(c).toUpperCase().replace(/[^WUBRG]/g, ''); }
 
   /* ---------- Datenbank → Formen der Oberfläche ---------- */
+  function presentsFront(o){
+    return Object.keys(o || {}).map(function(id){ var x = o[id] || {}; return {id:id, t:Number(x.t) || 0, i:str(x.i), c:Number(x.c) || 0, m:str(x.m), o:Number(x.o) || 0}; }).sort(function(a, b){ return a.t - b.t; });
+  }
   function toFront(R){
-    var d = {players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}, packs:{}, frames:{}, bonus:{}, gifts:{}};
+    var d = {players:[], decks:[], games:[], participants:[], votes:[], turns:[], damage:[], lists:{}, avatars:{}, packs:{}, frames:{}, bonus:{}, gifts:{}, presents:{}};
     d.players = playerList(R.players).map(function(p){ return {Name:p.Name}; });
     Object.keys(R.decks).forEach(function(id){
       var x = R.decks[id] || {};
@@ -81,7 +84,7 @@
     d.votes = votesFront(R.votes);
     Object.keys(R.listmeta).forEach(function(id){ d.lists[id] = Number(R.listmeta[id]) || 0; });
     playerList(R.players).forEach(function(p){ var a = R.avatars[p.k]; if(a && AV_RE.test(str(a.v))) d.avatars[p.Name] = str(a.v); });
-    playerList(R.players).forEach(function(p){ d.packs[p.Name] = packsFront(R.packs[p.k]); if(R.frames[p.k]) d.frames[p.Name] = str(R.frames[p.k]); if(R.bonus[p.k]) d.bonus[p.Name] = Number(R.bonus[p.k]) || 0; if(R.gifts[p.k]) d.gifts[p.Name] = str(R.gifts[p.k]); });
+    playerList(R.players).forEach(function(p){ d.packs[p.Name] = packsFront(R.packs[p.k]); if(R.frames[p.k]) d.frames[p.Name] = str(R.frames[p.k]); if(R.bonus[p.k]) d.bonus[p.Name] = Number(R.bonus[p.k]) || 0; if(R.gifts[p.k]) d.gifts[p.Name] = str(R.gifts[p.k]); d.presents[p.Name] = presentsFront(R.presents[p.k]); });
     /* Testspieler: nur Bild und Rahmen (schreiben darf sie laut Regeln nur der Admin) */
     var ta = R.avatars[App.TEST];
     if(ta && AV_RE.test(str(ta.v))) d.avatars[App.TEST] = str(ta.v);
@@ -364,6 +367,20 @@
       if(id) App.D.frames[name] = id; else delete App.D.frames[name];
       return true;
     });
+  };
+
+  /* Persönliches Geschenk auspacken: setzt nur o. Hat es ein anderes Gerät schon ausgepackt, gilt das */
+  A.openPresent = function(name, id){
+    name = str(name).trim(); id = str(id);
+    if(!App.playerExists(name)) throw new Error('Spieler nicht gefunden');
+    if(!ID_RE.test(id)) throw new Error('Ungültiges Geschenk');
+    var p = 'presents/' + key(name) + '/' + id;
+    return get(p).then(function(x){
+      if(!x) throw new Error('Dieses Geschenk gibt es nicht mehr.');
+      if(x.o){ App.setPresent(name, id, x.o); throw new Error('Dieses Geschenk ist schon ausgepackt.'); }
+      var up = {}; up[p + '/o'] = TS();
+      return write(up);
+    }).then(function(){ App.setPresent(name, id, Date.now()); return true; });
   };
 
   /* Gratis-Emote: einmal pro Spieler. Wurde es schon auf einem anderen Gerät ausgepackt, gilt das gespeicherte */

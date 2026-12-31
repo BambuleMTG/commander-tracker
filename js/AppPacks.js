@@ -1,6 +1,6 @@
 /* Münzen, Packs, Profilrahmen und freischaltbare Emotes.
    Münzen werden nie gespeichert, sondern aus den Spielen berechnet: verdient + geschenkt (bonus/{Spieler}, setzt nur der Admin) + zurück für Doppelte − ausgegeben für Packs.
-   Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b, c}; Packs bis 31.12.2026 ohne c), der angelegte Rahmen (frames/{Spieler}) und das Gratis-Emote (gifts/{Spieler}, einmal pro Spieler). */
+   Gespeichert sind nur geöffnete Packs (packs/{Spieler}/{id} = {t, a, b, c}; Packs bis 31.12.2026 ohne c), der angelegte Rahmen (frames/{Spieler}) und das Gratis-Emote (gifts/{Spieler}, einmal pro Spieler). Persönliche Geschenke: AppPresents.js. */
 (function(){
   var C = App.C;
   C.PACK_COST = 100; C.PACK_SIZE = 3; C.COIN_GAME = 50; C.COIN_PLACE = {1:50, 2:30, 3:15};
@@ -30,6 +30,11 @@
       if(own[id]) back += App.RAR[f.r].back;
       own[id] = (own[id] || 0) + 1;
     }); });
+    ((App.D.presents || {})[n] || []).forEach(function(x){   /* persönliche Geschenke zählen erst nach dem Auspacken */
+      var f = x.o && x.i && App.itemDef(x.i); if(x.o && x.c) back += x.c; if(!f) return;
+      if(own[x.i]) back += App.RAR[f.r].back;
+      own[x.i] = (own[x.i] || 0) + 1;
+    });
     ids = Object.keys(own);
     W[n] = {earned:earned, own:own, packs:L.length, num:ids.length, nf:ids.filter(App.frameDef).length, coins:Math.max(0, earned + back - L.length * C.PACK_COST)};
   }
@@ -40,6 +45,7 @@
     }
     if(REF !== App.D.packs) calc(); return W[n] || {earned:0, own:{}, packs:0, num:0, nf:0, coins:0}; };
   App.setPacks = function(n, L){ var e = App.wallet(n).earned; App.D.packs[n] = L; fill(n, e); };
+  App.setPresent = function(n, id, at){ var e = App.wallet(n).earned; ((App.D.presents || {})[n] || []).forEach(function(x){ if(x.id === id) x.o = at; }); fill(n, e); };
   App.setGift = function(n, id){ var e = App.wallet(n).earned; App.D.gifts[n] = id; fill(n, e); };
   function gift(n){ return !!n && n !== App.TEST && App.dataReady && App.playerExists(n) && !(App.D.gifts || {})[n]; }   /* noch nicht ausgepackt */
   App.on('data', calc);
@@ -92,6 +98,7 @@
     h += '<h2>' + (mine ? 'Packs &amp; Sammlung' : 'Sammlung von ' + esc(n)) + '</h2>';
     if(mine) h += '<div class="pkhd">' + mini(n) + '<div class="pkt"><span class="pkbal">' + App.ic('coin') + '<b>' + w.coins + '</b> Münzen</span>' + progress(n) +
       (r ? '<button type="button" class="btn" data-pk="open">Pack öffnen</button><small>' + C.PACK_COST + ' Münzen pro Pack</small>' : '') + '</div></div>';
+    if(mine) h += App.presents.tile();
     if(mine && gift(n)) h += '<div class="pkgift">' + App.ic('gift', 'cur') + '<span><b>Geschenk für dich</b><small>Ein zufälliges Emote, gratis</small></span><button type="button" class="btn" data-pk="gift">Auspacken</button></div>';
     h += '<div class="pktabs" role="group" aria-label="Sammlung">' + [['f', 'Rahmen', w.nf, App.FRAMES.length], ['e', 'Emotes', w.num - w.nf, App.emotes.drops().length]].map(function(x){
       return '<button type="button" data-pk="tab" data-v="' + x[0] + '" data-n="' + esc(n) + '" aria-pressed="' + (VIEW === x[0]) + '">' + x[1] + ' <small>' + x[2] + ' von ' + x[3] + '</small></button>';
@@ -358,5 +365,5 @@
     else if(tap && (S.ph === 'back' || S.ph === 'front')) step();
     else if(S.ph === 'front') untilt(S.cards[S.k]);
   }
-  App.packs = {tile:tile, show:show, open:open};
+  App.packs = {tile:tile, show:show, open:open, prev:prev, redraw:redraw};
 })();
