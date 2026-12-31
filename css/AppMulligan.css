@@ -22,3 +22,4 @@
 .mlr{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px;border:1px solid transparent}
 .mlr .mlx{flex:1;min-width:0;font-size:18px} .mlr > b{font:700 16px/1 var(--fd,sans-serif);color:var(--mut)}
 .mlr.ask{border-color:var(--acc);background:rgba(0,224,255,.08)} .mlr.ask > b{color:var(--acc)} .mlr.ok > b{color:var(--ok,#3dffa2)} .mlr.wait > b,.mlr.draw > b{color:#ffc53d}
+.rcml .off{opacity:.45} .rcml .on{box-shadow:0 0 0 3px #fff,0 0 22px var(--glow,transparent)}

@@ -476,7 +476,8 @@
     var me = v.p[RC.seat]; if(!me) return;
     if(a.t === 'life') me.life += a.d;
     else if(a.t === 'mul'){
-      if(v.mul && App.mull.cur(v.mul) === RC.seat && v.mul.n[RC.seat] === a.n && App.mull.step(v.mul, a.k === 'k')){ delete v.mul; v.paused = false; v.el = RC.recvAt - Date.now(); }
+      if(v.mul && v.mul.n[RC.seat] === a.n && App.mull.open(v.mul, RC.seat) && App.mull.cur(v.mul) !== RC.seat){ v.mul.v = v.mul.v || {}; v.mul.v[RC.seat] = a.k; }   /* im Voraus gewählt */
+      else if(v.mul && App.mull.cur(v.mul) === RC.seat && v.mul.n[RC.seat] === a.n && App.mull.step(v.mul, a.k === 'k')){ delete v.mul; v.paused = false; v.el = RC.recvAt - Date.now(); }
     }
     else if(a.t === 'pause'){ if(!v.win){ v.paused = true; v.pb = me.n; } }
     else if(a.t === 'resume') v.paused = false;
@@ -916,7 +917,7 @@
     if(b.hasAttribute('data-rcup')){ App.sheet.close(); if(RC.st && RC.st.lobby) ask(-1, ''); return; }
     if(b.hasAttribute('data-rcsit')) return sit(+b.getAttribute('data-rcsit'));
     if(b.hasAttribute('data-rcm')){
-      var mv = view(); if(!mv.mul || App.mull.cur(mv.mul) !== RC.seat || Date.now() - (RC.mlAt || 0) < 600) return;   /* Doppeltipp */
+      var mv = view(); if(!mv.mul || !App.mull.open(mv.mul, RC.seat) || Date.now() - (RC.mlAt || 0) < 600) return;   /* Doppeltipp */
       RC.mlAt = Date.now(); vibr(20);
       return act({t:'mul', k:b.getAttribute('data-rcm'), n:mv.mul.n[RC.seat]});
     }
