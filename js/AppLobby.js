@@ -38,7 +38,7 @@
       var l = LOBS[c], names = String(l.p || '').split('|').filter(Boolean);
       if(!names.length || skip[key(c, l)]) return;
       if(!(now - (BEATS[c] || 0) < ALIVE)) return;
-      if(me && names.indexOf(me) < 0) return;
+      if(me ? names.indexOf(me) < 0 : names[0] === App.TEST) return;   /* Testlobby: nur für den Testspieler */
       if(!best || (l.c || 0) > (best.l.c || 0)) best = {code:c, l:l, names:names, me:me};
     });
     return best;

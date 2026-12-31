@@ -175,6 +175,9 @@ await no('Ungültiges Gratis-Emote', () => up(who.gast(), { 'gifts/Joel': '<b>x<
 await yes('Gast legt Rahmen an', () => up(who.gast(), { 'frames/Joel': 'krone' }));
 await yes('Gast legt Rahmen ab', () => up(who.gast(), { 'frames/Joel': null }));
 await no('Rahmen für unbekannten Spieler', () => up(who.gast(), { 'frames/Fremd': 'krone' }));
+await yes('Admin legt Rahmen des Testspielers an', () => up(who.admin(), { 'frames/Testspieler': 'krone' }));
+await yes('Admin setzt Bild des Testspielers', () => up(who.admin(), { 'avatars/Testspieler': av('gen:ub-2') }));
+await no('Gast legt Rahmen des Testspielers an', () => up(who.gast(), { 'frames/Testspieler': 'krone' }));
 await no('Ungültiger Rahmen', () => up(who.gast(), { 'frames/Joel': '<b>x</b>' }));
 
 await no('Zusatzfeld im Bild', () => up(who.gast(), { 'avatars/Dome': Object.assign(av('gen:ub-2'), { x: 1 }) }));

@@ -67,7 +67,7 @@
   };
   App.pickMe = function(cb){
     PICK = cb || null;
-    var names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
+    var names = App.names();
     App.sheet.open('<h2>Wer bist du?</h2><div class="hint">Deine Auswahl wird auf diesem Gerät gemerkt.</div>' + names.map(function(n){
       return '<button type="button" class="opt' + (n === ME ? ' sel' : '') + '" data-vpick="' + esc(n) + '"><span class="ot">' + esc(n) + '</span></button>';
     }).join(''), {key:'me'});
@@ -82,6 +82,7 @@
    
   function vote(id, k){
     var me = App.me(); if(!me) return;
+    if(me === App.TEST) return App.toast('Der Testspieler kann nicht abstimmen.');
     var nv = mine(id) === k ? '' : k;
     App.D.votes = (App.D.votes || []).filter(function(x){ return !(x.d === id && x.p === me); });
     if(nv) App.D.votes.push({d:id, p:me, v:nv});

@@ -33,10 +33,15 @@
     ids = Object.keys(own);
     W[n] = {earned:earned, own:own, packs:L.length, num:ids.length, nf:ids.filter(App.frameDef).length, coins:Math.max(0, earned + back - L.length * C.PACK_COST)};
   }
-  App.wallet = function(n){ if(REF !== App.D.packs) calc(); return W[n] || {earned:0, own:{}, packs:0, num:0, nf:0, coins:0}; };
+  App.wallet = function(n){
+    if(n === App.TEST){   /* Testspieler: alles freigeschaltet, keine Münzen */
+      var own = {}, L = App.items(); L.forEach(function(f){ own[f.id] = 1; });
+      return {earned:0, own:own, packs:0, num:L.length, nf:App.FRAMES.length, coins:0};
+    }
+    if(REF !== App.D.packs) calc(); return W[n] || {earned:0, own:{}, packs:0, num:0, nf:0, coins:0}; };
   App.setPacks = function(n, L){ var e = App.wallet(n).earned; App.D.packs[n] = L; fill(n, e); };
   App.setGift = function(n, id){ var e = App.wallet(n).earned; App.D.gifts[n] = id; fill(n, e); };
-  function gift(n){ return !!n && App.dataReady && App.playerExists(n) && !(App.D.gifts || {})[n]; }   /* noch nicht ausgepackt */
+  function gift(n){ return !!n && n !== App.TEST && App.dataReady && App.playerExists(n) && !(App.D.gifts || {})[n]; }   /* noch nicht ausgepackt */
   App.on('data', calc);
   /* Angelegter Rahmen; zählt nur, wenn er auch gezogen wurde */
   App.frameOf = function(n){ var id = (App.D.frames || {})[n]; return id && App.frameDef(id) && App.wallet(n).own[id] ? id : ''; };
@@ -62,6 +67,7 @@
 
   /* ---------- Karte auf „Spielen“ ---------- */
   function progress(n){
+    if(n === App.TEST) return '<small>Alles freigeschaltet</small>';
     var c = App.wallet(n).coins, r = ready(n);
     return r ? '<b class="pkrdy">' + pk(r) + ' bereit</b>' : '<span class="pkbar"><i style="width:' + c + '%"></i></span><small>Noch ' + (C.PACK_COST - c) + ' Münzen bis zum nächsten Pack</small>';
   }

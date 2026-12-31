@@ -20,6 +20,7 @@
   App.colorName = function(c){ return C.NAMES[App.colorKey(c)] || ''; };
   App.dots = function(c){ return App.colorKey(c).split('').map(function(x){ return '<span class="dot ' + x + '"></span>'; }).join(''); };
   App.pcolor = function(n){
+    if(n === App.TEST) return C.PAL[C.PAL.length - 1];
     for(var i = 0; i < App.D.players.length; i++){ if(App.D.players[i].Name === n) return C.PAL[i % C.PAL.length]; }
     return C.PAL[0];
   };

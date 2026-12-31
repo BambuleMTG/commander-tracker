@@ -346,7 +346,7 @@
       App.busy(false);
       if(!r || !r.s || r.s.ended || !r.s.p || (!r.s.p.length && !r.s.lobby)) return App.toast('Raum nicht gefunden oder das Spiel läuft noch nicht.', true);
       var me = App.me ? App.me() : null;
-      var lob = r.s.lobby, list = lob ? App.D.players.map(function(p){ return {n:p.Name}; }) : r.s.p;
+      var lob = r.s.lobby, list = lob ? App.names().map(function(n){ return {n:n}; }) : r.s.p;
       App.sheet.open('<h2>Wer bist du?</h2><div class="hint">Raum ' + esc(code) + '</div>' + list.map(function(p, i){
         if(lob) i = -1;
         return '<button type="button" class="opt' + (p.n === me ? ' sel' : '') + '" data-rcseat="' + i + '" data-rccode="' + esc(code) +

@@ -232,11 +232,14 @@
     var want = inviting() ? RM.code : '', lob = !!(want && LF.G.lobby);
     if(lob && !App.dataReady) return;
     /* Lobby: alle sind eingeladen und wählen ihren Platz selbst; nach dem Start nur noch die Mitspieler */
-    var p = !want ? '' : lob ? App.D.players.map(function(x){ return x.Name; }).join('|') : names();
+    /* Mit dem Testspieler am Tisch (oder als eigenem Namen) wird niemand eingeladen, nur ein Handy des Testspielers sieht das Banner */
+    var test = !!want && (App.testGame() || !!(App.me && App.me() === App.TEST));
+    var p = !want ? '' : test ? App.TEST : lob ? App.D.players.map(function(x){ return x.Name; }).join('|') : names();
     if(want === LOB && p === LOBP) return;
     if(LOB && LOB !== want) R.lobby(LOB, null);
     LOB = want; LOBP = p; clearTimeout(LT);
     if(!want || !p) return;
+    if(test) return void R.lobby(want, {p:p, h:App.TEST});
     /* Push-Nachricht einmal pro Raum; in der Lobby erst nach 4 s, damit ein Fehltipp niemanden stört */
     R.lobby(want, {p:p.slice(0, 400), h:(App.me && App.me()) || ''}).then(function(){
       if(LOB !== want || LOBP !== p || !RM || RM.told) return;

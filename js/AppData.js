@@ -50,6 +50,7 @@
   function checkName(n){
     if(!n) throw new Error('Name fehlt');
     if(n.length > 40) throw new Error('Der Name ist zu lang (max. 40 Zeichen)');
+    if(n.toLowerCase() === App.TEST.toLowerCase()) throw new Error('Dieser Name ist für den Testspieler reserviert');
     if(NAME_BAD.test(n)) throw new Error('Diese Zeichen sind im Namen nicht erlaubt: . # $ [ ] / |');
   }
   function playerList(P){
@@ -81,6 +82,10 @@
     Object.keys(R.listmeta).forEach(function(id){ d.lists[id] = Number(R.listmeta[id]) || 0; });
     playerList(R.players).forEach(function(p){ var a = R.avatars[p.k]; if(a && AV_RE.test(str(a.v))) d.avatars[p.Name] = str(a.v); });
     playerList(R.players).forEach(function(p){ d.packs[p.Name] = packsFront(R.packs[p.k]); if(R.frames[p.k]) d.frames[p.Name] = str(R.frames[p.k]); if(R.bonus[p.k]) d.bonus[p.Name] = Number(R.bonus[p.k]) || 0; if(R.gifts[p.k]) d.gifts[p.Name] = str(R.gifts[p.k]); });
+    /* Testspieler: nur Bild und Rahmen (schreiben darf sie laut Regeln nur der Admin) */
+    var ta = R.avatars[App.TEST];
+    if(ta && AV_RE.test(str(ta.v))) d.avatars[App.TEST] = str(ta.v);
+    if(R.frames[App.TEST]) d.frames[App.TEST] = str(R.frames[App.TEST]);
     return d;
   }
   /* packs/{Spieler}/{id} = {t, a, b, c} → [{id, t, f:[a, b, c]}], älteste zuerst; ältere Packs haben kein c */

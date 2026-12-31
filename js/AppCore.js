@@ -39,7 +39,15 @@ App.u = {
 App.err = function(e){ return (e && e.message) || String(e); };
 App.mobile = function(){ return !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches); };
 App.deck = function(id){ for(var i = 0; i < App.D.decks.length; i++){ if(App.D.decks[i].DeckID === id) return App.D.decks[i]; } return null; };
-App.playerExists = function(n){ return App.D.players.some(function(p){ return p.Name === n; }); };
+/* Testspieler: besitzt alle Rahmen und Emotes, wählbar nur als Admin. Steht nicht in App.D.players und nicht in /players,
+   damit er in Rangliste, Statistik und Auswahl der anderen nie auftaucht. Spiele mit ihm werden nicht gespeichert. */
+App.TEST = 'Testspieler';
+App.testGame = function(){ var G = App.LF && App.LF.G; return !!G && G.p.some(function(p){ return p.n === App.TEST; }); };   /* sitzt an diesem Gerät im Spiel */
+App.playerExists = function(n){ return n === App.TEST ? App.isAdmin || App.testGame() : App.D.players.some(function(p){ return p.Name === n; }); };
+/* Namen zur Auswahl, alphabetisch; für den Admin mit Testspieler am Schluss */
+App.names = function(){
+  return App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); }).concat(App.isAdmin ? [App.TEST] : []);
+};
 
  
 App.store = (function(){

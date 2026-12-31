@@ -18,7 +18,7 @@
   function idx(st, n){ for(var i = 0; i < st.seats.length; i++){ if(st.seats[i].p === n) return i; } return -1; }
   function clean(st){
     if(!st.tie) st.tie = {};
-    st.seats = st.seats.filter(function(s){ return App.playerExists(s.p); });
+    st.seats = st.seats.filter(function(s){ return App.playerExists(s.p) && !(s.p === App.TEST && st.mode === 'post'); });   /* Testspieler nur in der Lobby, nie in einem Ergebnis */
     st.seats.forEach(function(s){ if(s.d && !App.deck(s.d)) s.d = ''; });
     st.rank = st.rank.filter(function(n){ return idx(st, n) >= 0; });
   }
@@ -162,7 +162,7 @@
   }
   function here(n){ return !!(App.room && App.room.here(n)); }
   function tableHtml(st){
-    var n = st.seats.length, T = st.tab, names = App.D.players.map(function(p){ return p.Name; }).sort(function(a, b){ return a.localeCompare(b); });
+    var n = st.seats.length, T = st.tab, names = App.names();
     return '<div class="table"><div class="tleft"><div class="pchips">' + names.map(function(nm){
         var on = idx(st, nm) >= 0, h = here(nm);
         return '<button type="button" class="pc' + (on ? ' on' : h ? ' here' : '') + '" data-e="tp" data-n="' + esc(nm) + '" style="--pc:' + App.pcolor(nm) + '">' + esc(nm) + (h ? ' ' + App.ic('phone', 'cur') : '') + '</button>';
@@ -181,7 +181,7 @@
   }
   /* Freien Platz antippen: wer sitzt hier? */
   function seatSheet(st, i, rr){
-    var free = App.D.players.map(function(p){ return p.Name; }).filter(function(n){ return idx(st, n) < 0; })
+    var free = App.names().filter(function(n){ return idx(st, n) < 0; })
       .sort(function(a, b){ return here(b) - here(a) || a.localeCompare(b); });
     if(!free.length) return App.toast('Alle Spieler sitzen schon.');
     var box = App.sheet.open('<h2>Wer sitzt auf Platz ' + (i + 1) + '?</h2>' + free.map(function(n){
@@ -230,7 +230,7 @@
   });
   /* Ein Handy wählt seinen Platz (i = -1: aufstehen) */
   App.on('roomSeat', function(n, i, d){
-    var st = NF, G = game(); if(!G || !G.lobby || !st.tab || !App.playerExists(n)) return;
+    var st = NF, G = game(); if(!G || !G.lobby || !st.tab || !(n === App.TEST || App.playerExists(n))) return;   /* Testspieler vom Handy: dort ist der Admin angemeldet */
     if(d){   /* Deck am eigenen Handy gewählt */
       if(App.deck(d)) setDeck(n, d);
       else App.reload().then(function(){ setDeck(n, d); });   /* am Handy neu angelegtes Deck */
@@ -564,7 +564,7 @@
     }
     App.sheet.open('<h2>Deck für ' + esc(n) + '</h2>' + (CUR.extra || '') +
       (mine.length ? '<div class="hint">Eigene Decks</div>' + mine.map(opt).join('') : '<div class="hint">' + esc(n) + ' hat noch keine eigenen Decks.</div>') +
-      '<button type="button" class="opt add" data-es="new">+ Neues Deck für ' + esc(n) + '</button>' +
+      (n === App.TEST ? '' : '<button type="button" class="opt add" data-es="new">+ Neues Deck für ' + esc(n) + '</button>') +
       (others.length ? '<div class="hint" style="margin-top:14px">Geliehene Decks</div>' + others.map(opt).join('') : ''), {key:'epick'});
   }
   function newDeckSheet(){

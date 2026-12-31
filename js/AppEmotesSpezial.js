@@ -27,6 +27,8 @@
   /* Während eines Spiels die Spezial-Emotes laden, die jemand besitzt, damit sie sofort erscheinen */
   setInterval(function(){
     if(!App.dataReady || document.hidden || !document.querySelector('#life.on,#rmc.on')) return;
-    App.D.players.forEach(function(p){ var own = App.wallet(p.Name || p).own; Object.keys(N).forEach(function(k){ if(own[k]) load(k); }); });
+    var L = App.D.players.map(function(p){ return p.Name; });
+    if(App.testGame() || App.me() === App.TEST) L.push(App.TEST);
+    L.forEach(function(n){ var own = App.wallet(n).own; Object.keys(N).forEach(function(k){ if(own[k]) load(k); }); });
   }, 5000);
 })();

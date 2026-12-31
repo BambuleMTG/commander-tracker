@@ -331,6 +331,14 @@
   LF.toForm = function(){
     var G = LF.G; if(!G || !App.entry) return;
     var st = App.entry.state(), cur = {};
+    if(App.testGame()){   /* Spiel mit Testspieler: beenden, ohne etwas zu speichern */
+      st.seats = []; st.rank = []; st.tie = {};
+      LF.discard();
+      App.emit('lifeEnded');
+      if(LF.close) LF.close();
+      App.show('new'); App.refreshTab('new'); window.scrollTo(0, 0);
+      return App.toast('Testspiel beendet. Es wird nicht gespeichert.');
+    }
     st.seats.forEach(function(s){ cur[s.p] = s.d; });
     store.setJson(PKEY, pendingData());
     st.seats = G.p.filter(function(p){ return App.playerExists(p.n); }).map(function(p){
